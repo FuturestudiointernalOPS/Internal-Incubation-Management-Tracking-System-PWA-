@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { useSessionUser } from "@/lib/hooks/useSessionUser";
 import { useDialogs } from "@/components/ui/DialogProvider";
 import { notify } from "@/lib/notify";
-import { Loader2, Rocket, ListTodo, Calendar, Route, StickyNote, FolderKanban, FolderOpen, Building2 } from "lucide-react";
+import { Loader2, Rocket, ListTodo, Calendar, Route, StickyNote, FolderKanban, FolderOpen, Building2, FileText } from "lucide-react";
 import VenturePageHeader from "@/components/shared/ventures/console/VenturePageHeader";
 import VentureNotesPanel from "@/components/shared/ventures/console/VentureNotesPanel";
 import VentureTasksPanel from "@/components/shared/ventures/console/VentureTasksPanel";
@@ -22,6 +22,8 @@ import CockpitSnapshot from "@/components/shared/ventures/console/cockpit/Cockpi
 import ProjectsWorkItemsView from "@/components/shared/ventures/console/projects/ProjectsWorkItemsView";
 import VentureTimelineView from "@/components/shared/ventures/console/timeline/VentureTimelineView";
 import VenturePeoplePanel from "@/components/shared/ventures/console/projects/VenturePeoplePanel";
+import ProjectReminderEmailsView from "@/components/shared/ventures/console/projects/ProjectReminderEmailsView";
+import DocumentTypeManager from "@/components/shared/ventures/console/DocumentTypeManager";
 import VentureReportingCharts from "@/components/shared/ventures/console/reporting/VentureReportingCharts";
 import { useApi } from "@/lib/hooks/useApi";
 import { VentureWorkspace } from "@/components/shared/ventures/console/workspace/VentureContext";
@@ -58,6 +60,9 @@ const TABS = [
   // The Data Room is the venture's confidential fundraising / due-diligence
   // document set (including the material shared with granted investors).
   { id: "dataRoom", label: "dataRoom.title", icon: FolderOpen },
+  // The documents this Venture's bank asks for. It used to answer to its own
+  // address; it is a view of the Venture now (docs/ADDRESS_CONTRACT.md, W3).
+  { id: "document-types", label: "vadmin.detail.documentTypes", icon: FileText, leadManagerOnly: true },
   // The profile the founders fill in, read-only: the Venture Manager follows the
   // Venture without owning its record.
   { id: "profile", label: "vadmin.detail.profile", icon: Building2, leadManagerOnly: true },
@@ -122,7 +127,14 @@ export default function StaffVentureWorkspace() {
     { defaultValue: null, transform: pickInvestmentReadiness, deps: [id, activeTab] },
   );
 
-  const projectsView = searchParams?.get("view") === "timeline" ? "timeline" : "work";
+  const projectsView = (() => {
+    const view = searchParams?.get("view");
+    if (view === "timeline") return "timeline";
+    // The Venture's sent reminders are a view of the Projects pane: the old
+    // /emails address lands here on ?tab=projects&view=emails.
+    if (view === "emails") return "emails";
+    return "work";
+  })();
   const selectProjectsView = (next) => {
     const params = new URLSearchParams(searchParams?.toString?.() || "");
     if (next === "work") params.delete("view");
@@ -390,7 +402,7 @@ export default function StaffVentureWorkspace() {
       {/* Projects — the same read the Super Admin's venture "Project" page shows.
           The server gate is `ventures.view` + venture scope, which already admits
           the Venture's own Venture Manager; this is the surface that was missing. */}
-      {activeTab === "projects" && isLeadManager && (
+      {activeTab === "projects" && isLeadManager && projectsView !== "emails" && (
         <div className="flex gap-2 mb-5" role="tablist">
           {["work", "timeline"].map((option) => (
             <button
@@ -412,7 +424,7 @@ export default function StaffVentureWorkspace() {
       )}
 
       {activeTab === "projects" && isLeadManager && projectsView === "work" && (
-        <ProjectsWorkItemsView ventureId={id} emailsHref={`/staff/lead-manager/ventures/${id}/emails`} />
+        <ProjectsWorkItemsView ventureId={id} emailsHref={`/staff/lead-manager/ventures/${id}?tab=projects&view=emails`} />
       )}
 
       {/* WHO the work stands on: the same linking the Super Admin's Project page
@@ -421,6 +433,15 @@ export default function StaffVentureWorkspace() {
       {activeTab === "projects" && isLeadManager && projectsView === "work" && (
         <div className="pt-2">
           <VenturePeoplePanel ventureId={id} />
+        </div>
+      )}
+
+      {activeTab === "projects" && isLeadManager && projectsView === "emails" && (
+        <div className="mx-auto max-w-6xl pb-20">
+          <ProjectReminderEmailsView
+            ventureId={id}
+            backHref={`/staff/lead-manager/ventures/${id}?tab=projects`}
+          />
         </div>
       )}
 
@@ -433,6 +454,10 @@ export default function StaffVentureWorkspace() {
             <VentureDataRoom ventureId={id} />
           </div>
         </VentureWorkspace.Provider>
+      )}
+
+      {activeTab === "document-types" && isLeadManager && (
+        <DocumentTypeManager ventureId={id} backHref={`/staff/lead-manager/ventures/${id}`} />
       )}
 
       {activeTab === "notes" && <VentureNotesPanel ventureId={id} />}

@@ -63,7 +63,7 @@ export const STAFF_SCREENS = [
   { id: "staff.ventures.detail", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", legacy: ["/staff/ventures/[id]"] },
   // A5 — carried along the rename in the SAME shape so the addresses keep
   // serving until B6 renders them as `?tab=` views of the hub above.
-  { id: "staff.ventures.detail.document-types", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]/document-types", legacy: ["/staff/ventures/[id]/document-types"] },
-  { id: "staff.ventures.detail.emails", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]/emails", legacy: ["/staff/ventures/[id]/emails"] },
+  { id: "staff.ventures.detail.document-types", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", tab: "document-types", legacy: ["/staff/ventures/[id]/document-types", "/staff/lead-manager/ventures/[id]/document-types"] },
+  { id: "staff.ventures.detail.emails", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", tab: "projects", query: "view=emails", legacy: ["/staff/ventures/[id]/emails", "/staff/lead-manager/ventures/[id]/emails"] },
   { id: "staff.ventures.document-types", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/document-types", legacy: ["/staff/ventures/document-types"] },
 ];

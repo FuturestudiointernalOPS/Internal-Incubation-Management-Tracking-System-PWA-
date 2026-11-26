@@ -155,7 +155,7 @@ Unchanged (already conform): `/staff`, `program-manager/*` (13), `crm/*` (15),
 | `/staff/ventures/all` | `/staff/venture-admin/ventures` (duplicate, `D3`) |
 | `/staff/ventures/[id]` | `/staff/lead-manager/ventures/[id]` |
 | `/staff/ventures/[id]/document-types` | `/staff/lead-manager/ventures/[id]?tab=document-types` |
-| `/staff/ventures/[id]/emails` | `/staff/lead-manager/ventures/[id]?tab=emails` |
+| `/staff/ventures/[id]/emails` | `/staff/lead-manager/ventures/[id]?tab=projects&view=emails` |
 | `/staff/ventures/portfolio` | `/staff/venture-admin/portfolio` (duplicate) |
 | `/staff/ventures/reporting-settings` | `/staff/venture-admin/reporting-settings` (duplicate) |
 | `/staff/ventures/document-types` | `/staff/lead-manager/ventures/document-types` |
@@ -164,6 +164,10 @@ Three pairs are genuinely the same screen rendered twice — the directory,
 portfolio rollup, and reporting settings — so one address of each survives
 (`D3`). The table above keeps the `venture-admin` address; if you prefer, the
 directory can stay at `/staff/lead-manager/ventures/all` instead.
+
+The two record views also redirect from the address they briefly carried during
+the move (`/staff/lead-manager/ventures/[id]/document-types` and `/emails`), so
+no bookmark takes a second hop.
 
 ---
 
@@ -231,8 +235,9 @@ finishes the job:
 The venture's projects are top-level screens (`/admin/ventures/projects`), not
 record views, so they keep their segments.
 
-**Staff venture detail — 2 screens** (`document-types`, `emails`) become
-`?tab=document-types` and `?tab=emails`, as above.
+**Staff venture detail — 2 screens**: `document-types` becomes
+`?tab=document-types`; the sent-reminders view becomes
+`?tab=projects&view=emails`, the same convention the admin hub uses.
 
 This wave is screen surgery, not renaming: each pane has to be rendered by the
 hub screen before its address can go away. Keep the current detail addresses
