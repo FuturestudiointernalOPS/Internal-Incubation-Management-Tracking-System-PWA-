@@ -69,7 +69,8 @@ const publicPaths = [
   "/join",
   "/open",
   "/verify",
-  "/investor/setup-password",
+  "/member/investor/setup-password",
+  "/investor/setup-password", // legacy address, kept for the redirect
   "/s",
   "/_next",
   "/brand",
@@ -127,6 +128,9 @@ const publicApiPaths = [
   "/api/s",
   "/api/investor/register",
   "/api/investor/setup-password",
+  // The invitation link's validation call. The token in the address is the
+  // credential and the response only carries the invited email/name.
+  "/api/investor/invitations",
   // Health probes: a load balancer / uptime monitor holds no session cookie.
   // They expose no data (see the routes), only liveness / readiness.
   "/api/health",
@@ -139,14 +143,16 @@ const publicApiPaths = [
 // Includes /api/participant and /api/notifications so routes with their own
 // requireAuth() check can handle auth themselves instead of being blocked here.
 const softAuthPaths = [
-  "/participant",
+  "/member/participant",
+  "/participant", // legacy address, kept so its redirect is not masked by auth
   "/api/participant",
   "/api/notifications",
   "/api/dashboard",
   "/api/engineering",
   "/api/user-groups",
   "/api/migrate",
-  "/finance",
+  "/finance", // legacy address, kept for the redirect to the staff space
+  "/staff/finance",
   "/api/finance",
 ];
 
@@ -192,9 +198,33 @@ function nextWithId(request, requestId) {
   }
 }
 
+function isOrganizationApi(pathname) {
+  return pathname === "/api/org" || pathname.startsWith("/api/org/")
+    || pathname === "/api/platform/organizations" || pathname.startsWith("/api/platform/organizations/");
+}
+
+function privateOrganizationResponse(response, pathname) {
+  if (isOrganizationApi(pathname)) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.append("Vary", "Cookie");
+  }
+  return response;
+}
+
+function isLocalOrganizationPreview(request) {
+  if (process.env.NODE_ENV !== "development"
+    || request.nextUrl.searchParams?.get("preview") !== "1") return false;
+  return /^\/o\/(?!select(?:\/|$))[^/]+(?:\/(?:lms(?:\/[^/]+)?|venture|programs))?$/.test(request.nextUrl.pathname);
+}
+
 export function proxy(request) {
   const { pathname } = request.nextUrl;
   const requestId = correlationId(request);
+
+  // The explicitly requested mock portal is available only in local development.
+  if (isLocalOrganizationPreview(request)) {
+    return nextWithId(request, requestId);
+  }
 
   // Static assets never require a session.
   if (STATIC_ASSET_RE.test(pathname)) {
@@ -229,11 +259,11 @@ export function proxy(request) {
     // For API routes, return 401
     if (pathname.startsWith("/api/")) {
       const response = NextResponse.json(
-        { success: false, error: "Authentication required." },
+        { success: false, error: isOrganizationApi(pathname) ? "errors.authRequired" : "Authentication required." },
         { status: 401 },
       );
       response.headers.set("x-request-id", requestId);
-      return response;
+      return privateOrganizationResponse(response, pathname);
     }
 
     // For page routes, redirect to login
@@ -242,7 +272,7 @@ export function proxy(request) {
     return NextResponse.redirect(loginUrl);
   }
 
-  return nextWithId(request, requestId);
+  return privateOrganizationResponse(nextWithId(request, requestId), pathname);
 }
 
 export const config = {
