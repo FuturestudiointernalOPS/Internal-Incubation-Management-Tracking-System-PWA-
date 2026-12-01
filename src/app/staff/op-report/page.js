@@ -154,7 +154,7 @@ function StaffOpReport() {
   const [showStandupModal, setShowStandupModal] = useState(false);
   const [readOnly, setReadOnly] = useState(false);
   const [isHistorical, setIsHistorical] = useState(false);
-  const [expandedWeek, setExpandedWeek] = useState(null);
+  const [, setExpandedWeek] = useState(null);
   const [showTaskForm, setShowTaskForm] = useState(false);
   const [newTaskForm, setNewTaskForm] = useState(NEW_TASK_FORM);
 
@@ -372,7 +372,6 @@ function StaffOpReport() {
     setReadOnly,
     isHistorical,
     setIsHistorical,
-    expandedWeek,
     setExpandedWeek,
     setShowTaskForm,
     newTaskForm,
@@ -472,14 +471,15 @@ function StaffOpReport() {
   return (
     <OpReportView
       toast={toast}
-      t={t}
       existingReport={existingReport}
       history={history}
       now={new Date(now)}
+      thisWeek={thisWeek}
       reportType={reportType}
       weekInfo={weekInfo}
       onSelectType={setReportType}
       onNavigateWeek={navigateWeek}
+      onGoToCurrentWeek={() => setWeekInfo(getCurrentWeek())}
       ctx={ctx}
     />
   );

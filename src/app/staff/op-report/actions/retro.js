@@ -141,7 +141,7 @@ export function retroActions({
       [task.id]: true,
     }));
     try {
-      await fetch("/api/tasks", {
+      const response = await fetch("/api/tasks", {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -151,7 +151,14 @@ export function retroActions({
           status: newStatus,
         }),
       });
-      refreshTasks();
+      const data = await response.json();
+      if (data.success === false && data.hasActiveBlockers) {
+        notify(t("staff.opReport.blockerActive"), "error");
+      } else if (data.success === false) {
+        notify(t(data.error || "staff.opReport.blockerActive"), "error");
+      } else {
+        refreshTasks();
+      }
     } catch (err) {
       console.error(err);
     } finally {

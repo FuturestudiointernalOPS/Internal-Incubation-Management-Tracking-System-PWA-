@@ -39,7 +39,7 @@ export function submitActions({
   };
 
   const handleSubmit = async (status = "submitted") => {
-    if (!user) return;
+    if (!user) return false;
 
     setSaving(true);
     try {
@@ -169,16 +169,18 @@ export function submitActions({
         refreshReport();
         refreshHistory();
         refreshTasks();
-      } else {
-        notify(
-          t(data.error || t("reports.failedToSave") || "") ||
-            data.error ||
-            t("reports.failedToSave"),
-          "error",
-        );
+        return true;
       }
+      notify(
+        t(data.error || t("reports.failedToSave") || "") ||
+          data.error ||
+          t("reports.failedToSave"),
+        "error",
+      );
+      return false;
     } catch {
       notify(t("errors.networkError"), "error");
+      return false;
     } finally {
       setSaving(false);
     }

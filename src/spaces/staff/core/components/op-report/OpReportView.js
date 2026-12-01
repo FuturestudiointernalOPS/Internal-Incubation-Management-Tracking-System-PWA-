@@ -1,70 +1,52 @@
 /**
- * The screen's chrome and its two blocks.
- *
- * Cut out of src/app/staff/op-report/page.js as-is: the page keeps every state
- * value, every read and every handler, and hands this view what it renders —
- * the toast, the already-submitted banner, the header/toggle controls, and
- * `ctx` for the report body and the modals. The JSX is moved verbatim, so the
- * DOM returned here is byte-for-byte the tree that page used to return.
+ * The weekly workspace's chrome: one toast, the shared header and the selected
+ * perspective. The header owns the week navigator and the history-wide figures;
+ * the body is the stand-up, the retro or the summary.
  */
 
 "use client";
-import ReportHeader from "@/spaces/staff/core/components/op-report/ReportHeader";
-import ReportTypeToggle from "@/spaces/staff/core/components/op-report/ReportTypeToggle";
-import WeeklyOverview from "@/spaces/staff/core/components/op-report/WeeklyOverview";
-import ReportContent from "@/spaces/staff/core/components/op-report/ReportContent";
 import OpReportModals from "@/spaces/staff/core/components/op-report/OpReportModals";
+import ReportContent from "@/spaces/staff/core/components/op-report/ReportContent";
+import WorkspaceHeader from "@/spaces/staff/core/components/op-report/WorkspaceHeader";
 
 export default function OpReportView({
   toast,
   existingReport,
   history,
   now,
+  thisWeek,
   reportType,
   weekInfo,
   onSelectType,
   onNavigateWeek,
+  onGoToCurrentWeek,
   ctx,
 }) {
   return (
     <>
-      <div className="stf space-y-6 pb-20 text-left">
-        {/* Toast */}
-        {toast && (
+      <div className="stf wk-page">
+        {toast ? (
           <div
-            className={`fixed bottom-6 right-6 z-[500] px-6 py-3 rounded-lg text-sm font-bold uppercase tracking-widest border shadow-2xl ${
-              toast.type === "error"
-                ? "bg-rose-50 text-rose-700 border-rose-200"
-                : "bg-emerald-50 text-emerald-700 border-emerald-200"
-            }`}
+            className={`stf-toast ${toast.type === "error" ? "err" : "ok"}`}
+            role="status"
+            aria-live="polite"
           >
             {toast.msg}
           </div>
-        )}
+        ) : null}
 
-        {/* HEADER */}
-        <ReportHeader
-          onNavigateWeek={onNavigateWeek}
-          reportType={reportType}
+        <WorkspaceHeader
           weekInfo={weekInfo}
-        />
-
-
-        {/* REPORT TYPE TOGGLE */}
-        <ReportTypeToggle
-          onSelectType={onSelectType}
-          reportType={reportType}
-        />
-
-        <WeeklyOverview
-          existingReport={existingReport}
+          currentWeek={thisWeek}
           history={history}
           now={now}
           reportType={reportType}
-          weekInfo={weekInfo}
+          onSelectType={onSelectType}
+          onNavigateWeek={onNavigateWeek}
+          onGoToCurrentWeek={onGoToCurrentWeek}
         />
 
-        <ReportContent ctx={ctx} />
+        <ReportContent ctx={ctx} existingReport={existingReport} />
       </div>
       <OpReportModals ctx={ctx} />
     </>

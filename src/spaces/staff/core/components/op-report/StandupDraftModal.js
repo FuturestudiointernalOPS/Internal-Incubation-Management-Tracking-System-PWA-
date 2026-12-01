@@ -2,6 +2,13 @@ import { AlertTriangle, Clock, Send, Target, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import TaskManager from "@/components/shared/tasks/TaskManager";
 
+/**
+ * The stand-up workspace: the week's task board, opened from the plan card.
+ *
+ * It is a full-height sheet on a phone and a wide panel on a desk. The board
+ * does the work; this frame only says which week is open, whether there is a
+ * draft to recover, and how the week is handed in.
+ */
 export default function StandupDraftModal({
   assignedProjects,
   draftAvailable,
@@ -19,72 +26,78 @@ export default function StandupDraftModal({
   weekInfo,
 }) {
   const { t } = useI18n();
+  const locked = readOnly || isHistorical;
 
   return (
     <div
-      className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[600] flex items-stretch justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-4xl max-h-[90vh] overflow-y-auto bg-secondary border border-[var(--border-primary)] rounded-2xl shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="standup-editor-title"
+        className="flex h-full w-full flex-col overflow-hidden bg-[var(--surface-1)] md:mx-auto md:h-auto md:max-h-[90vh] md:max-w-5xl md:rounded-2xl md:border md:border-[var(--border-primary)] md:shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        {/* Header */}
-        <div className="sticky top-0 z-10 bg-primary border-b border-[var(--border-primary)]">
-          <div className="flex items-center justify-between px-6 py-4">
-            <div>
-              <h2 className="text-base font-bold text-[var(--text-primary)]">
-                {t("staff.opReport.standupWeek")} {weekInfo.week}
-              </h2>
-              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
-                {weekInfo.year}
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-1.5 hover:bg-tertiary rounded-md transition-all"
-            >
-              <X className="w-4 h-4" />
-            </button>
+        <header className="wk-editor-head">
+          <div>
+            <p className="wk-eyebrow">
+              {locked
+                ? t("staff.weekly.standup.viewOnly")
+                : t("staff.weekly.tabs.standup")}
+            </p>
+            <h2 id="standup-editor-title" className="wk-editor-title">
+              {t("staff.opReport.standupWeek")} {weekInfo.week}
+              <span className="wk-editor-year">{weekInfo.year}</span>
+            </h2>
           </div>
-        </div>
+          <button
+            type="button"
+            className="wk-icon-btn"
+            onClick={onClose}
+            aria-label={t("common.close")}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </header>
 
-        <div className="px-6 py-4 space-y-6">
-          {isHistorical && (
-            <div className="px-4 py-3 rounded-lg border border-amber-500/30 bg-[var(--bg-tertiary)] text-[12px] text-[var(--text-primary)] leading-relaxed flex items-start gap-3">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+        <div className="wk-editor-body">
+          {isHistorical ? (
+            <div className="wk-editor-banner warn">
+              <AlertTriangle size={17} aria-hidden="true" />
               <span>{t("staff.opReport.lockedWeek")}</span>
             </div>
-          )}
-          {/* Draft Recovery Banner */}
-          {draftAvailable && !isHistorical && (
-            <div className="px-4 py-3 rounded-lg border border-brand-orange/40 bg-brand-orange/10 flex items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <Clock className="w-4 h-4 shrink-0 mt-0.5 text-[var(--brand-orange)]" />
-                <span className="text-[12px] text-[var(--text-primary)] leading-relaxed font-medium">
-                  {t("staff.opReport.draftPrompt")}
-                </span>
-              </div>
-              <div className="flex gap-2 shrink-0">
+          ) : null}
+
+          {draftAvailable && !isHistorical ? (
+            <div className="wk-editor-banner accent">
+              <Clock size={17} aria-hidden="true" />
+              <span className="wk-editor-banner-text">
+                {t("staff.opReport.draftPrompt")}
+              </span>
+              <div className="wk-editor-banner-actions">
                 <button
+                  type="button"
+                  className="stf-btn sm"
                   onClick={onDiscardDraft}
-                  className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-tertiary)] hover:text-[var(--text-primary)] border border-slate-600 rounded-lg hover:border-slate-400 transition-all"
                 >
                   {t("staff.opReport.discard")}
                 </button>
                 <button
+                  type="button"
+                  className="stf-btn pr sm"
                   onClick={onRestoreDraft}
-                  className="px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider bg-[var(--brand-orange)] text-black rounded-lg hover:brightness-110 transition-all"
                 >
                   {t("staff.opReport.restoreDraft")}
                 </button>
               </div>
             </div>
-          )}
-          {/* Section 2 — Weekly Focus */}
-          <div>
-            <h3 className="text-[11px] font-bold uppercase tracking-wide text-[var(--text-primary)] mb-2 flex items-center gap-1.5">
-              <Target className="w-3.5 h-3.5" />{" "}
+          ) : null}
+
+          <div className="wk-editor-section">
+            <h3 className="wk-editor-section-title">
+              <Target size={15} aria-hidden="true" />
               {t("staff.opReport.weeklyFocus")}
             </h3>
             <TaskManager
@@ -96,25 +109,34 @@ export default function StandupDraftModal({
               onTasksChange={refreshTasks}
               weekInfo={weekInfo}
               showCarryOver={true}
-              readOnly={readOnly || isHistorical}
+              readOnly={locked}
               requestNewTask={newTaskRequest}
             />
           </div>
+
+          {!locked ? (
+            <p className="wk-note">{t("staff.weekly.standup.editorHint")}</p>
+          ) : null}
         </div>
 
-        {/* Action Buttons */}
-        {!readOnly && !isHistorical && (
-          <div className="flex gap-3 pt-4 border-t border-[var(--border-primary)] sticky bottom-0 bg-primary px-6 py-4">
+        <footer className="wk-editor-foot">
+          <button type="button" className="stf-btn" onClick={onClose}>
+            {t("common.close")}
+          </button>
+          {!locked ? (
             <button
+              type="button"
+              className="stf-btn pr"
               onClick={onSubmit}
               disabled={saving}
-              className="flex-1 btn btn-primary gap-2 py-4"
             >
-              <Send className="w-4 h-4" />
-              {saving ? t("common.saving") : t("common.save")}
+              <Send size={15} aria-hidden="true" />
+              {saving
+                ? t("common.saving")
+                : t("staff.weekly.standup.submit")}
             </button>
-          </div>
-        )}
+          ) : null}
+        </footer>
       </div>
     </div>
   );
