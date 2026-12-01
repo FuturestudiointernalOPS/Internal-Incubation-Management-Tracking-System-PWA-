@@ -160,6 +160,7 @@ All located in `src/components/ui/`. Import them directly:
 import AppCard from "@/components/ui/AppCard";
 import AppLinkCard from "@/components/ui/AppLinkCard"; // dashboard card that opens its page — only once it exists
 import AppButton from "@/components/ui/AppButton";
+import InstallAppButton from "@/components/ui/InstallAppButton"; // "download the app": the browser install prompt, or the manual steps when it is unavailable
 import AppModal from "@/components/ui/AppModal";
 import AppDrawer from "@/components/ui/AppDrawer";      // right-side panel: review a change beside the row it talks about
 import AppMenu from "@/components/ui/AppMenu";
