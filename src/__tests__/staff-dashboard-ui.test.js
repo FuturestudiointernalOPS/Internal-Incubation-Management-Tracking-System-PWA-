@@ -113,6 +113,10 @@ beforeEach(() => {
   installFetch();
 });
 
+const clickNew = (item = /^(Tâche|Task)$/) => {
+  fireEvent.click(screen.getByRole("button", { name: /^(Nouveau|New)$/ }));
+  fireEvent.click(screen.getByRole("menuitem", { name: item }));
+};
 const seeAll = () => {
   for (const button of screen.queryAllByRole("button", { name: /Tout voir|See all/ })) fireEvent.click(button);
 };
@@ -183,14 +187,10 @@ describe("what the dashboard shows, and from where", () => {
     expect(container.querySelectorAll(".stf-wday.today").length).toBe(1);
   });
 
-  test("the shortcuts are forms, messages and Weekly Ops — no projects, no tasks, no report history", async () => {
+  test("the History & shortcuts section is gone", async () => {
     renderDashboard();
     await ready();
-    expect(screen.queryByText(/Mes projets|My projects/)).toBeNull();
-    expect(screen.getByText(/^Forms$|^Formulaires$/)).toBeTruthy();
-    expect(screen.getByText(/^Messages$|^Messagerie$/)).toBeTruthy();
-    expect(screen.getAllByText(/Weekly Ops/).length).toBeGreaterThan(0);
-    expect(screen.queryByText(/My report history|Mon historique de rapports/)).toBeNull();
+    expect(screen.queryByText(/History & shortcuts|Historique & raccourcis/)).toBeNull();
   });
 });
 
@@ -271,7 +271,7 @@ describe("the calendar", () => {
 
 describe("what the creation form sends", () => {
   const openForm = async () => {
-    fireEvent.click(screen.getByRole("button", { name: /Nouvelle tâche \/ réunion|New task \/ meeting/ }));
+    clickNew();
     return screen.findByRole("dialog");
   };
 
@@ -352,25 +352,33 @@ describe("the hero button", () => {
   test("opens the new task / meeting form once per click", async () => {
     renderDashboard();
     await ready();
-    fireEvent.click(screen.getByRole("button", { name: /Nouvelle tâche \/ réunion|New task \/ meeting/ }));
+    clickNew();
     expect(await screen.findByRole("dialog")).toBeTruthy();
     fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /Annuler|Cancel/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // a second click asks again and opens it again
-    fireEvent.click(screen.getByRole("button", { name: /Nouvelle tâche \/ réunion|New task \/ meeting/ }));
+    clickNew();
     expect(await screen.findByRole("dialog")).toBeTruthy();
+  });
+
+  test("the New menu offers a task and a meeting; a meeting opens the meeting form", async () => {
+    renderDashboard();
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: /^(Nouveau|New)$/ }));
+    expect(screen.getByRole("menuitem", { name: /^(Tâche|Task)$/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole("menuitem", { name: /^(Réunion|Meeting)$/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByLabelText(/Lieu|Place/)).toBeTruthy();
   });
 });
 
 describe("navigation from the dashboard", () => {
-  test("the tasks and blockers doors, and the Weekly Ops shortcut, go to the existing staff routes", async () => {
+  test("the tasks and blockers doors go to the existing staff routes", async () => {
     renderDashboard();
     await ready();
     fireEvent.click(screen.getByRole("button", { name: /Toutes mes tâches|All my tasks/ }));
     expect(push).toHaveBeenCalledWith("/staff/tasks");
     fireEvent.click(screen.getByRole("button", { name: /Voir tous les blocages|See all blockers/ }));
     expect(push).toHaveBeenCalledWith("/staff/op-report?tab=summary");
-    fireEvent.click(screen.getByText(/Open my stand-ups|Ouvrir mes stand-ups/));
-    expect(push).toHaveBeenCalledWith("/staff/op-report?tab=standup");
   });
 });

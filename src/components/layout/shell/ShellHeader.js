@@ -56,13 +56,16 @@ export default function ShellHeader({
 
             <div className="flex items-center gap-2 sm:gap-4 ml-auto relative z-10">
               {/* Google Calendar — connect / sync / disconnect, for every role */}
-              <GoogleCalendarConnect
-                status={googleCalendar.status}
-                syncing={googleCalendar.syncing}
-                onConnect={googleCalendar.connect}
-                onSync={googleCalendar.syncNow}
-                onDisconnect={googleCalendar.disconnect}
-              />
+              {/* On the staff dashboard it sits next to "Open calendar" instead. */}
+              {pathname !== "/staff" && (
+                <GoogleCalendarConnect
+                  status={googleCalendar.status}
+                  syncing={googleCalendar.syncing}
+                  onConnect={googleCalendar.connect}
+                  onSync={googleCalendar.syncNow}
+                  onDisconnect={googleCalendar.disconnect}
+                />
+              )}
               {/* Context Switcher — navigate between legitimate contexts (Phase 2C) */}
               {!pathname?.startsWith("/member/participant") && <ContextSwitcher />}
               {/* Theme Selector */}

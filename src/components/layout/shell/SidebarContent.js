@@ -348,38 +348,7 @@ export const SidebarContent = ({
           </p>
         )}
         <div className="space-y-1">
-          {isMemberSurfaceRole(role) ? <Link href={profileHref} onClick={() => setMobileMenuOpen(false)} aria-label={t(tnav("profile"))} data-nav-active={pathname === profileHref || undefined} data-nav-depth={0} title={t(tnav("profile"))} className="w-full flex items-center gap-4 px-4 py-3 rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary font-semibold text-[13px]"><User className="w-4 h-4 flex-shrink-0" />{!collapsed && <span>{t(tnav("profile"))}</span>}</Link> : <>
-          <button
-            onClick={() => toggleMenu("profile")}
-            className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all font-semibold text-[13px] ${pathname?.includes("profile") ? "bg-tertiary text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary"}`}
-          >
-            <div className="flex items-center gap-4">
-              <User className="w-4 h-4 flex-shrink-0" />
-              {!collapsed && <span>{t(tnav("profile"))}</span>}
-            </div>
-            {!collapsed && (
-              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${openMenus["profile"] ? "rotate-180" : ""}`} />
-            )}
-          </button>
-          {openMenus["profile"] && !collapsed && (
-            <div className="pl-8 space-y-1 py-1">
-              <Link
-                href={profileHref}
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-all font-medium text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary"
-              >
-                <span className="truncate">{t(tnav("profile"))}</span>
-              </Link>
-              <Link
-                href={`${profileHref}#timeline`}
-                onClick={() => setMobileMenuOpen(false)}
-                className="w-full flex items-center gap-3 px-4 py-2 rounded-lg transition-all font-medium text-[13px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary"
-              >
-                <span className="truncate">{t(tnav("timeline"))}</span>
-              </Link>
-            </div>
-          )}
-          </>}
+          <Link href={profileHref} onClick={() => setMobileMenuOpen(false)} aria-label={t(tnav("profile"))} data-nav-active={pathname === profileHref || undefined} data-nav-depth={0} title={t(tnav("profile"))} className={`w-full flex items-center gap-4 px-4 py-3 rounded-xl font-semibold text-[13px] ${pathname?.includes("profile") ? "bg-tertiary text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary"}`}><User className="w-4 h-4 flex-shrink-0" />{!collapsed && <span>{t(tnav("profile"))}</span>}</Link>
         </div>
         <button
           aria-label={t(tnav("logout"))}

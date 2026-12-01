@@ -519,3 +519,11 @@
 .stf-mini-ev.hot .bar { background: var(--brand-orange); }
 .stf-mini-ev b { display: block; font-size: 14px; }
 .stf-mini-ev small { color: var(--text-secondary); font-size: 12px; }
+
+/* ── "New" menu (dashboard hero) ── */
+.stf-newwrap { position: relative; }
+.stf-newmenu { position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; min-width: 220px; background: var(--surface-1); border: 1px solid var(--border-primary); border-radius: 12px; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28); padding: 6px; display: grid; gap: 2px; color: var(--text-primary); }
+.stf-newmenu > button, .stf-newmenu > a { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: none; border: 0; padding: 9px 10px; border-radius: 8px; font-size: 14px; font-weight: 600; color: var(--text-primary); text-decoration: none; }
+.stf-newmenu > button:hover, .stf-newmenu > a:hover { background: var(--surface-2); }
+.stf-newmenu svg { color: var(--brand-orange); flex: none; }
+.stf-newmenu .sep { height: 1px; background: var(--border-primary); margin: 4px 0; }
