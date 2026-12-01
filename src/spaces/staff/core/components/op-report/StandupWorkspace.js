@@ -57,8 +57,10 @@ export default function StandupWorkspace({
   const stats = useMemo(() => weekStats(weekTasks), [weekTasks]);
   const state = requestState(existingReport);
   const hasReport = state !== "none";
-  const currentWeek = getWeekNumber(now);
-  const currentYear = now.getFullYear();
+  // `ctx` carries the clock as a timestamp; this view reads calendar fields.
+  const today = now instanceof Date ? now : new Date(now);
+  const currentWeek = getWeekNumber(today);
+  const currentYear = today.getFullYear();
   const isCurrent =
     weekInfo.week === currentWeek && weekInfo.year === currentYear;
   const range = formatWeekRange(weekInfo.week, weekInfo.year, lang);

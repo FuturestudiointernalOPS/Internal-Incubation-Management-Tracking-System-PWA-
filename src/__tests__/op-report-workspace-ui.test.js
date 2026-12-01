@@ -15,6 +15,7 @@ jest.mock("@/lib/i18n", () => ({
   useI18n: () => ({ t: (key) => key, lang: "en" }),
 }));
 
+const StandupWorkspace = require("@/spaces/staff/core/components/op-report/StandupWorkspace").default;
 const WorkspaceHeader = require("@/spaces/staff/core/components/op-report/WorkspaceHeader").default;
 const WeeklyTaskList = require("@/spaces/staff/core/components/op-report/WeeklyTaskList").default;
 
@@ -117,6 +118,31 @@ describe("the weekly workspace header", () => {
     const handlers = renderHeader();
     fireEvent.click(screen.getByRole("tab", { name: /retro/ }));
     expect(handlers.onSelectType).toHaveBeenCalledWith("retro");
+  });
+});
+
+describe("the stand-up workspace", () => {
+  test("accepts the clock as the timestamp the page carries", () => {
+    const noop = () => {};
+    render(
+      <StandupWorkspace
+        weekInfo={CURRENT}
+        existingReport={null}
+        history={[]}
+        tasks={[]}
+        projects={[]}
+        now={new Date(2026, 2, 4).getTime()}
+        saving={false}
+        onOpenNewStandup={noop}
+        onOpenStandup={noop}
+        onOpenHistoricalWeek={noop}
+        onOpenTaskCreation={noop}
+        onOpenTask={noop}
+      />,
+    );
+
+    expect(screen.getByText("staff.weekly.standup.emptyTitle")).toBeTruthy();
+    expect(screen.getByText("staff.weekly.standup.emptyBody")).toBeTruthy();
   });
 });
 
