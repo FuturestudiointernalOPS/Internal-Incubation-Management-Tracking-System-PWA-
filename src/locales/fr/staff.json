@@ -137,7 +137,7 @@
     "weekly": {
       "eyebrow": "Travail hebdomadaire",
       "title": "Mon travail hebdomadaire",
-      "subtitle": "Une semaine, un espace. Planifiez le lundi, révisez le vendredi et comprenez la semaine d'un coup d'œil.",
+      "subtitle": "Planifiez, révisez et comprenez une semaine.",
       "weekNavigator": {
         "label": "Navigation par semaine",
         "previous": "Semaine précédente",
@@ -154,7 +154,11 @@
         "standups": "Points soumis",
         "retros": "Rétrospectives soumises",
         "blockers": "Semaines avec blocages",
-        "regularity": "Régularité des rapports"
+        "regularity": "Régularité des rapports",
+        "standupsShort": "Points",
+        "retrosShort": "Rétrospectives",
+        "blockersShort": "Semaines avec blocages",
+        "label": "Historique des rapports"
       },
       "regularity": {
         "regular": "Régulier",

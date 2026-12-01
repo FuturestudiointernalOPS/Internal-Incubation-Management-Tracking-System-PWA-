@@ -137,7 +137,7 @@
     "weekly": {
       "eyebrow": "Weekly work",
       "title": "My Weekly Work",
-      "subtitle": "One week, one workspace. Plan it on Monday, review it on Friday and understand it at a glance.",
+      "subtitle": "Plan, review and understand one week.",
       "weekNavigator": {
         "label": "Week navigation",
         "previous": "Previous week",
@@ -154,7 +154,11 @@
         "standups": "Stand-ups submitted",
         "retros": "Retros submitted",
         "blockers": "Weeks with blockers",
-        "regularity": "Reporting regularity"
+        "regularity": "Reporting regularity",
+        "standupsShort": "Stand-ups",
+        "retrosShort": "Retros",
+        "blockersShort": "Weeks with blockers",
+        "label": "Reporting history"
       },
       "regularity": {
         "regular": "Regular",

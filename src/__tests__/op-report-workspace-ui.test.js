@@ -73,8 +73,8 @@ describe("the weekly workspace header", () => {
     expect(screen.getByRole("tab", { name: /summary/ })).toBeTruthy();
 
     // A draft retro is not a submitted retro.
-    const standups = screen.getByText("staff.weekly.kpis.standups");
-    const retros = screen.getByText("staff.weekly.kpis.retros");
+    const standups = screen.getByText("staff.weekly.kpis.standupsShort");
+    const retros = screen.getByText("staff.weekly.kpis.retrosShort");
     expect(standups.parentElement.textContent).toContain("1");
     expect(retros.parentElement.textContent).toContain("0");
     expect(screen.getByText("staff.weekly.regularity.inactive")).toBeTruthy();

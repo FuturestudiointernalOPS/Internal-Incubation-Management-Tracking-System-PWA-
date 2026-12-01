@@ -46,18 +46,10 @@ export default function WorkspaceHeader({
     { id: "summary", label: t("staff.weekly.tabs.summary"), icon: BarChart3 },
   ];
 
-  const kpi = (label, value) => (
-    <div className="wk-kpi" role="listitem" key={label}>
-      <span className="wk-kpi-label">{label}</span>
-      <span className="wk-kpi-value">{value}</span>
-    </div>
-  );
-
   return (
     <header className="wk-header stf">
       <div className="wk-head-main">
         <div className="wk-head-copy">
-          <p className="wk-eyebrow">{t("staff.weekly.eyebrow")}</p>
           <h1 className="stf-title">{t("staff.weekly.title")}</h1>
           <p className="stf-sub">{t("staff.weekly.subtitle")}</p>
         </div>
@@ -105,16 +97,29 @@ export default function WorkspaceHeader({
         </button>
       </div>
 
-      <div className="wk-kpis" role="list">
-        {kpi(t("staff.weekly.kpis.standups"), figures.standups)}
-        {kpi(t("staff.weekly.kpis.retros"), figures.retros)}
-        {kpi(t("staff.weekly.kpis.blockers"), figures.blockers)}
-        <div className="wk-kpi" role="listitem">
-          <span className="wk-kpi-label">{t("staff.weekly.kpis.regularity")}</span>
-          <span className={`stf-tag ${regularityTone(figures.standing)}`}>
-            {t(`staff.weekly.regularity.${figures.standing}`)}
-          </span>
-        </div>
+      <div
+        className="wk-history-line"
+        role="group"
+        aria-label={t("staff.weekly.kpis.label")}
+      >
+        <span className="wk-history-item">
+          <span>{t("staff.weekly.kpis.standupsShort")}</span>
+          <b>{figures.standups}</b>
+        </span>
+        <span className="wk-history-sep" aria-hidden="true">·</span>
+        <span className="wk-history-item">
+          <span>{t("staff.weekly.kpis.retrosShort")}</span>
+          <b>{figures.retros}</b>
+        </span>
+        <span className="wk-history-sep" aria-hidden="true">·</span>
+        <span className="wk-history-item">
+          <span>{t("staff.weekly.kpis.blockersShort")}</span>
+          <b>{figures.blockers}</b>
+        </span>
+        <span className="wk-history-sep" aria-hidden="true">·</span>
+        <span className={`stf-tag ${regularityTone(figures.standing)}`}>
+          {t(`staff.weekly.regularity.${figures.standing}`)}
+        </span>
       </div>
 
       <AppTabs

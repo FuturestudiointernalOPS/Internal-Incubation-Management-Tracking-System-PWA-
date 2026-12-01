@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  CalendarDays,
   ChevronDown,
   ClipboardList,
   FileText,
@@ -16,7 +15,6 @@ import { useI18n } from "@/lib/i18n";
 import { getWeekNumber } from "@/spaces/staff/core/components/op-report/dates";
 import WeeklyTaskList from "@/spaces/staff/core/components/op-report/WeeklyTaskList";
 import {
-  formatWeekRange,
   historyForType,
   openCarryOverTasks,
   requestState,
@@ -63,7 +61,6 @@ export default function StandupWorkspace({
   const currentYear = today.getFullYear();
   const isCurrent =
     weekInfo.week === currentWeek && weekInfo.year === currentYear;
-  const range = formatWeekRange(weekInfo.week, weekInfo.year, lang);
   const pastStandups = useMemo(
     () =>
       historyForType(history, "standup").filter(
@@ -95,50 +92,46 @@ export default function StandupWorkspace({
       [task.id]: !previous[task.id],
     }));
 
-  const figure = (label, value) => (
-    <div className="wk-mini" key={label}>
-      <span className="wk-mini-label">{label}</span>
-      <span className="wk-mini-value">{value}</span>
-    </div>
+  const stat = (label, value, tone) => (
+    <span className={`wk-stat ${tone || ""}`} key={label}>
+      <b>{value}</b>
+      <span>{label}</span>
+    </span>
   );
 
   return (
     <div className="wk-standup">
-      <div className="wk-status-grid">
-        <section className="stf-card wk-status-card">
-          <div className="wk-status-top">
-            <span className={`stf-tag ${requestTone(state)}`}>{stateLabel}</span>
-            <span className="wk-status-week">
-              <CalendarDays size={14} aria-hidden="true" />
-              {range}
-            </span>
-          </div>
+      <section className="stf-card wk-status-card">
+        <div className="wk-status-top">
+          <span className={`stf-tag ${requestTone(state)}`}>{stateLabel}</span>
           <h2 className="wk-status-title">
             {t("staff.weekly.standup.weekTitle", {
               week: weekInfo.week,
               year: weekInfo.year,
             })}
           </h2>
-          <div
-            className="wk-progress"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={stats.progress}
-            aria-label={t("staff.weekly.standup.progress")}
-          >
-            <i style={{ width: `${stats.progress}%` }} />
-          </div>
-          <div className="wk-progress-label">
-            <span>
-              {t("staff.weekly.standup.completedOf", {
-                done: stats.completed,
-                total: stats.planned,
-              })}
-            </span>
-            <span>{stats.progress}%</span>
-          </div>
-          <div className="wk-actions">
+        </div>
+        <div
+          className="wk-progress"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={stats.progress}
+          aria-label={t("staff.weekly.standup.progress")}
+        >
+          <i style={{ width: `${stats.progress}%` }} />
+        </div>
+        <div className="wk-progress-label">
+          <span>{t("staff.weekly.standup.progress")}</span>
+          <span>{stats.progress}%</span>
+        </div>
+        <div className="wk-stat-line">
+          {stat(t("staff.weekly.standup.planned"), stats.planned)}
+          {stat(t("staff.weekly.standup.completed"), stats.completed, "ok")}
+          {stat(t("staff.weekly.standup.carried"), stats.carried, "warn")}
+          {stat(t("staff.weekly.standup.blockers"), stats.blockers, "bad")}
+        </div>
+        <div className="wk-actions">
             {hasReport || isCurrent ? (
               <button
                 type="button"
@@ -165,21 +158,8 @@ export default function StandupWorkspace({
                 {t("staff.weekly.standup.addTask")}
               </button>
             ) : null}
-          </div>
-          <p className="wk-note">
-            {isCurrent
-              ? t("staff.weekly.standup.submitHint")
-              : t("staff.weekly.standup.historyHint")}
-          </p>
-        </section>
-
-        <div className="wk-mini-grid">
-          {figure(t("staff.weekly.standup.planned"), stats.planned)}
-          {figure(t("staff.weekly.standup.completed"), stats.completed)}
-          {figure(t("staff.weekly.standup.carried"), stats.carried)}
-          {figure(t("staff.weekly.standup.blockers"), stats.blockers)}
         </div>
-      </div>
+      </section>
 
       {isCurrent && carryOver.length > 0 ? (
         <div className="wk-editor-banner accent wk-carryover">
@@ -203,7 +183,6 @@ export default function StandupWorkspace({
         <SectionHead
           icon={Target}
           title={t("staff.weekly.standup.sectionTitle")}
-          subtitle={t("staff.weekly.standup.sectionSubtitle")}
           action={
             isCurrent ? (
               <button
@@ -260,12 +239,12 @@ export default function StandupWorkspace({
       </section>
 
       {pastStandups.length > 0 ? (
-        <section className="wk-section">
-          <SectionHead
-            icon={FileText}
-            title={t("staff.weekly.standup.historyTitle")}
-            subtitle={t("staff.weekly.standup.historySubtitle")}
-          />
+        <details className="wk-details">
+          <summary className="wk-details-summary">
+            <FileText size={15} aria-hidden="true" />
+            <span>{t("staff.weekly.standup.historyTitle")}</span>
+            <span className="stf-tag">{pastStandups.length}</span>
+          </summary>
           <div className="wk-history">
             {pastStandups.slice(0, 8).map((report) => {
               const reportStats = weekStats(
@@ -317,7 +296,7 @@ export default function StandupWorkspace({
               );
             })}
           </div>
-        </section>
+        </details>
       ) : null}
     </div>
   );

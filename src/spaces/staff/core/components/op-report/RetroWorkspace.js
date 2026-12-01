@@ -1,18 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  CheckCircle2,
-  Clock,
-  ListChecks,
-  RotateCcw,
-  ShieldAlert,
-} from "lucide-react";
+import { CheckCircle2, ListChecks } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import { useI18n } from "@/lib/i18n";
 import WeeklyTaskList from "@/spaces/staff/core/components/op-report/WeeklyTaskList";
 import {
-  formatWeekRange,
   reportPresence,
   tasksForWeek,
   weekStats,
@@ -50,20 +43,16 @@ export default function RetroWorkspace({
     () => reportPresence(history, weekInfo),
     [history, weekInfo],
   );
-  const range = formatWeekRange(weekInfo.week, weekInfo.year, lang);
 
-  const figure = (label, value, Icon, tone) => (
-    <div className={`wk-mini ${tone || ""}`} key={label}>
-      <span className="wk-mini-label">
-        {Icon ? <Icon size={13} aria-hidden="true" /> : null}
-        {label}
-      </span>
-      <span className="wk-mini-value">{value}</span>
-    </div>
+  const stat = (label, value, tone) => (
+    <span className={`wk-stat ${tone || ""}`} key={label}>
+      <b>{value}</b>
+      <span>{label}</span>
+    </span>
   );
 
-  const reportChip = (done, label) => (
-    <span className={`stf-tag ${done ? "g" : ""}`}>
+  const reportLine = (done, label) => (
+    <span className={done ? "ok" : "muted"}>
       {done ? <CheckCircle2 size={12} aria-hidden="true" /> : null}
       {label}
     </span>
@@ -73,13 +62,12 @@ export default function RetroWorkspace({
     <div className="wk-retro">
       <section className="stf-card wk-retro-head">
         <div className="wk-retro-copy">
-          <span className="wk-eyebrow">{range}</span>
           <h2 className="wk-status-title">
             {t("staff.weekly.retro.heading")}
           </h2>
           <p className="wk-note">{t("staff.weekly.retro.subtitle")}</p>
-          <div className="wk-report-chips">
-            {reportChip(
+          <div className="wk-report-line">
+            {reportLine(
               presence.standup,
               t(
                 presence.standup
@@ -87,7 +75,7 @@ export default function RetroWorkspace({
                   : "staff.weekly.retro.standupPending",
               ),
             )}
-            {reportChip(
+            {reportLine(
               presence.retro,
               t(
                 presence.retro
@@ -95,6 +83,13 @@ export default function RetroWorkspace({
                   : "staff.weekly.retro.retroPending",
               ),
             )}
+          </div>
+          <div className="wk-stat-line">
+            {stat(t("staff.weekly.retro.total"), stats.planned)}
+            {stat(t("staff.weekly.retro.completed"), stats.completed, "ok")}
+            {stat(t("staff.weekly.retro.unfinished"), stats.unfinished)}
+            {stat(t("staff.weekly.retro.carried"), stats.carried, "warn")}
+            {stat(t("staff.weekly.retro.blockers"), stats.blockers, "bad")}
           </div>
         </div>
         <div className="wk-retro-progress">
@@ -115,42 +110,10 @@ export default function RetroWorkspace({
         </div>
       </section>
 
-      <div className="wk-mini-grid wk-retro-figures">
-        {figure(
-          t("staff.weekly.retro.total"),
-          stats.planned,
-          ListChecks,
-        )}
-        {figure(
-          t("staff.weekly.retro.completed"),
-          stats.completed,
-          CheckCircle2,
-          "ok",
-        )}
-        {figure(
-          t("staff.weekly.retro.unfinished"),
-          stats.unfinished,
-          Clock,
-        )}
-        {figure(
-          t("staff.weekly.retro.carried"),
-          stats.carried,
-          RotateCcw,
-          "warn",
-        )}
-        {figure(
-          t("staff.weekly.retro.blockers"),
-          stats.blockers,
-          ShieldAlert,
-          "bad",
-        )}
-      </div>
-
       <section className="wk-section">
         <SectionHead
           icon={ListChecks}
           title={t("staff.weekly.retro.taskListTitle")}
-          subtitle={t("staff.weekly.retro.taskListSubtitle")}
         />
         {weekTasks.length > 0 ? (
           <WeeklyTaskList

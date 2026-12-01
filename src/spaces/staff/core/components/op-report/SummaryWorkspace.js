@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Sparkles } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import SummaryAssignmentsCard from "@/spaces/staff/core/components/op-report/SummaryAssignmentsCard";
 import SummaryBlockersCard from "@/spaces/staff/core/components/op-report/SummaryBlockersCard";
@@ -44,16 +44,10 @@ export default function SummaryWorkspace({
   return (
     <div className="wk-summary">
       <div className="wk-summary-intro">
-        <div>
-          <h2 className="wk-status-title">
-            {t("staff.weekly.summary.heading")}
-          </h2>
-          <p className="wk-note">{t("staff.weekly.summary.subtitle")}</p>
-        </div>
-        <span className="wk-generated">
-          <Sparkles size={13} aria-hidden="true" />
-          {t("staff.weekly.summary.generatedNote")}
-        </span>
+        <h2 className="wk-status-title">
+          {t("staff.weekly.summary.heading")}
+        </h2>
+        <p className="wk-note">{t("staff.weekly.summary.subtitle")}</p>
       </div>
 
       {summaryLoading ? (
@@ -71,16 +65,15 @@ export default function SummaryWorkspace({
         </div>
       ) : (
         <>
-          <section className="wk-summary-block">
+          <section className="wk-summary-block wide">
             <SummaryWeekCard
-              lang={lang}
               summaryBlockers={summaryBlockers}
               summaryTasks={summaryTasks}
               weekInfo={weekInfo}
             />
           </section>
 
-          <section className="wk-summary-block">
+          <section className="wk-summary-block wide">
             <SummaryTasksTable
               summaryProjects={summaryProjects}
               summaryTasks={summaryTasks}
@@ -103,7 +96,7 @@ export default function SummaryWorkspace({
             />
           </section>
 
-          <section className="wk-summary-block">
+          <section className="wk-summary-block wide">
             <SummaryBlockersCard
               now={now}
               summaryBlockers={summaryBlockers}
@@ -130,14 +123,14 @@ export default function SummaryWorkspace({
             />
           </section>
 
-          <section className="wk-summary-block">
+          <section className="wk-summary-block wide">
             <SummaryOwnerCard
               summaryProjects={summaryProjects}
               summaryTasks={summaryTasks}
             />
           </section>
 
-          <section className="wk-summary-block">
+          <section className="wk-summary-block wide">
             <SummaryTimelineCard
               lang={lang}
               summaryBlockers={summaryBlockers}
