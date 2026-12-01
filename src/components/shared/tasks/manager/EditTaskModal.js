@@ -1,21 +1,53 @@
 "use client";
 
-import { X, Edit3 } from "lucide-react";
-import { PRIORITY_CONFIG, PRIORITY_OPTIONS, cn } from "./constants";
+import { useState } from "react";
+import { AlertCircle, Check, Loader2, X } from "lucide-react";
+import { PRIORITY_CONFIG, PRIORITY_OPTIONS, STATUS_OPTIONS, cn } from "./constants";
+
+const STATUS_LABEL_KEYS = {
+  pending: "status.pending",
+  in_progress: "status.inProgress",
+  blocked: "status.blocked",
+  carried_over: "status.carriedOver",
+  completed: "status.completed",
+};
+
+const PRIORITY_LABEL_KEYS = {
+  critical: "common.taskEditor.priority.critical",
+  high: "common.taskEditor.priority.high",
+  medium: "common.taskEditor.priority.medium",
+  low: "common.taskEditor.priority.low",
+};
+
+const activeBlockersOf = (task) =>
+  (task?.blockers || []).filter(
+    (blocker) => String(blocker.status || "").toLowerCase() === "active",
+  );
+
+const formatDay = (value) => {
+  if (!value) return "";
+  try {
+    return new Date(value).toLocaleDateString();
+  } catch {
+    return String(value);
+  }
+};
 
 /**
- * The edit-task modal.
+ * The task editor — a side panel on a wide screen, the whole screen on a phone.
  *
- * It opens on a task (`editTaskModal`) and edits a copy of it (`editForm`), so
- * closing without saving leaves the task untouched. It renders nothing when no
- * task is open.
+ * It edits a working copy of the task, so closing without saving changes
+ * nothing. The fields are grouped by what a person is deciding: what the task
+ * is, how far it has got, and who it belongs to. The advanced half (project,
+ * assignee, link and metadata) is folded away until it is wanted.
  */
 export default function EditTaskModal({
   editTaskModal,
   editForm,
   setEditForm,
   onClose,
-  projectMembers,
+  projectMembers = [],
+  projects = [],
   mode,
   uid,
   validateTaskDates,
@@ -23,229 +55,394 @@ export default function EditTaskModal({
   notify,
   t,
 }) {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+
   if (!editTaskModal) return null;
+
+  const close = () => {
+    setError("");
+    onClose();
+  };
+
+  const projectOptions = (() => {
+    const list = Array.isArray(projects) ? [...projects] : [];
+    if (
+      editForm?.project_id &&
+      !list.some((project) => String(project.id) === String(editForm.project_id))
+    ) {
+      list.unshift({
+        id: editForm.project_id,
+        name: editTaskModal.project_name || String(editForm.project_id),
+      });
+    }
+    return list;
+  })();
+
+  const update = (patch) =>
+    setEditForm((previousForm) => ({ ...previousForm, ...patch }));
+
+  const blockers = activeBlockersOf(editTaskModal);
+  const subtasks = editTaskModal.subtasks || [];
+  const completedSubtasks = subtasks.filter(
+    (subtask) => subtask.status === "completed",
+  ).length;
+
+  const save = async () => {
+    const name = (editForm.name || "").trim();
+    if (!name) {
+      setError(t("common.taskEditor.nameRequired"));
+      return;
+    }
+    const dateError = validateTaskDates
+      ? validateTaskDates(editForm.start_date, editForm.due_date)
+      : null;
+    if (dateError) {
+      setError(
+        t(
+          /past/i.test(dateError)
+            ? "common.taskEditor.startInPast"
+            : "common.taskEditor.dateOrder",
+        ),
+      );
+      return;
+    }
+
+    setSaving(true);
+    setError("");
+    try {
+      const payload = {
+        id: editTaskModal.id,
+        title: name,
+        description: editForm.description || null,
+        start_date: editForm.start_date || null,
+        end_date: editForm.due_date || null,
+        assigned_to: editForm.assigned_to || null,
+        priority: editForm.priority || "medium",
+        link: editForm.link || null,
+        user_id: uid,
+      };
+      // Only the fields that actually moved are sent, so an unchanged status
+      // can never be re-submitted (and refused) because of an old blocker.
+      if (
+        String(editForm.project_id || "") !==
+        String(editTaskModal.project_id || "")
+      ) {
+        payload.project_id = editForm.project_id || null;
+      }
+      if (editForm.status && editForm.status !== editTaskModal.status) {
+        payload.status = editForm.status;
+      }
+
+      const response = await fetch("/api/tasks", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (data.success) {
+        close();
+        if (onTasksChange) onTasksChange();
+      } else {
+        const message = data.error
+          ? t(data.error)
+          : t("common.taskEditor.saveFailed");
+        setError(message);
+        notify?.("error", message);
+      }
+    } catch (failure) {
+      console.error(failure);
+      setError(t("common.taskEditor.networkError"));
+      notify?.("error", t("common.taskEditor.networkError"));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div
-      className="fixed inset-0 z-[600] flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm"
-      onClick={onClose}
+      className="fixed inset-0 z-[600] bg-black/50 backdrop-blur-sm md:flex md:justify-end"
+      onClick={close}
     >
-      <div
-        className="card w-full max-w-lg space-y-4 max-h-[85vh] overflow-y-auto"
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="task-editor-title"
+        className="flex h-full w-full flex-col bg-[var(--surface-1)] md:max-w-xl md:border-l md:border-[var(--border-primary)] md:shadow-2xl"
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Edit3 className="w-5 h-5 text-[var(--brand-orange)]" />
-            <h3 className="text-sm font-black uppercase tracking-tight">
-              Edit Task
-            </h3>
+        <header className="wk-editor-head">
+          <div>
+            <p className="wk-eyebrow">{t("common.taskEditor.eyebrow")}</p>
+            <h2 id="task-editor-title" className="wk-editor-title">
+              {t("common.taskEditor.title")}
+            </h2>
           </div>
-          <button onClick={onClose}>
-            <X className="w-5 h-5 text-slate-400" />
+          <button
+            type="button"
+            className="wk-icon-btn"
+            onClick={close}
+            aria-label={t("common.close")}
+          >
+            <X size={18} aria-hidden="true" />
           </button>
-        </div>
+        </header>
 
-        <div className="space-y-3">
-          <input
-            type="text"
-            value={editForm.name}
-            onChange={(event) =>
-              setEditForm((previousForm) => ({ ...previousForm, name: event.target.value }))
-            }
-            placeholder="Task name"
-            className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--brand-orange)] transition-all font-bold"
-          />
-          <textarea
-            value={editForm.description}
-            onChange={(event) =>
-              setEditForm((previousForm) => ({ ...previousForm, description: event.target.value }))
-            }
-            placeholder="Description (optional)"
-            rows={2}
-            className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--brand-orange)] transition-all resize-none"
-          />
-
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-              Resource Link (optional)
+        <div className="wk-editor-body">
+          <section className="wk-editor-section">
+            <h3 className="wk-editor-section-title">
+              {t("common.taskEditor.sections.definition")}
+            </h3>
+            <label className="wk-field">
+              <span className="wk-field-label">
+                {t("common.taskEditor.fields.name")}
+              </span>
+              <input
+                type="text"
+                value={editForm.name}
+                onChange={(event) => update({ name: event.target.value })}
+                placeholder={t("common.taskEditor.fields.namePlaceholder")}
+                aria-invalid={!editForm.name.trim()}
+                className="wk-input"
+                autoFocus
+              />
             </label>
-            <input
-              type="url"
-              value={editForm.link || ""}
-              onChange={(event) =>
-                setEditForm((previousForm) => ({ ...previousForm, link: event.target.value }))
-              }
-              placeholder="https://..."
-              className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--brand-orange)] transition-all"
-            />
-          </div>
-
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-              Priority
-            </label>
-            <select
-              value={editForm.priority || "medium"}
-              onChange={(event) =>
-                setEditForm((previousForm) => ({ ...previousForm, priority: event.target.value }))
-              }
-              className={cn(
-                "w-full bg-primary border border-[var(--border-primary)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--brand-orange)] transition-all font-bold appearance-none cursor-pointer",
-                PRIORITY_CONFIG[editForm.priority || "medium"]?.color,
-              )}
-            >
-              {PRIORITY_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Assignee dropdown (project mode only) */}
-          {mode === "project" && projectMembers.length > 0 && (
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Assign to
-              </label>
-              <select
-                value={editForm.assigned_to || ""}
+            <label className="wk-field">
+              <span className="wk-field-label">
+                {t("common.taskEditor.fields.description")}
+              </span>
+              <textarea
+                value={editForm.description}
                 onChange={(event) =>
-                  setEditForm((previousForm) => ({
-                    ...previousForm,
-                    assigned_to: event.target.value,
-                  }))
+                  update({ description: event.target.value })
                 }
-                className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-4 py-3 text-sm outline-none focus:border-[var(--brand-orange)] transition-all font-bold text-emerald-400"
+                placeholder={t(
+                  "common.taskEditor.fields.descriptionPlaceholder",
+                )}
+                rows={3}
+                className="wk-input wk-textarea"
+              />
+            </label>
+            <label className="wk-field">
+              <span className="wk-field-label">
+                {t("common.taskEditor.fields.priority")}
+              </span>
+              <select
+                value={editForm.priority || "medium"}
+                onChange={(event) => update({ priority: event.target.value })}
+                className={cn(
+                  "wk-input",
+                  PRIORITY_CONFIG[editForm.priority || "medium"]?.color,
+                )}
               >
-                <option value="">Self</option>
-                {projectMembers.map((member) => (
-                  <option
-                    key={member.member_id || member.user_cid}
-                    value={member.member_id || member.user_cid}
-                  >
-                    {member.name || member.member_id}
+                {PRIORITY_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {t(
+                      PRIORITY_LABEL_KEYS[option.value] ||
+                        "common.taskEditor.priority.medium",
+                    )}
                   </option>
                 ))}
               </select>
+            </label>
+            <div className="wk-editor-grid">
+              <label className="wk-field">
+                <span className="wk-field-label">
+                  {t("common.taskEditor.fields.startDate")}
+                </span>
+                <input
+                  type="date"
+                  value={editForm.start_date}
+                  onChange={(event) =>
+                    update({ start_date: event.target.value })
+                  }
+                  className="wk-input"
+                />
+              </label>
+              <label className="wk-field">
+                <span className="wk-field-label">
+                  {t("common.taskEditor.fields.dueDate")}
+                </span>
+                <input
+                  type="date"
+                  value={editForm.due_date}
+                  min={editForm.start_date || ""}
+                  onChange={(event) =>
+                    update({ due_date: event.target.value })
+                  }
+                  className="wk-input"
+                />
+              </label>
             </div>
-          )}
+          </section>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                Start Date
+          <section className="wk-editor-section">
+            <h3 className="wk-editor-section-title">
+              {t("common.taskEditor.sections.progress")}
+            </h3>
+            <div className="wk-editor-grid">
+              <label className="wk-field">
+                <span className="wk-field-label">
+                  {t("common.taskEditor.fields.status")}
+                </span>
+                <select
+                  value={editForm.status || "in_progress"}
+                  onChange={(event) => update({ status: event.target.value })}
+                  className="wk-input"
+                >
+                  {STATUS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {t(
+                        STATUS_LABEL_KEYS[option.value] || "status.pending",
+                      )}
+                    </option>
+                  ))}
+                </select>
               </label>
-              <input
-                type="date"
-                value={editForm.start_date}
-                onChange={(event) =>
-                  setEditForm((previousForm) => ({ ...previousForm, start_date: event.target.value }))
-                }
-                min={(() => {
-                  if (
-                    !editTaskModal.created_week ||
-                    !editTaskModal.created_year
-                  )
-                    return "";
-                  const jan1 = new Date(editTaskModal.created_year, 0, 1);
-                  const days = (editTaskModal.created_week - 1) * 7;
-                  const monday = new Date(jan1);
-                  monday.setDate(
-                    jan1.getDate() + days + (1 - jan1.getDay()),
-                  );
-                  return monday.toISOString().split("T")[0];
-                })()}
-                max={(() => {
-                  if (
-                    !editTaskModal.created_week ||
-                    !editTaskModal.created_year
-                  )
-                    return "";
-                  const jan1 = new Date(editTaskModal.created_year, 0, 1);
-                  const days = (editTaskModal.created_week - 1) * 7;
-                  const monday = new Date(jan1);
-                  monday.setDate(
-                    jan1.getDate() + days + (1 - jan1.getDay()),
-                  );
-                  const sunday = new Date(monday);
-                  sunday.setDate(monday.getDate() + 6);
-                  return sunday.toISOString().split("T")[0];
-                })()}
-                className="w-full bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[11px] font-bold outline-none"
-              />
+              <div className="wk-field">
+                <span className="wk-field-label">
+                  {t("common.taskEditor.fields.subtasks")}
+                </span>
+                <span className="wk-field-value">
+                  {subtasks.length > 0
+                    ? `${completedSubtasks}/${subtasks.length}`
+                    : t("common.taskEditor.fields.noSubtasks")}
+                </span>
+              </div>
+              <div className="wk-field">
+                <span className="wk-field-label">
+                  {t("common.taskEditor.fields.blockers")}
+                </span>
+                <span
+                  className={`wk-field-value ${blockers.length > 0 ? "bad" : ""}`}
+                >
+                  {blockers.length > 0
+                    ? blockers.length
+                    : t("common.taskEditor.fields.noBlockers")}
+                </span>
+              </div>
             </div>
-            <div>
-              <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-                End Date
+            {blockers.length > 0 ? (
+              <p className="wk-task-warning">
+                {t("common.taskEditor.blockerWarning", {
+                  count: blockers.length,
+                })}
+              </p>
+            ) : null}
+          </section>
+
+          <details
+            className="wk-editor-section wk-editor-details"
+            key={editTaskModal.id}
+          >
+            <summary className="wk-editor-section-title">
+              {t("common.taskEditor.sections.context")}
+            </summary>
+            <label className="wk-field">
+              <span className="wk-field-label">
+                {t("common.taskEditor.fields.project")}
+              </span>
+              <select
+                value={editForm.project_id || ""}
+                onChange={(event) =>
+                  update({ project_id: event.target.value })
+                }
+                className="wk-input"
+              >
+                <option value="">{t("common.taskEditor.fields.none")}</option>
+                {projectOptions.map((project) => (
+                  <option key={project.id} value={project.id}>
+                    {project.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {mode === "project" && projectMembers.length > 0 ? (
+              <label className="wk-field">
+                <span className="wk-field-label">
+                  {t("common.taskEditor.fields.assignee")}
+                </span>
+                <select
+                  value={editForm.assigned_to || ""}
+                  onChange={(event) =>
+                    update({ assigned_to: event.target.value })
+                  }
+                  className="wk-input"
+                >
+                  <option value="">{t("common.taskEditor.fields.self")}</option>
+                  {projectMembers.map((member) => (
+                    <option
+                      key={member.member_id || member.user_cid}
+                      value={member.member_id || member.user_cid}
+                    >
+                      {member.name || member.member_id}
+                    </option>
+                  ))}
+                </select>
               </label>
+            ) : null}
+
+            <label className="wk-field">
+              <span className="wk-field-label">
+                {t("common.taskEditor.fields.resourceLink")}
+              </span>
               <input
-                type="date"
-                value={editForm.due_date}
-                onChange={(event) =>
-                  setEditForm((previousForm) => ({ ...previousForm, due_date: event.target.value }))
-                }
-                min={editForm.start_date || ""}
-                className="w-full bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[11px] font-bold outline-none"
+                type="url"
+                value={editForm.link || ""}
+                onChange={(event) => update({ link: event.target.value })}
+                placeholder={t(
+                  "common.taskEditor.fields.resourcePlaceholder",
+                )}
+                className="wk-input"
               />
-            </div>
-          </div>
+            </label>
+
+            <dl className="wk-editor-meta">
+              <div>
+                <dt>{t("common.taskEditor.fields.category")}</dt>
+                <dd>{editTaskModal.category || t("common.taskEditor.fields.none")}</dd>
+              </div>
+              <div>
+                <dt>{t("common.taskEditor.fields.createdBy")}</dt>
+                <dd>
+                  {editTaskModal.user_name || t("common.unknown")}
+                </dd>
+              </div>
+              <div>
+                <dt>{t("common.taskEditor.fields.created")}</dt>
+                <dd>{formatDay(editTaskModal.created_at) || "—"}</dd>
+              </div>
+            </dl>
+          </details>
+
+          {error ? (
+            <p className="wk-editor-error" role="alert">
+              <AlertCircle size={15} aria-hidden="true" />
+              {error}
+            </p>
+          ) : null}
         </div>
 
-        <div className="flex gap-3 pt-2">
-          <button
-            onClick={async () => {
-              if (!editForm.name.trim()) return;
-              const dateError = validateTaskDates(
-                editForm.start_date,
-                editForm.due_date,
-              );
-              if (dateError) {
-                notify("error", dateError);
-                return;
-              }
-              try {
-                const res = await fetch("/api/tasks", {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({
-                    id: editTaskModal.id,
-                    title: editForm.name.trim(),
-                    description: editForm.description || null,
-                    start_date: editForm.start_date || null,
-                    end_date: editForm.due_date || null,
-                    assigned_to: editForm.assigned_to || null,
-                    priority: editForm.priority || "medium",
-                    link: editForm.link || null,
-                    user_id: uid,
-                  }),
-                });
-                const data = await res.json();
-                if (data.success) {
-                  onClose();
-                  if (onTasksChange) onTasksChange();
-                } else {
-                  notify('error', t(data.error || "Failed to save task.") || data.error || "Failed to save task.");
-                }
-              } catch (error) {
-                notify('error', "Network error saving task.");
-                console.error(error);
-              }
-            }}
-            disabled={!editForm.name.trim()}
-            className="flex-1 py-3 bg-[var(--brand-orange)] text-black rounded-xl text-sm font-bold uppercase tracking-wide hover:brightness-110 disabled:opacity-40"
-          >
-            Save
+        <footer className="wk-editor-foot">
+          <button type="button" className="stf-btn" onClick={close}>
+            {t("common.cancel")}
           </button>
           <button
-            onClick={onClose}
-            className="flex-1 py-3 bg-tertiary border border-[var(--border-primary)] rounded-xl text-sm font-bold uppercase tracking-wide text-slate-500 hover:text-[var(--text-primary)] transition-all"
+            type="button"
+            className="stf-btn pr"
+            onClick={save}
+            disabled={saving || !editForm.name.trim()}
           >
-            Cancel
+            {saving ? (
+              <Loader2 size={15} className="wk-spin" aria-hidden="true" />
+            ) : (
+              <Check size={15} aria-hidden="true" />
+            )}
+            {saving ? t("common.saving") : t("common.save")}
           </button>
-        </div>
-      </div>
+        </footer>
+      </aside>
     </div>
   );
 }

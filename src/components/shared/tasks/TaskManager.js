@@ -317,11 +317,13 @@ export default function TaskManager({
 
       {/* ─── EDIT TASK MODAL ─── */}
       <EditTaskModal
+        key={editTaskModal?.id || "closed"}
         editTaskModal={editTaskModal}
         editForm={editForm}
         setEditForm={setEditForm}
         onClose={() => setEditTaskModal(null)}
         projectMembers={projectMembers}
+        projects={projects}
         mode={mode}
         uid={uid}
         validateTaskDates={validateTaskDates}

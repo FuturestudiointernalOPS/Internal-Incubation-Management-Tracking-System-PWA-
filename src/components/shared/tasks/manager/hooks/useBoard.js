@@ -123,19 +123,28 @@ export default function useBoard({ mode, taskList, weekInfo, onTasksChange }) {
             );
           }
         }
-        await fetch("/api/tasks", {
+        const response = await fetch("/api/tasks", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ id: taskId, status: newStatus }),
         });
+        const data = await response.json().catch(() => ({}));
+        if (data.success === false && data.hasActiveBlockers) {
+          return { blocked: true };
+        }
+        if (data.success === false) {
+          return { error: data.error || null };
+        }
         // Re-fetch via callback
         if (onTasksChange) onTasksChange();
         if (typeof window !== "undefined") {
           window.__refreshDashboard?.();
           window.__refreshAdminDashboard?.();
         }
+        return { success: true };
       } catch (error) {
         console.error(error);
+        return { error: null };
       } finally {
         setUpdatingTasks((previousUpdating) => ({
           ...previousUpdating,
