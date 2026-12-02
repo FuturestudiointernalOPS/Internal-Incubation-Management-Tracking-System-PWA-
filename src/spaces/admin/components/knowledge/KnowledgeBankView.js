@@ -19,7 +19,7 @@ import {
 } from "./lib";
 import DocumentGrid from "./DocumentGrid";
 import DocumentViewer from "./DocumentViewer";
-import FolderPanel from "./FolderPanel";
+import FolderFilterBar from "./FolderFilterBar";
 import FolderDialog from "./FolderDialog";
 import KnowledgeHeader from "./KnowledgeHeader";
 import MoveDialog from "./MoveDialog";
@@ -38,7 +38,6 @@ export default function KnowledgeBankView() {
   const { confirm, alert } = useDialogs();
   const {
     data: library,
-    loading,
     refresh: refreshLibrary,
   } = useApi(KNOWLEDGE_URL, {
     defaultValue: EMPTY_LIBRARY,
@@ -440,9 +439,22 @@ export default function KnowledgeBankView() {
           onCreate={openCreate}
         />
 
-        <div className="grid grid-cols-1 xl:grid-cols-4 gap-8">
-          <div className="xl:col-span-3">
-            {viewingNote ? (
+        <FolderFilterBar
+          folders={folders}
+          totalDocuments={allNotes.filter((note) => !note.is_archived).length}
+          activeFolderId={activeFolderId}
+          search={search}
+          onSelectFolder={selectFolder}
+          onRenameFolder={(folder) =>
+            setFolderDialog({ mode: "rename", folder })
+          }
+          onMergeFolder={openMergeDialog}
+          onDeleteFolder={handleDeleteFolder}
+          onSearchChange={handleSearchChange}
+        />
+
+        <div className="space-y-6">
+          {viewingNote ? (
               <DocumentViewer
                 note={viewingNote}
                 activeFileUrl={activeFileUrl}
@@ -485,26 +497,6 @@ export default function KnowledgeBankView() {
                 onClearSelection={() => setSelectedIds([])}
               />
             )}
-          </div>
-
-          <div className="xl:col-span-1 space-y-6">
-            <FolderPanel
-              folders={folders}
-              totalDocuments={allNotes.filter((note) => !note.is_archived).length}
-              activeFolderId={activeFolderId}
-              activeFolder={activeFolder}
-              search={search}
-              loading={loading}
-              onSelectFolder={selectFolder}
-              onNewFolder={() => setFolderDialog({ mode: "create" })}
-              onRenameFolder={(folder) =>
-                setFolderDialog({ mode: "rename", folder })
-              }
-              onMergeFolder={openMergeDialog}
-              onDeleteFolder={handleDeleteFolder}
-              onSearchChange={handleSearchChange}
-            />
-          </div>
         </div>
       </div>
 
