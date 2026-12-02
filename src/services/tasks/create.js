@@ -11,8 +11,9 @@
  *   - project/category inheritance from a parent task, and the "General"
  *     fallback when neither is given;
  *   - the guards: no tasks on a closed/archived project; strict date formats and
- *     ordering; a current-week task may not start in the past; no assignment to a
- *     Super Admin; a foreign assignment must share a contact group;
+ *     ordering; a current-week task may start as far back as that week's Monday,
+ *     but the window closes after Saturday; no assignment to a Super Admin; a
+ *     foreign assignment must share a contact group;
  *   - assigning to someone else becomes a PENDING assignment (not a direct
  *     assignee), defaulting an unassigned project task to its owner;
  *   - the completion cascade with the parent, the audit trail, the sub-task
@@ -52,7 +53,12 @@ import {
   resolveTaskModerate,
   resolveTaskRight,
 } from "./access";
-import { isValidDateStr, todayStr, isCurrentWeek } from "./dates";
+import {
+  isValidDateStr,
+  todayStr,
+  isCurrentWeek,
+  isStartDateAllowed,
+} from "./dates";
 
 /**
  * Create a task (and run its follow-on effects).
@@ -161,17 +167,21 @@ export async function createTaskRecord({ input, role, sessionCid }) {
       error: "Due date cannot be earlier than the start date.",
     };
   }
-  // New tasks for the current reporting week cannot start in the past
-  // (backfilled tasks for previous weeks and subtasks are exempt).
+  // A task in the current reporting week may be backdated to any day of that
+  // week, Monday through today. The window closes after Saturday: on Sunday
+  // only today (and later) is accepted. Previous weeks are exempt (backfill),
+  // and a carry-over clone keeps its source schedule.
   const isCurrentWeekTask = isCurrentWeek(created_week, created_year);
   if (
     isCurrentWeekTask &&
-    !parent_task_id &&
     !carried_over_from_task_id &&
     start_date &&
-    start_date < todayStr()
+    !isStartDateAllowed(start_date, created_week, created_year)
   ) {
-    return { status: 400, error: "Start date cannot be in the past." };
+    return {
+      status: 400,
+      error: "errors.startDateNotInCurrentWeek",
+    };
   }
 
   const finalStartDate = start_date || (isCurrentWeekTask ? todayStr() : null);

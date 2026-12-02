@@ -5,7 +5,11 @@
  * only, no SQL, no HTTP.
  */
 
-import { isValidDateStr } from "../dates";
+import {
+  isValidDateStr,
+  isCurrentWeek,
+  isStartDateAllowed,
+} from "../dates";
 import { pushTaskField } from "./patch";
 
 /**
@@ -101,6 +105,24 @@ export function validateTaskDates({ task, input }) {
     return {
       status: 400,
       error: "Due date cannot be earlier than the start date.",
+    };
+  }
+
+  // A current-week task may be moved back to any day of that week (Monday
+  // through today), with the window closing after Saturday. Only a CHANGED
+  // start date is checked, so editing an older task does not re-validate a
+  // schedule that was already accepted.
+  const startChanged =
+    start_date !== undefined && start_date !== (task.start_date || null);
+  if (
+    startChanged &&
+    start_date &&
+    isCurrentWeek(task.created_week, task.created_year) &&
+    !isStartDateAllowed(start_date, task.created_week, task.created_year)
+  ) {
+    return {
+      status: 400,
+      error: "errors.startDateNotInCurrentWeek",
     };
   }
 

@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { Plus, X } from "lucide-react";
+import { getCurrentWeekEarliestStart } from "@/lib/constants";
 import { CATEGORIES, PRIORITY_CONFIG, PRIORITY_OPTIONS, cn } from "./constants";
 
 /**
@@ -43,6 +45,7 @@ export default function NewTaskForm({
     filteredProjects,
     selectedProject,
   } = projectPicker;
+  const [earliestStart] = useState(() => getCurrentWeekEarliestStart());
 
   return showTaskForm ? (
     <div className="p-3 rounded-xl border border-brand-orange/30 bg-brand-orange/[0.02] space-y-3">
@@ -241,10 +244,7 @@ export default function NewTaskForm({
           onChange={(event) =>
             setForm((previousForm) => ({ ...previousForm, start_date: event.target.value }))
           }
-          min={(() => {
-            const today = new Date().toISOString().split("T")[0];
-            return today;
-          })()}
+          min={earliestStart}
           className="bg-primary border border-[var(--border-primary)] rounded-lg px-2 py-1.5 text-[10px] font-bold outline-none"
         />
         <input
@@ -253,7 +253,7 @@ export default function NewTaskForm({
           onChange={(event) =>
             setForm((previousForm) => ({ ...previousForm, due_date: event.target.value }))
           }
-          min={form.start_date || (() => { const today = new Date().toISOString().split("T")[0]; return today; })()}
+          min={form.start_date || earliestStart}
           className="bg-primary border border-[var(--border-primary)] rounded-lg px-2 py-1.5 text-[10px] font-bold outline-none"
         />
       </div>

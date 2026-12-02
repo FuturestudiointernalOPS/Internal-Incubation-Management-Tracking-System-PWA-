@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { AlertCircle, Check, Loader2, X } from "lucide-react";
+import {
+  getCurrentWeekEarliestStart,
+  getWeekNumber,
+} from "@/lib/constants";
 import { PRIORITY_CONFIG, PRIORITY_OPTIONS, STATUS_OPTIONS, cn } from "./constants";
 
 const STATUS_LABEL_KEYS = {
@@ -57,8 +61,18 @@ export default function EditTaskModal({
 }) {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [now] = useState(() => new Date());
 
   if (!editTaskModal) return null;
+
+  const currentWeek = getWeekNumber(now);
+  const currentYear = now.getFullYear();
+  const isCurrentWeekTask =
+    Number(editTaskModal.created_week) === currentWeek &&
+    Number(editTaskModal.created_year) === currentYear;
+  const earliestStart = isCurrentWeekTask
+    ? getCurrentWeekEarliestStart(now)
+    : "";
 
   const close = () => {
     setError("");
@@ -98,13 +112,7 @@ export default function EditTaskModal({
       ? validateTaskDates(editForm.start_date, editForm.due_date)
       : null;
     if (dateError) {
-      setError(
-        t(
-          /past/i.test(dateError)
-            ? "common.taskEditor.startInPast"
-            : "common.taskEditor.dateOrder",
-        ),
-      );
+      setError(t("common.taskEditor.dateOrder"));
       return;
     }
 
@@ -256,6 +264,7 @@ export default function EditTaskModal({
                   onChange={(event) =>
                     update({ start_date: event.target.value })
                   }
+                  min={earliestStart || undefined}
                   className="wk-input"
                 />
               </label>
@@ -266,7 +275,7 @@ export default function EditTaskModal({
                 <input
                   type="date"
                   value={editForm.due_date}
-                  min={editForm.start_date || ""}
+                  min={editForm.start_date || earliestStart || undefined}
                   onChange={(event) =>
                     update({ due_date: event.target.value })
                   }

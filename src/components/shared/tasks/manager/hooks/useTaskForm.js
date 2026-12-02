@@ -133,9 +133,10 @@ export default function useTaskForm({
     return project.name?.toLowerCase().includes(projectSearch.toLowerCase());
   });
 
+  // The backdating window itself is enforced by the task API; the form only
+  // checks that the two dates make sense together. The date inputs use the
+  // window's earliest day as their `min`, so the picker guides the choice.
   const validateTaskDates = (start, due) => {
-    const today = new Date().toISOString().split("T")[0];
-    if (start && start < today) return "Start date cannot be in the past.";
     if (start && due && due < start)
       return "Due date cannot be earlier than the start date.";
     return null;
