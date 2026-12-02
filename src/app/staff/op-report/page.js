@@ -193,9 +193,6 @@ function StaffOpReport() {
   const [newCarryover, setNewCarryover] = useState("");
 
   // Task integration state (Phase 4)
-  // Increment to ask the TaskManager inside the standup to open its new-task
-  // form directly ("Add Task" shortcut at the bottom of the task list).
-  const [newTaskRequest] = useState(0);
   const [taskCreationOpen, setTaskCreationOpen] = useState(false);
   const [creatingTask, setCreatingTask] = useState(false);
   const [taskReasons, setTaskReasons] = useState({});
@@ -386,7 +383,6 @@ function StaffOpReport() {
     setNewWin,
     newCarryover,
     setNewCarryover,
-    newTaskRequest,
     taskCreationOpen,
     setTaskCreationOpen,
     creatingTask,

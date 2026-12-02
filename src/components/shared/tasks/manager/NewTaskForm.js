@@ -33,6 +33,7 @@ export default function NewTaskForm({
   projectMembers,
   mode,
   readOnly,
+  asModal = false,
   t,
   projectPicker,
 }) {
@@ -47,10 +48,31 @@ export default function NewTaskForm({
   } = projectPicker;
   const [earliestStart] = useState(() => getCurrentWeekEarliestStart());
 
-  return showTaskForm ? (
-    <div className="p-3 rounded-xl border border-brand-orange/30 bg-brand-orange/[0.02] space-y-3">
+  if (!showTaskForm) {
+    if (readOnly || asModal) return null;
+    return (
+      <button
+        onClick={openTaskForm}
+        className="flex items-center gap-2 px-3 py-2 bg-[var(--brand-orange)] text-black rounded-lg text-[10px] font-bold uppercase tracking-wider hover:brightness-110 transition-all w-fit"
+      >
+        <Plus className="w-3 h-3" /> New Task
+      </button>
+    );
+  }
+
+  const formPanel = (
+    <div
+      className={
+        asModal
+          ? "space-y-3 p-5"
+          : "space-y-3 rounded-xl border border-brand-orange/30 bg-brand-orange/[0.02] p-3"
+      }
+    >
       <div className="flex items-center justify-between">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest text-[var(--brand-orange)]">
+        <h4
+          id="new-task-form-title"
+          className="text-[10px] font-bold uppercase tracking-widest text-[var(--brand-orange)]"
+        >
           {pendingParentTaskId ? "Add Sub-task" : "New Task"}
         </h4>
         {pendingParentTaskId && (
@@ -328,14 +350,27 @@ export default function NewTaskForm({
         </button>
       </div>
     </div>
-  ) : (
-    !readOnly && (
-      <button
-        onClick={openTaskForm}
-        className="flex items-center gap-2 px-3 py-2 bg-[var(--brand-orange)] text-black rounded-lg text-[10px] font-bold uppercase tracking-wider hover:brightness-110 transition-all w-fit"
+  );
+
+  if (!asModal) return formPanel;
+
+  return (
+    <div
+      className="fixed inset-0 z-[700] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-center sm:p-6"
+      onClick={(event) => {
+        event.stopPropagation();
+        handleCloseForm();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="new-task-form-title"
+        className="max-h-[92vh] w-full overflow-y-auto rounded-t-2xl border border-[var(--border-primary)] bg-[var(--surface-1)] shadow-2xl sm:max-w-lg sm:rounded-2xl"
+        onClick={(event) => event.stopPropagation()}
       >
-        <Plus className="w-3 h-3" /> New Task
-      </button>
-    )
+        {formPanel}
+      </div>
+    </div>
   );
 }

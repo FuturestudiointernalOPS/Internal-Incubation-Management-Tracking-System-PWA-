@@ -35,7 +35,6 @@ export default function OpReportModals({ ctx }) {
     newBlockerRefUrl,
     newBlockerTitle,
     newTaskForm,
-    newTaskRequest,
     readOnly,
     refreshTasks,
     restoreDraft,
@@ -75,7 +74,6 @@ export default function OpReportModals({ ctx }) {
           assignedProjects={assignedProjects}
           draftAvailable={draftAvailable}
           isHistorical={isHistorical}
-          newTaskRequest={newTaskRequest}
           onClose={handleCloseStandupModal}
           onDiscardDraft={discardDraft}
           onRestoreDraft={restoreDraft}

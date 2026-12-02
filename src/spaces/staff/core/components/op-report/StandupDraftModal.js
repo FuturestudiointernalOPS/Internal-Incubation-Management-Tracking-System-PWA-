@@ -1,4 +1,5 @@
-import { AlertTriangle, Clock, Send, Target, X } from "lucide-react";
+import { useState } from "react";
+import { AlertTriangle, Clock, Plus, Send, Target, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import TaskManager from "@/components/shared/tasks/TaskManager";
 
@@ -13,7 +14,6 @@ export default function StandupDraftModal({
   assignedProjects,
   draftAvailable,
   isHistorical,
-  newTaskRequest,
   onClose,
   onDiscardDraft,
   onRestoreDraft,
@@ -26,6 +26,7 @@ export default function StandupDraftModal({
   weekInfo,
 }) {
   const { t } = useI18n();
+  const [newTaskRequest, setNewTaskRequest] = useState(0);
   const locked = readOnly || isHistorical;
 
   return (
@@ -52,14 +53,26 @@ export default function StandupDraftModal({
               <span className="wk-editor-year">{weekInfo.year}</span>
             </h2>
           </div>
-          <button
-            type="button"
-            className="wk-icon-btn"
-            onClick={onClose}
-            aria-label={t("common.close")}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
+          <div className="wk-editor-head-actions">
+            {!locked ? (
+              <button
+                type="button"
+                className="stf-btn pr sm"
+                onClick={() => setNewTaskRequest((previous) => previous + 1)}
+              >
+                <Plus size={14} aria-hidden="true" />
+                {t("staff.weekly.standup.addTask")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="wk-icon-btn"
+              onClick={onClose}
+              aria-label={t("common.close")}
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         </header>
 
         <div className="wk-editor-body">
@@ -111,6 +124,7 @@ export default function StandupDraftModal({
               showCarryOver={true}
               readOnly={locked}
               requestNewTask={newTaskRequest}
+              newTaskModal
             />
           </div>
 

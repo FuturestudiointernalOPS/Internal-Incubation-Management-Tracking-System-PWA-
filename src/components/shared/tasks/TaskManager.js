@@ -44,6 +44,7 @@ export default function TaskManager({
   showCarryOver = true, // show carry-over tasks section
   readOnly = false, // past-week read-only mode
   requestNewTask = 0, // increments to auto-open the new-task form
+  newTaskModal = false, // render the new-task form as a popup
 }) {
   const { t } = useI18n();
   const uid = userId;
@@ -281,6 +282,7 @@ export default function TaskManager({
         projectMembers={projectMembers}
         mode={mode}
         readOnly={readOnly}
+        asModal={newTaskModal}
         t={t}
         projectPicker={projectPicker}
       />
