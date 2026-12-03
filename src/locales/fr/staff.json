@@ -134,6 +134,113 @@
       "discard": "Abandonner",
       "restoreDraft": "Reprendre"
     },
+    "weekly": {
+      "eyebrow": "Travail hebdomadaire",
+      "title": "Mon travail hebdomadaire",
+      "subtitle": "Planifiez, révisez et comprenez une semaine.",
+      "weekNavigator": {
+        "label": "Navigation par semaine",
+        "previous": "Semaine précédente",
+        "next": "Semaine suivante",
+        "thisWeek": "Cette semaine",
+        "weekLabel": "Semaine {week}"
+      },
+      "tabs": {
+        "standup": "Point du lundi",
+        "retro": "Rétrospective du vendredi",
+        "summary": "Résumé hebdomadaire"
+      },
+      "kpis": {
+        "standups": "Points soumis",
+        "retros": "Rétrospectives soumises",
+        "blockers": "Semaines avec blocages",
+        "regularity": "Régularité des rapports",
+        "standupsShort": "Points",
+        "retrosShort": "Rétrospectives",
+        "blockersShort": "Semaines avec blocages",
+        "label": "Historique des rapports"
+      },
+      "regularity": {
+        "regular": "Régulier",
+        "at_risk": "À risque",
+        "inactive": "Inactif"
+      },
+      "status": {
+        "none": "Non soumis",
+        "draft": "Brouillon enregistré",
+        "submitted": "Soumis"
+      },
+      "tasks": {
+        "task": "Tâche",
+        "subtask": "Sous-tâche",
+        "manageBlockers": "Gérer les blocages",
+        "blockersCount": "{count} blocage(s) actif(s)",
+        "markComplete": "Marquer comme terminée",
+        "markActive": "Rouvrir la tâche"
+      },
+      "standup": {
+        "weekTitle": "Semaine {week}, {year}",
+        "createStandup": "Créer le point",
+        "editEditor": "Modifier le point",
+        "viewOnly": "Voir le point",
+        "progress": "Progression hebdomadaire",
+        "completedOf": "{done} sur {total} tâches terminées",
+        "addTask": "Ajouter une tâche",
+        "submitHint": "La soumission marque le point de cette semaine comme remis.",
+        "historyHint": "Les semaines passées sont en lecture seule, telles qu'elles ont été remises.",
+        "planned": "Tâches",
+        "completed": "Terminées",
+        "carried": "Reportées",
+        "blockers": "Blocages actifs",
+        "sectionTitle": "Le plan de cette semaine",
+        "sectionSubtitle": "Ce que vous comptez livrer, dans l'ordre où vous le ferez.",
+        "emptyTitle": "Pas encore de plan pour cette semaine",
+        "emptyBody": "Ajoutez votre première tâche, ou ouvrez le point pour planifier la semaine.",
+        "noPlanPast": "Aucun plan n'a été enregistré pour cette semaine passée.",
+        "carryoverHint": "{count} tâche(s) inachevée(s) des semaines précédentes attendent d'être planifiées.",
+        "reviewCarryover": "Voir les reports",
+        "historyTitle": "Points précédents",
+        "historySubtitle": "Instantanés en lecture seule des semaines déjà remises.",
+        "taskCount": "{count} tâches",
+        "viewWeek": "Voir la semaine",
+        "editorHint": "Les modifications sont enregistrées comme brouillon pendant que vous travaillez. Soumettez quand la semaine est prête.",
+        "submit": "Soumettre la semaine"
+      },
+      "retro": {
+        "heading": "Réviser la semaine",
+        "subtitle": "Cochez ce qui a été fait, signalez ce qui est bloqué et voyez ce qui est reporté.",
+        "standupDone": "Point soumis",
+        "standupPending": "Aucun point",
+        "retroDone": "Rétrospective soumise",
+        "retroPending": "Aucune rétrospective",
+        "progress": "Achèvement",
+        "total": "Total des tâches",
+        "completed": "Terminées",
+        "unfinished": "Inachevées",
+        "carried": "Reportées",
+        "blockers": "Blocages actifs",
+        "taskListTitle": "Tâches traitées",
+        "taskListSubtitle": "Changez un statut directement, ou ouvrez un blocage sans quitter la semaine.",
+        "emptyTitle": "Rien à réviser pour le moment",
+        "emptyBody": "Les tâches créées cette semaine apparaîtront ici dès qu'elles existeront.",
+        "statusLabel": "Statut de la tâche",
+        "blockerPrevention": "Résolvez le blocage actif avant de terminer cette tâche."
+      },
+      "summary": {
+        "heading": "Résumé hebdomadaire",
+        "subtitle": "Une lecture générée de la semaine — rien ici n'est enregistré séparément.",
+        "generatedNote": "Généré à partir des tâches, blocages, projets et de l'activité",
+        "emptyTitle": "Rien à résumer pour le moment",
+        "emptyBody": "Créez des tâches ou planifiez un point pour cette semaine afin de générer le résumé.",
+        "weekOverview": "Aperçu de la semaine",
+        "productivity": "Productivité",
+        "planned": "Planifiées",
+        "completed": "Terminées",
+        "carried": "Reportées",
+        "activeBlockers": "Blocages actifs",
+        "projects": "Projets"
+      }
+    },
     "categories": {
       "operations": "Opérations",
       "administration": "Administration",

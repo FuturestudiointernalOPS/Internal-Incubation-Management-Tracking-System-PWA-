@@ -133,11 +133,32 @@ export function getWeekNumber(date) {
  * and can shift the date by one day for non-UTC timezones.
  */
 export function getLocalToday() {
-  const today = new Date();
-  const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, "0");
-  const day = String(today.getDate()).padStart(2, "0");
+  return formatLocalDay(new Date());
+}
+
+function formatLocalDay(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
+}
+
+/** The Monday of the week containing `date`, as a local `YYYY-MM-DD`. */
+export function getWeekStartDay(date = new Date()) {
+  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  monday.setDate(monday.getDate() - ((date.getDay() + 6) % 7));
+  return formatLocalDay(monday);
+}
+
+/**
+ * The earliest start date a task in the current reporting week may have.
+ *
+ * Monday–Saturday: the Monday of this week, so work done earlier in the same
+ * week can still be recorded. Sunday: today only — backdating closes after
+ * Saturday.
+ */
+export function getCurrentWeekEarliestStart(now = new Date()) {
+  return now.getDay() === 0 ? formatLocalDay(now) : getWeekStartDay(now);
 }
 
 // ─── FACILITATOR WEEKLY REVIEW OPTIONS ────────────────────────────────

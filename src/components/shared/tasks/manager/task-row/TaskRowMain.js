@@ -43,6 +43,15 @@ export default function TaskRowMain({
   moveTask,
   projects,
 }) {
+  const changeStatus = async (nextStatus) => {
+    const result = await updateStatus(task.id, nextStatus);
+    if (result?.blocked) {
+      notify("error", t("staff.opReport.blockerActive"));
+    } else if (result?.error) {
+      notify("error", t(result.error));
+    }
+  };
+
   return (
       <div
         className={`flex items-center gap-2 py-1.5 ${
@@ -73,8 +82,7 @@ export default function TaskRowMain({
             return (
               <button
                 onClick={() =>
-                  updateStatus(
-                    task.id,
+                  changeStatus(
                     task.status === "completed" ? "in_progress" : "completed",
                   )
                 }
@@ -200,7 +208,7 @@ export default function TaskRowMain({
         {!isSub && (
           <select
             value={task.status || "pending"}
-            onChange={(event) => updateStatus(task.id, event.target.value)}
+            onChange={(event) => changeStatus(event.target.value)}
             disabled={readOnly}
             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full border-0 outline-none appearance-none shrink-0 ${readOnly ? "opacity-60 cursor-not-allowed" : "cursor-pointer"} ${statusConfig.bg} ${statusConfig.color}`}
           >

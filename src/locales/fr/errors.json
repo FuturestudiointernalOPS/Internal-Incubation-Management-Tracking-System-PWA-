@@ -19,6 +19,7 @@
     "contactNotDelivered": "Le message n'a pas pu être délivré. Réessayez plus tard.",
     "somethingWrong": "Une erreur est survenue. Veuillez réessayer.",
     "taskCreateFailed": "Impossible de créer la tâche.",
+    "startDateNotInCurrentWeek": "Vous pouvez antidater une tâche uniquement dans la semaine en cours. L'antidatage se ferme après le samedi.",
     "authRequired": "Authentification requise.",
     "investorProfileRequired": "Un profil investisseur est requis pour cette action.",
     "insufficientPermissions": "Vous n'avez pas les permissions requises pour cette action. Contactez un administrateur pour demander l'accès.",

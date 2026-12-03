@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useI18n, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import { useTheme } from "@/lib/ThemeProvider";
+import InstallAppButton from "@/components/ui/InstallAppButton";
 import { roleHomeHref } from "@/models/platform/roles";
 
 // The five products, in the order the page presents them. Only the key is
@@ -247,7 +248,7 @@ export default function HomePage() {
             {t("rootMisc.landing.hero.intro")}
           </p>
 
-          <div className="mt-9 flex flex-col items-center">
+          <div className="mt-9 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             <a
               href={`mailto:${CONTACT_EMAIL}`}
               className="group inline-flex items-center gap-2.5 rounded-2xl bg-[var(--brand-orange)] px-8 py-3.5 text-[11px] font-black uppercase tracking-[0.18em] text-white shadow-lg shadow-orange-500/25 transition-all hover:-translate-y-0.5 hover:bg-orange-600 active:translate-y-0"
@@ -255,6 +256,7 @@ export default function HomePage() {
               {t("rootMisc.landing.hero.talkToUs")}
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </a>
+            <InstallAppButton />
           </div>
         </div>
       </section>

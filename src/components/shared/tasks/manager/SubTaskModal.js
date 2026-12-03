@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { X, ListTodo, Trash2, CheckCircle2, Plus } from "lucide-react";
+import { getCurrentWeekEarliestStart } from "@/lib/constants";
 import { PRIORITY_CONFIG, PRIORITY_OPTIONS, cn } from "./constants";
 
 /**
@@ -38,6 +40,7 @@ export default function SubTaskModal({
   notify,
   t,
 }) {
+  const [earliestStart] = useState(() => getCurrentWeekEarliestStart());
   if (!subTaskModal) return null;
 
   return (
@@ -209,14 +212,14 @@ export default function SubTaskModal({
               type="date"
               value={subTaskStartDate}
               onChange={(event) => setSubTaskStartDate(event.target.value)}
-              min={new Date().toISOString().split("T")[0]}
+              min={earliestStart}
               className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-3 py-2.5 text-[10px] font-bold outline-none focus:border-[var(--brand-orange)] transition-all"
             />
             <input
               type="date"
               value={subTaskEndDate}
               onChange={(event) => setSubTaskEndDate(event.target.value)}
-              min={subTaskStartDate || new Date().toISOString().split("T")[0]}
+              min={subTaskStartDate || earliestStart}
               className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-3 py-2.5 text-[10px] font-bold outline-none focus:border-[var(--brand-orange)] transition-all"
             />
           </div>

@@ -60,7 +60,10 @@ export function taskCreationActions({
         notify(t("staff.opReport.tasksCreated", { count: 1 }));
         refreshTasks();
       } else {
-        notify(data.error || t("errors.taskCreateFailed"), "error");
+        notify(
+          data.error ? t(data.error) : t("errors.taskCreateFailed"),
+          "error",
+        );
       }
     } catch (error) {
       console.error("Create task error:", error);

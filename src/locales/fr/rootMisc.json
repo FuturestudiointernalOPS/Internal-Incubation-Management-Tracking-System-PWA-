@@ -14,6 +14,12 @@
         "intro": "ImpactOS est la plateforme tout-en-un des organisations qui forment des entrepreneurs et font grandir des ventures.",
         "talkToUs": "Parlons-en"
       },
+      "install": {
+        "button": "Télécharger l'application",
+        "installed": "ImpactOS est déjà installé sur cet appareil.",
+        "guideTitle": "Installer ImpactOS",
+        "guide": "Sur iPhone ou iPad : touchez Partager, puis « Sur l'écran d'accueil ». Sur Android ou Chrome : ouvrez le menu du navigateur et choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil »."
+      },
       "problem": {
         "line1": "Votre équipe fait ses stand-ups dans une application. Vos programmes vivent dans des tableurs. Vos cours sont sur une plateforme à part.",
         "line2": "Vos startups sont suivies dans des documents, et vos échanges avec les investisseurs se font par e-mail.",
