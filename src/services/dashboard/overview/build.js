@@ -217,6 +217,9 @@ export async function buildDashboardOverview({ session, requestedUserId, request
         description: activityEntry.description,
         timestamp: activityEntry.timestamp,
         user_id: activityEntry.user_id,
+        // Who handed the task over, and its project (task assignments only).
+        by_name: activityEntry.by_name || null,
+        project_name: activityEntry.project_name || null,
       })),
       quickAccess: {
         programs: userPrograms,
