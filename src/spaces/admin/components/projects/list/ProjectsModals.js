@@ -1,10 +1,7 @@
 import ProjectEditorModal from "@/spaces/admin/components/projects/list/ProjectEditorModal";
-import CreateProjectModal from "@/spaces/admin/components/projects/list/CreateProjectModal";
 
 export default function ProjectsModals({
   showMemberModal,
-  showCreateModal,
-  canCreate,
   editProject,
   onEditFieldChange,
   onToggleEditLead,
@@ -19,18 +16,6 @@ export default function ProjectsModals({
   projectMembers,
   onRemoveMember,
   onAddCollaborator,
-  newProject,
-  onNewFieldChange,
-  onToggleNewLead,
-  conceptNoteFile,
-  onNewConceptFileChange,
-  uploadingConcept,
-  onUploadConcept,
-  selectedMembers,
-  onToggleMember,
-  creating,
-  onCloseCreate,
-  onCreateProject,
 }) {
   return (
     <>
@@ -55,24 +40,6 @@ export default function ProjectsModals({
         />
       )}
 
-      {/* CREATE PROJECT MODAL */}
-      {showCreateModal && canCreate && (
-        <CreateProjectModal
-          newProject={newProject}
-          onFieldChange={onNewFieldChange}
-          onToggleLead={onToggleNewLead}
-          conceptNoteFile={conceptNoteFile}
-          onConceptFileChange={onNewConceptFileChange}
-          uploadingConcept={uploadingConcept}
-          onUploadConcept={onUploadConcept}
-          allStaff={allStaff}
-          selectedMembers={selectedMembers}
-          onToggleMember={onToggleMember}
-          creating={creating}
-          onClose={onCloseCreate}
-          onCreate={onCreateProject}
-        />
-      )}
     </>
   );
 }

@@ -105,7 +105,20 @@
       "progress": "Progression",
       "youAreLead": "Vous êtes le lead",
       "member": "Membre",
-      "view": "Voir"
+      "view": "Voir",
+      "table": {
+        "myTasks": "Mes tâches",
+        "done": "Faites",
+        "todo": "À faire",
+        "myProgress": "Ma progression",
+        "kpiTodo": "Mes tâches à faire"
+      },
+      "priority": {
+        "critical": "Critique",
+        "high": "Haute",
+        "medium": "Moyenne",
+        "low": "Basse"
+      }
     },
     "projectDetail": {
       "loadFailed": "Échec du chargement du projet",

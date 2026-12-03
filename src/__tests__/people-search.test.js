@@ -126,3 +126,37 @@ describe("the gate is a read gate", () => {
     expect(mockExecute).not.toHaveBeenCalled();
   });
 });
+
+describe("GET /api/people/search?scope=staff — the staff picker", () => {
+  beforeEach(() => {
+    executed.length = 0;
+  });
+
+  test("one letter is enough and it matches anywhere in the name or the address", async () => {
+    const res = await call("?scope=staff&q=a");
+    expect((await readJson(res)).success).toBe(true);
+    expect(executed).toHaveLength(1);
+    const { sql, args } = executed[0];
+    expect(sql).toMatch(/LOWER\(COALESCE\(name, ''\)\) LIKE \? OR LOWER\(COALESCE\(email, ''\)\) LIKE \?/);
+    expect(args).toContain("%a%");
+  });
+
+  test("only active internal staff are searched", async () => {
+    await call("?scope=staff&q=ko");
+    const { sql, args } = executed[0];
+    expect(sql).toMatch(/LOWER\(COALESCE\(role, ''\)\) IN \(\?, \?\)/);
+    expect(args.slice(0, 2)).toEqual(["staff", "program_manager"]);
+    expect(sql).toMatch(/IN \('active', 'approved'\)/);
+  });
+
+  test("an empty term asks nothing", async () => {
+    const res = await call("?scope=staff&q=");
+    expect((await readJson(res)).people).toEqual([]);
+    expect(executed).toHaveLength(0);
+  });
+
+  test("wildcards are still stripped", async () => {
+    await call("?scope=staff&q=%25");
+    expect(executed).toHaveLength(0);
+  });
+});

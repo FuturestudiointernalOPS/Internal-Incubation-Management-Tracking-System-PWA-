@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { getCurrentWeekEarliestStart } from "@/lib/constants";
 import { CATEGORIES, PRIORITY_CONFIG, PRIORITY_OPTIONS, cn } from "./constants";
+import TaskAssigneeField from "./TaskAssigneeField";
 
 /**
  * The manager's new-task panel.
@@ -211,33 +212,19 @@ export default function NewTaskForm({
 
       {/* Assignee + Priority row */}
       <div className="grid grid-cols-2 gap-2">
-        {mode === "project" && projectMembers.length > 0 && (
-          <div>
-            <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-              Assign to
-            </label>
-            <select
-              value={form.assigned_to || ""}
-              onChange={(event) =>
-                setForm((previousForm) => ({ ...previousForm, assigned_to: event.target.value }))
-              }
-              className="w-full bg-primary border border-[var(--border-primary)] rounded-lg px-2 py-1.5 text-[10px] font-bold text-emerald-400 outline-none appearance-none cursor-pointer"
-            >
-              <option value="">Self</option>
-              {projectMembers.map((member) => (
-                <option
-                  key={member.member_id || member.user_cid}
-                  value={member.member_id || member.user_cid}
-                >
-                  {member.name || member.member_id}
-                </option>
-              ))}
-            </select>
-          </div>
+        {mode === "project" && (
+          <TaskAssigneeField
+            value={form.assigned_to || ""}
+            onChange={(cid) => setForm((previousForm) => ({ ...previousForm, assigned_to: cid }))}
+            projectMembers={projectMembers}
+            t={t}
+            wrapperClassName="col-span-2"
+            labelClassName="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1"
+          />
         )}
         <div>
           <label className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block mb-1">
-            Priority
+            {t("common.taskEditor.fields.priority")}
           </label>
           <select
             value={form.priority || "medium"}
