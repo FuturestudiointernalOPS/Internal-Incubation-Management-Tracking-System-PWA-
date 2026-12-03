@@ -161,7 +161,33 @@
       "roleSuperAdmin": "Super Admin",
       "baselineIdentity": "Identité de base",
       "groupLearning": "Formation"
-    }
+    },
+    "staffPicker": {
+      "placeholder": "Tapez un nom ou un e-mail…",
+      "assigneePlaceholder": "Rechercher un membre du staff par nom ou e-mail…",
+      "searching": "Recherche…",
+      "noMatch": "Aucun membre du staff ne correspond à « {term} ».",
+      "remove": "Retirer {name}",
+      "selfHint": "Laissez vide pour garder la tâche pour vous."
+    },
+    "projectPicker": {
+      "placeholder": "Tapez un nom ou choisissez un projet existant",
+      "favorites": "Vos projets les plus utilisés",
+      "allProjects": "Tous les projets ImpactOS",
+      "member": "Membre",
+      "createNew": "Créer un nouveau projet « {name} »",
+      "empty": "Aucun projet pour l'instant.",
+      "willJoin": "Ce projet existe déjà : vous allez le rejoindre au lieu d'en créer un doublon.",
+      "alreadyMember": "Vous êtes déjà membre de ce projet.",
+      "joinProject": "Rejoindre le projet",
+      "openProject": "Ouvrir le projet",
+      "joinedToast": "Vous avez rejoint le projet « {name} ».",
+      "leadHint": "Laissez vide pour piloter le projet vous-même.",
+      "newProject": "Nouveau projet"
+    },
+    "assignedBy": "Assignée par {name}",
+    "assignedByLabel": "Assignée par",
+    "inProject": "Projet : {name}"
   },
   "dashboard": {
     "myTasks": "Mes Tâches",
