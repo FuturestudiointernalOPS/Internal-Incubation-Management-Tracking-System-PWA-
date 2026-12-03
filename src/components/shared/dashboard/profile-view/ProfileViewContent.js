@@ -23,34 +23,31 @@ return (
       animate={{ opacity: 1 }}
       className="space-y-6"
     >
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tighter text-[var(--text-primary)]">
-          {t(participant ? "participant.template.profileTitle" : "adminMisc.profile.title")}
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1">
-          {t(participant ? "participant.template.profileHint" : "adminMisc.profile.subtitle")}
-        </p>
-      </div>
+      {/* ═══ HERO: banner, avatar, identity, quick figures ═══ */}
+      <section className="rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] overflow-hidden">
+        <div
+          className="h-32 sm:h-40 relative"
+          style={{
+            background:
+              "radial-gradient(120% 160% at 0% 100%, color-mix(in srgb, var(--brand-orange) 85%, #000) 0%, color-mix(in srgb, var(--brand-blue) 40%, #1a0a3a) 45%, color-mix(in srgb, var(--brand-blue) 60%, #000) 100%)",
+          }}
+        >
+          <p className="absolute left-5 top-4 text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">
+            {t(participant ? "participant.template.profileTitle" : "adminMisc.profile.title")}
+          </p>
+        </div>
 
-      <div className={`grid grid-cols-1 lg:grid-cols-3 gap-6 ${participant ? "participant-profile-grid" : ""}`}>
-        {/* ═══ LEFT COLUMN: Avatar + Quick Info ═══ */}
-        <div className="lg:col-span-1 space-y-4">
-          {/* Avatar card */}
-          <div className="bg-[var(--bg-tertiary)] border border-[var(--border-primary)] rounded-xl p-6 text-center">
-            <div className="relative w-24 h-24 mx-auto mb-4">
-              <div className="w-24 h-24 rounded-2xl bg-brand-orange/10 border-2 border-brand-orange/20 flex items-center justify-center overflow-hidden">
+        <div className="px-5 sm:px-8 pb-6">
+          <div className="flex flex-col sm:flex-row sm:items-end gap-4 -mt-14 sm:-mt-16">
+            <div className="relative w-28 h-28 sm:w-32 sm:h-32 shrink-0">
+              <div className="w-full h-full rounded-2xl bg-[var(--bg-secondary)] border-4 border-[var(--bg-tertiary)] shadow-xl flex items-center justify-center overflow-hidden">
                 {contact.image ? (
-                  <AppImage
-                    src={contact.image}
-                    alt={contact.name}
-                    className="w-full h-full object-cover"
-                  />
+                  <AppImage src={contact.image} alt={contact.name} className="w-full h-full object-cover" />
                 ) : (
-                  <User className="w-12 h-12 text-[var(--brand-orange)]" />
+                  <User className="w-14 h-14 text-[var(--brand-orange)]" />
                 )}
               </div>
-              <label className="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[var(--brand-orange)] text-black flex items-center justify-center cursor-pointer hover:brightness-110 transition-all shadow-lg">
+              <label className="absolute -bottom-1.5 -right-1.5 w-9 h-9 rounded-full bg-[var(--brand-orange)] text-black flex items-center justify-center cursor-pointer hover:brightness-110 transition-all shadow-lg ring-4 ring-[var(--bg-tertiary)]">
                 <Camera className="w-4 h-4" />
                 <input
                   type="file"
@@ -60,36 +57,64 @@ return (
                 />
               </label>
             </div>
-            <h2 className="text-base font-black text-[var(--text-primary)]">
-              {contact.name}
-            </h2>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mt-1">
-              {roleLabel(deriveCurrentRole())}
-            </p>
-            {uploadingPhoto && (
-              <p className="text-[10px] font-bold text-[var(--brand-orange)] mt-2">
-                {t("adminMisc.profile.uploadingPhoto")}
-              </p>
-            )}
-            {photoMessage && (
-              <p
-                className={`text-[10px] font-bold mt-2 ${
-                  photoMessage.type === "success"
-                    ? "text-emerald-400"
-                    : "text-rose-400"
-                }`}
-              >
-                {photoMessage.text}
-              </p>
-            )}
-            <div className="mt-4 pt-4 border-t border-[var(--border-primary)] space-y-2 text-left">
-              <div className="flex items-center gap-2 text-[10px] font-medium text-[var(--text-secondary)]">
-                <Mail className="w-3 h-3 shrink-0" />
-                <span className="truncate">{contact.email}</span>
+
+            <div className="min-w-0 flex-1 sm:pb-1">
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-[var(--text-primary)] truncate">
+                {contact.name}
+              </h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-orange/15 px-3 py-1 text-xs font-bold text-[var(--brand-orange)]">
+                  <Shield className="w-3.5 h-3.5" />
+                  {roleLabel(deriveCurrentRole())}
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-400">
+                  <BadgeCheck className="w-3.5 h-3.5" />
+                  {statusLabel(contact.status)}
+                </span>
+                {contact.group_name && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] px-3 py-1 text-xs font-bold text-[var(--text-secondary)]">
+                    <Building2 className="w-3.5 h-3.5" />
+                    {contact.group_name}
+                  </span>
+                )}
               </div>
+              <p className="mt-2 flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+                <Mail className="w-4 h-4 shrink-0" />
+                <span className="truncate">{contact.email}</span>
+              </p>
+              {uploadingPhoto && (
+                <p className="mt-2 text-xs font-bold text-[var(--brand-orange)]">{t("adminMisc.profile.uploadingPhoto")}</p>
+              )}
+              {photoMessage && (
+                <p className={`mt-2 text-xs font-bold ${photoMessage.type === "success" ? "text-emerald-400" : "text-rose-400"}`}>
+                  {photoMessage.text}
+                </p>
+              )}
             </div>
           </div>
 
+          <dl className="mt-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[
+              { icon: BookOpen, label: t("adminMisc.profile.enrolledPrograms"), value: programs.length },
+              { icon: FileText, label: t("adminMisc.profile.submittedWork"), value: submissions.length },
+              { icon: Calendar, label: t("adminMisc.profile.dateJoined"), value: formatDate(contact.created_at) },
+              { icon: Clock, label: t("adminMisc.profile.lastLogin"), value: formatDateTime(contact.last_login_at) },
+            ].map((stat) => (
+              <div key={stat.label} className="rounded-xl border border-[var(--border-primary)] bg-[var(--surface-2)] px-4 py-3 min-w-0">
+                <dt className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+                  <stat.icon className="w-3.5 h-3.5 text-[var(--brand-orange)] shrink-0" />
+                  <span className="truncate">{stat.label}</span>
+                </dt>
+                <dd className="mt-1 text-base sm:text-lg font-black text-[var(--text-primary)] truncate">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
+      <div className={`grid grid-cols-1 lg:grid-cols-3 gap-6 ${participant ? "participant-profile-grid" : ""}`}>
+        {/* ═══ LEFT COLUMN: programs ═══ */}
+        <div className="lg:col-span-1 space-y-6">
           {/* Programs summary */}
           <SectionCard title={t("adminMisc.profile.enrolledPrograms")} icon={BookOpen}>
             {programs.length === 0 ? (
@@ -99,12 +124,12 @@ return (
             ) : (
               <div className="space-y-2">
                 {programs.slice(0, 5).map((program) => (
-                  <div key={program.id} className="flex items-center justify-between">
-                    <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                  <div key={program.id} className="flex items-center justify-between gap-3 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] px-3 py-2.5">
+                    <span className="text-sm font-bold text-[var(--text-primary)] truncate">
                       {program.name}
                     </span>
                     <span
-                      className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                      className={`text-sm font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
                         isProgramActive(program.status, program.endDate)
                           ? "bg-emerald-500/10 text-emerald-400"
                           : "bg-white/5 text-[var(--text-tertiary)]"
@@ -153,16 +178,16 @@ return (
                     className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand-orange)] disabled:opacity-40"
                   />
                   <span className="space-y-1">
-                    <span className="block text-[10px] font-bold text-[var(--text-primary)] leading-snug">
+                    <span className="block text-xs font-bold text-[var(--text-primary)] leading-snug">
                       {t("adminMisc.profile.whatsappConsent")}
                     </span>
-                    <span className="block text-[9px] font-medium text-[var(--text-secondary)] leading-snug">
+                    <span className="block text-xs font-medium text-[var(--text-secondary)] leading-snug">
                       {phoneReady
                         ? t("adminMisc.profile.whatsappConsentHint")
                         : t("adminMisc.profile.whatsappConsentNeedsPhone")}
                     </span>
                     {whatsappConsent && contact.whatsapp_opted_in_at && (
-                      <span className="block text-[9px] font-bold uppercase tracking-wider text-emerald-400">
+                      <span className="block text-xs font-bold uppercase tracking-wider text-emerald-400">
                         {t("adminMisc.profile.whatsappConsentSince", {
                           date: formatDate(contact.whatsapp_opted_in_at),
                         })}
@@ -171,21 +196,6 @@ return (
                   </span>
                 </label>
               </div>
-              <InfoRow
-                icon={Shield}
-                label={t("adminMisc.profile.role")}
-                value={roleLabel(deriveCurrentRole())}
-              />
-              <InfoRow
-                icon={Building2}
-                label={t("adminMisc.profile.organization")}
-                value={contact.group_name}
-              />
-              <InfoRow
-                icon={BadgeCheck}
-                label={t("adminMisc.profile.accountStatus")}
-                value={statusLabel(contact.status)}
-              />
               <SearchableSelect
                 label={t("adminMisc.profile.country")}
                 icon={Globe}
@@ -210,16 +220,6 @@ return (
               />
 
               <InfoRow
-                icon={Calendar}
-                label={t("adminMisc.profile.dateJoined")}
-                value={formatDate(contact.created_at)}
-              />
-              <InfoRow
-                icon={Clock}
-                label={t("adminMisc.profile.lastLogin")}
-                value={formatDateTime(contact.last_login_at)}
-              />
-              <InfoRow
                 icon={Phone}
                 label={t("adminMisc.profile.alternativePhone")}
                 value={contact.alternative_phone}
@@ -229,11 +229,11 @@ return (
 
               {/* Alternative emails — identity matching (multiple) */}
               <div className="space-y-2 pt-1">
-                <p className="flex items-center gap-2 text-[8px] font-black text-[var(--text-tertiary)] uppercase tracking-wider">
+                <p className="flex items-center gap-2 text-sm font-black text-[var(--text-tertiary)] uppercase tracking-wider">
                   <Mail className="w-3 h-3" /> {t("adminMisc.profile.alternativeEmailsTitle")}
                 </p>
                 {altEmails.length === 0 ? (
-                  <p className="text-[10px] font-bold text-[var(--text-tertiary)]">
+                  <p className="text-xs font-bold text-[var(--text-tertiary)]">
                     {t("adminMisc.profile.alternativeEmailsEmpty")}
                   </p>
                 ) : (
@@ -243,14 +243,14 @@ return (
                         key={email.id}
                         className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)]"
                       >
-                        <span className="text-[10px] font-bold text-[var(--text-primary)] break-all">
+                        <span className="text-xs font-bold text-[var(--text-primary)] break-all">
                           {email.email}
                         </span>
                         <button
                           type="button"
                           disabled={altBusy}
                           onClick={() => removeAltEmail(email.id)}
-                          className="text-[9px] font-black uppercase tracking-wider text-red-400 hover:text-red-300 disabled:opacity-40 shrink-0"
+                          className="text-xs font-black uppercase tracking-wider text-red-400 hover:text-red-300 disabled:opacity-40 shrink-0"
                         >
                           {t("adminMisc.profile.altEmailRemove")}
                         </button>
@@ -265,19 +265,19 @@ return (
                     onChange={(event) => setNewAltEmail(event.target.value)}
                     placeholder={t("adminMisc.profile.altEmailPlaceholder")}
                     onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); addAltEmail(); } }}
-                    className="flex-1 min-w-0 bg-[var(--surface-2)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[10px] font-bold text-[var(--text-primary)] outline-none focus:border-[var(--brand-orange)] transition-all"
+                    className="flex-1 min-w-0 bg-[var(--surface-2)] border border-[var(--border-primary)] rounded-lg px-3 py-2 text-xs font-bold text-[var(--text-primary)] outline-none focus:border-[var(--brand-orange)] transition-all"
                   />
                   <button
                     type="button"
                     disabled={altBusy}
                     onClick={addAltEmail}
-                    className="px-3 py-2 rounded-lg bg-[var(--brand-orange)] text-white text-[9px] font-black uppercase tracking-wider disabled:opacity-40"
+                    className="px-3 py-2 rounded-lg bg-[var(--brand-orange)] text-white text-xs font-black uppercase tracking-wider disabled:opacity-40"
                   >
                     {t("adminMisc.profile.altEmailAdd")}
                   </button>
                 </div>
                 {altNotice && (
-                  <p className="text-[9px] font-bold text-[var(--text-secondary)]">
+                  <p className="text-xs font-bold text-[var(--text-secondary)]">
                     {altNotice}
                   </p>
                 )}
@@ -329,10 +329,10 @@ return (
                     >
                       <Clock className="w-3.5 h-3.5 text-[var(--brand-orange)] shrink-0 mt-0.5" />
                       <div className="min-w-0">
-                        <p className="text-[11px] font-bold text-[var(--text-primary)]">
+                        <p className="text-sm font-bold text-[var(--text-primary)]">
                           {event.description}
                         </p>
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mt-1">
+                        <p className="text-xs font-bold uppercase tracking-widest text-[var(--text-secondary)] mt-1">
                           {(event.event_type || "").replace(/_/g, " ")} ·{" "}
                           {event.created_at ? new Date(event.created_at).toLocaleDateString() : ""}
                         </p>
@@ -353,7 +353,7 @@ return (
                     <Building2 className="w-5 h-5 text-[var(--brand-orange)]" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold text-[var(--text-primary)]">
+                    <p className="text-sm font-bold text-[var(--text-primary)]">
                       {groupInfo.name}
                     </p>
                     {groupInfo.project_description && (
@@ -368,7 +368,7 @@ return (
                     <a
                       href={groupInfo.url}
                       target="_blank"
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] text-[10px] font-bold uppercase tracking-wide text-[var(--brand-orange)] hover:brightness-110 transition-all" rel="noreferrer"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] text-xs font-bold uppercase tracking-wide text-[var(--brand-orange)] hover:brightness-110 transition-all" rel="noreferrer"
                     >
                       <Globe className="w-3 h-3" /> {t("adminMisc.profile.website")}
                     </a>
@@ -377,7 +377,7 @@ return (
                     <a
                       href={groupInfo.demo_link}
                       target="_blank"
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] text-[10px] font-bold uppercase tracking-wide text-blue-400 hover:brightness-110 transition-all" rel="noreferrer"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] text-xs font-bold uppercase tracking-wide text-blue-400 hover:brightness-110 transition-all" rel="noreferrer"
                     >
                       <ExternalLink className="w-3 h-3" /> {t("adminMisc.profile.demo")}
                     </a>
@@ -386,7 +386,7 @@ return (
                     <a
                       href={groupInfo.pitch_deck_url}
                       target="_blank"
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] text-[10px] font-bold uppercase tracking-wide text-purple-400 hover:brightness-110 transition-all" rel="noreferrer"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[var(--surface-2)] border border-[var(--border-primary)] text-xs font-bold uppercase tracking-wide text-purple-400 hover:brightness-110 transition-all" rel="noreferrer"
                     >
                       <ExternalLink className="w-3 h-3" /> {t("adminMisc.profile.pitchDeck")}
                     </a>
@@ -399,7 +399,7 @@ return (
           {/* Goals */}
           <SectionCard title={t("adminMisc.profile.goalsObjectives")} icon={Target}>
             <div className="space-y-3">
-              <p className="text-[10px] text-[var(--text-secondary)]">
+              <p className="text-xs text-[var(--text-secondary)]">
                 {activePrograms.length > 0
                   ? t("adminMisc.profile.activelyEnrolled", { count: activePrograms.length })
                   : t("adminMisc.profile.noActivePrograms")}
@@ -410,10 +410,10 @@ return (
                       key={program.id}
                       className="px-3 py-1.5 rounded-lg bg-brand-orange/10 border border-brand-orange/20"
                     >
-                      <p className="text-[10px] font-bold text-[var(--brand-orange)]">
+                      <p className="text-xs font-bold text-[var(--brand-orange)]">
                         {program.name}
                       </p>
-                      <p className="text-[10px] font-medium text-[var(--text-secondary)]">
+                      <p className="text-xs font-medium text-[var(--text-secondary)]">
                         {t("adminMisc.profile.weekProgress", {
                           week: program.currentWeek,
                           duration: program.durationWeeks || "?",
@@ -465,10 +465,10 @@ return (
                         />
                       </div>
                       <div>
-                        <p className="text-[11px] font-bold text-[var(--text-primary)]">
+                        <p className="text-sm font-bold text-[var(--text-primary)]">
                           {t("adminMisc.profile.deliverableNumber", { id: submission.document_id || submission.deliverable_id })}
                         </p>
-                        <p className="text-[10px] font-medium text-[var(--text-secondary)]">
+                        <p className="text-xs font-medium text-[var(--text-secondary)]">
                           {submission.created_at
                             ? new Date(submission.created_at).toLocaleDateString()
                             : ""}
@@ -477,7 +477,7 @@ return (
                     </div>
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
+                        className={`text-xs font-bold uppercase tracking-wider px-1.5 py-0.5 rounded ${
                           submission.status === "approved"
                             ? "bg-emerald-500/10 text-emerald-400"
                             : submission.status === "pending"
@@ -488,7 +488,7 @@ return (
                         {submission.status || "draft"}
                       </span>
                       {submission.score > 0 && (
-                        <span className="text-[10px] font-bold text-emerald-400">
+                        <span className="text-xs font-bold text-emerald-400">
                           {submission.score} pts
                         </span>
                       )}

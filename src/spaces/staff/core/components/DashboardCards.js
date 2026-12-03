@@ -3,8 +3,7 @@
 import { useState } from "react";
 import { ChevronDown, Check, CheckCircle2, Plus, CalendarDays, Clock } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import SectionHead from "@/components/ui/SectionHead";
-import LinkCard from "@/components/ui/LinkCard";
+import GoogleCalendarConnect from "@/components/shared/integrations/GoogleCalendarConnect";
 import { addDays, dateKey, itemsOnDay, timeLabel, weekStart } from "@/components/shared/calendar/calendarModel";
 
 const initial = (name) => String(name || "?").trim().charAt(0).toUpperCase() || "?";
@@ -49,7 +48,7 @@ function Limited({ rows }) {
  * THIS WEEK — the seven days of the current week, a dot on the busy ones, and
  * the door to the calendar. Choosing a day opens the calendar on that day.
  */
-export function WeekCard({ now, items, week, onOpenCalendar }) {
+export function WeekCard({ now, items, week, googleCalendar, onOpenCalendar }) {
   const { t, lang } = useI18n();
   const locale = lang === "fr" ? "fr-FR" : "en-US";
   const todayKey = dateKey(now);
@@ -83,9 +82,20 @@ export function WeekCard({ now, items, week, onOpenCalendar }) {
           );
         })}
       </div>
-      <button type="button" className="stf-btn" style={{ marginTop: 14 }} onClick={() => onOpenCalendar(todayKey)}>
-        {t("staffMisc.front.dashboard.openCalendar")}
-      </button>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 14 }}>
+        <button type="button" className="stf-btn" onClick={() => onOpenCalendar(todayKey)}>
+          {t("staffMisc.front.dashboard.openCalendar")}
+        </button>
+        {googleCalendar && (
+          <GoogleCalendarConnect
+            status={googleCalendar.status}
+            syncing={googleCalendar.syncing}
+            onConnect={googleCalendar.connect}
+            onSync={googleCalendar.syncNow}
+            onDisconnect={googleCalendar.disconnect}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -302,28 +312,5 @@ export function HistoryFold({ activity, record }) {
         </div>
       </details>
     </div>
-  );
-}
-
-/** History & shortcuts — three doors: forms, messages, Weekly Ops. */
-export function ShortcutsSection({ onGo }) {
-  const { t } = useI18n();
-  const link = (title, text, route, tone) => <LinkCard title={title} text={text} tone={tone || ""} onClick={() => onGo(route)} />;
-  return (
-    <section className="stf-sec">
-      <SectionHead
-        letter=""
-        tone="o"
-        icon={Clock}
-        title={t("staffMisc.front.sectionD.title")}
-        subtitle={t("staffMisc.front.sectionD.subtitleShort")}
-        action={{ label: t("staffMisc.front.sectionD.archive"), onClick: () => onGo("/staff/op-report?tab=summary") }}
-      />
-      <div className="stf-grid c3">
-        {link(t("staffMisc.front.sectionD.forms"), t("staffMisc.front.sectionD.formsText"), "/admin/communication/forms", "b")}
-        {link(t("staffMisc.front.sectionD.messages"), t("staffMisc.front.sectionD.messagesText"), "/staff/messages")}
-        {link(t("staffMisc.front.sectionD.weeklyOps"), t("staffMisc.front.sectionD.weeklyOpsText"), "/staff/op-report?tab=standup", "b")}
-      </div>
-    </section>
   );
 }

@@ -10,13 +10,14 @@ import { useSessionUser } from "@/lib/hooks/useSessionUser";
 import TaskDetailModal from "@/components/ui/TaskDetailModal";
 import { pickDashboard } from "@/components/shared/dashboard/pickDashboard";
 import StaffCalendar from "@/components/shared/calendar/StaffCalendar";
-import { HistoryFold, NeedsYouCard, ShortcutsSection, WeekCard } from "./DashboardCards";
+import { HistoryFold, NeedsYouCard, WeekCard } from "./DashboardCards";
+import NewMenu from "./NewMenu";
+import { useGoogleCalendar } from "@/components/shared/integrations/useGoogleCalendar";
 import StaffMiniCalendar from "./StaffMiniCalendar";
 import QuickCreateModal from "./QuickCreateModal";
 import { buildMeetingPayload, buildTaskPayload, dateKey, isoWeek, normalizeEvents } from "@/components/shared/calendar/calendarModel";
 import { recentWeeks, todayTasks, uniquePrograms, weekRecord } from "@/components/shared/dashboardModel";
 import { notify } from "@/components/shared/notify";
-import CreateActions from "@/components/shared/create/CreateActions";
 
 // Module scope: the data hook keys its read on these, so inline arrows would
 // refetch on every render.
@@ -58,6 +59,7 @@ async function send(url, method, body) {
 export default function StaffDashboard() {
   const { t } = useI18n();
   const router = useRouter();
+  const googleCalendar = useGoogleCalendar({ t });
   const { user, cid } = useSessionUser();
   const role = user?.role || "staff";
 
@@ -210,18 +212,13 @@ export default function StaffDashboard() {
         }
         subtitle={t("staffMisc.front.dashboard.heroSub", { programs: activePrograms, meetings: meetings.length })}
         action={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <CreateActions />
-            <button type="button" className="stf-btn pr" onClick={() => ask()}>
-              {t("staffMisc.front.dashboard.newItem")}
-            </button>
-          </div>
+          <NewMenu onTask={() => ask("task")} onMeeting={() => ask("meeting")} />
         }
       />
 
       {/* This week · what needs the person today */}
       <div className="stf-grid wk">
-        <WeekCard now={now} items={items} week={thisWeek.week} onOpenCalendar={(key) => setCalendar({ mode: "mini", key })} />
+        <WeekCard now={now} items={items} week={thisWeek.week} googleCalendar={googleCalendar} onOpenCalendar={(key) => setCalendar({ mode: "mini", key })} />
         <NeedsYouCard
           tasks={tasks}
           blockers={quick.blockers || EMPTY}
@@ -239,8 +236,6 @@ export default function StaffDashboard() {
           onOpenBlockers={() => go("/staff/op-report?tab=summary")}
         />
       </div>
-
-      <ShortcutsSection onGo={go} />
 
       <HistoryFold activity={data?.activity || EMPTY} record={record} />
 
