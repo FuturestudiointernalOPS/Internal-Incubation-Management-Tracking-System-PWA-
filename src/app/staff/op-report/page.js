@@ -420,6 +420,7 @@ function StaffOpReport() {
     summaryProjectExpanded,
     setSummaryProjectExpanded,
     draftAvailable,
+    existingReport,
     setDraftAvailable,
     now,
     checkDraft,

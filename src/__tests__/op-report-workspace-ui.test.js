@@ -146,6 +146,58 @@ describe("the stand-up workspace", () => {
   });
 });
 
+describe("the stand-up history table", () => {
+  const noop = () => {};
+  const renderStandup = (overrides = {}) =>
+    render(
+      <StandupWorkspace
+        weekInfo={CURRENT}
+        existingReport={null}
+        history={[submitted("standup", 9)]}
+        tasks={[
+          task({
+            id: 7,
+            title: "Prepare the budget",
+            start_date: "2026-03-02",
+            week_number: 10,
+            year: 2026,
+          }),
+        ]}
+        projects={[]}
+        now={NOW}
+        saving={false}
+        onOpenNewStandup={noop}
+        onOpenStandup={noop}
+        onOpenHistoricalWeek={noop}
+        onOpenTaskCreation={noop}
+        onOpenTask={noop}
+        {...overrides}
+      />,
+    );
+
+  test("says the week is not handed in yet, and lists the selected week first", () => {
+    renderStandup();
+
+    expect(screen.getByText("staffMisc.front.weekly.pendingTitle")).toBeTruthy();
+    // The selected week and the earlier submitted one are two rows.
+    expect(screen.getAllByText("staff.weekly.weekNavigator.weekLabel").length).toBe(2);
+  });
+
+  test("an earlier week opens read-only through its own row", () => {
+    const onOpenHistoricalWeek = jest.fn();
+    renderStandup({ onOpenHistoricalWeek });
+
+    const views = screen.getAllByRole("button", { name: /common\.view/ });
+    fireEvent.click(views[views.length - 1]);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /staff\.weekly\.standup\.viewOnly/ })[0],
+    );
+
+    expect(onOpenHistoricalWeek).toHaveBeenCalledTimes(1);
+    expect(onOpenHistoricalWeek.mock.calls[0][0].week_number).toBe(9);
+  });
+});
+
 describe("the weekly task list", () => {
   const subtask = task({
     id: 11,

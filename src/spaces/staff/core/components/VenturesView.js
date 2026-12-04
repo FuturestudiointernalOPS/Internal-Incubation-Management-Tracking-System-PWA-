@@ -4,7 +4,6 @@ import KpiCard from "@/components/ui/KpiCard";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   Calendar,
   CheckCircle2,
   ChevronRight,
@@ -17,12 +16,14 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/hooks/useApi";
 import CreateActions from "@/components/shared/create/CreateActions";
+import VenturePortfolioTable from "@/components/shared/ventures/VenturePortfolioTable";
 
 const pickHome = (payload) => (payload?.success ? payload : null);
 const pickAssignments = (payload) => (payload?.success ? payload.assignments || [] : []);
+const pickPortfolio = (payload) => (payload?.success ? payload.ventures || [] : []);
 const EMPTY_LIST = [];
 // How many "To handle" items are listed before the reader asks for the rest.
-const QUEUE_PAGE = 5;
+const QUEUE_PAGE = 3;
 
 function formatShortDate(value) {
   if (!value) return "—";
@@ -69,6 +70,19 @@ export default function VenturesView() {
   );
   const assignments = assignmentsRead.data;
 
+  // The Ventures I lead come from the home read; their logo, creation date,
+  // members and Data Room readiness come from the Ventures list the staff member
+  // may already read (`GET /api/ventures`, scoped by the API). Only the lead
+  // rows are shown — the list never widens "My Ventures".
+  const portfolioRead = useApi(isLeadManager ? "/api/ventures" : null, {
+    defaultValue: EMPTY_LIST,
+    transform: pickPortfolio,
+  });
+  const portfolioByCode = useMemo(
+    () => new Map((portfolioRead.data || []).map((row) => [String(row.venture_id), row])),
+    [portfolioRead.data],
+  );
+
   const visibleQueue = useMemo(() => queue.slice(0, queueLimit), [queue, queueLimit]);
   const hasHiddenQueue = queue.length > visibleQueue.length;
   const isQueueExpanded = queueLimit > QUEUE_PAGE;
@@ -92,6 +106,26 @@ export default function VenturesView() {
         .includes(needle);
     });
   }, [lmVentures, phaseFilter, query]);
+
+  const tableVentures = useMemo(
+    () =>
+      filteredVentures.map((row) => {
+        const extra = portfolioByCode.get(String(row.venture_id));
+        if (!extra) return { ...row, readiness_known: false };
+        return {
+          ...row,
+          company_name: extra.company_name || row.name,
+          logo_url: extra.logo_url || null,
+          created_at: extra.created_at || null,
+          founder_count: extra.founder_count,
+          member_count: extra.member_count,
+          readiness_percent: extra.readiness_percent ?? null,
+          is_ready: Boolean(extra.is_ready),
+          industry: row.industry || extra.industry || null,
+        };
+      }),
+    [filteredVentures, portfolioByCode],
+  );
 
   const assignmentName = (assignment) => assignment.company_name || assignment.name || assignment.venture_id;
   const assignmentNeedle = query.trim().toLowerCase();
@@ -128,7 +162,7 @@ export default function VenturesView() {
             {queue.length > 0 && <span className="stf-tag o">{queue.length}</span>}
           </h2>
 
-          <div className="stf-grid">
+          <div className="stf-grid c3">
             <KpiCard
               label={t("staff.leadHome.kpiVentures")}
               value={kpis?.ventures_total ?? 0}
@@ -139,11 +173,6 @@ export default function VenturesView() {
               label={t("staff.leadHome.kpiActiveJourneys")}
               value={kpis?.active_journeys ?? 0}
               icon={Flag}
-            />
-            <KpiCard
-              label={t("staff.leadHome.kpiBlocked")}
-              value={kpis?.blocked_milestones ?? 0}
-              icon={AlertTriangle}
             />
             <KpiCard
               label={t("staff.leadHome.kpiToReview")}
@@ -166,17 +195,6 @@ export default function VenturesView() {
               icon={ClipboardList}
             />
           </div>
-
-          {kpis?.blocked_milestone_titles?.length > 0 && (
-            <p className="stf-small" style={{ marginTop: -8 }}>
-              {t("staff.leadHome.blockedHint", {
-                names: kpis.blocked_milestone_titles
-                  .slice(0, 3)
-                  .map((row) => row.title)
-                  .join(", "),
-              })}
-            </p>
-          )}
 
           <div style={{ marginTop: 20 }}>
             <h3 className="stf-card-title">{t("staff.leadHome.queueTitle")}</h3>
@@ -271,49 +289,12 @@ export default function VenturesView() {
           {filteredVentures.length === 0 ? (
             <div className="stf-card stf-empty">{t("common.noResults")}</div>
           ) : (
-            <div className="stf-grid g3">
-              {filteredVentures.map((venture) => (
-                <button
-                  key={venture.venture_id}
-                  type="button"
-                  className="stf-pc"
-                  onClick={() => router.push(venture.href || `/staff/lead-manager/ventures/${venture.venture_id}`)}
-                >
-                  <h4>
-                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{venture.name}</span>
-                    <ChevronRight size={15} />
-                  </h4>
-                  <p style={{ fontFamily: "monospace", fontSize: 11 }}>{venture.venture_id}</p>
-                  <div className="ft">
-                    {venture.business_stage ? <span className="stf-tag b">{venture.business_stage}</span> : null}
-                    <span className="stf-tag">
-                      {t("staff.leadHome.progress", {
-                        done: venture.milestones_done,
-                        total: venture.milestones_total,
-                      })}
-                    </span>
-                    {venture.milestones_blocked > 0 ? (
-                      <span className="stf-tag o">
-                        {t("staff.leadHome.blockedCount", { count: venture.milestones_blocked })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="stf-small" style={{ marginTop: 8 }}>
-                    {venture.next_deadline
-                      ? t("staff.leadHome.nextDeadline", {
-                          title: venture.next_deadline.title,
-                          date: formatShortDate(venture.next_deadline.target_date),
-                        })
-                      : t("staff.leadHome.noDeadline")}
-                  </p>
-                  <p className="stf-small">
-                    {t("staff.leadHome.lastActivity", {
-                      date: formatShortDate(venture.last_activity_at),
-                    })}
-                  </p>
-                </button>
-              ))}
-            </div>
+            <VenturePortfolioTable
+              ventures={tableVentures}
+              onOpen={(venture) =>
+                router.push(venture.href || `/staff/lead-manager/ventures/${venture.venture_id}`)
+              }
+            />
           )}
         </section>
       </div>

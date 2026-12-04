@@ -2,12 +2,12 @@
 
 import { AlertCircle, CheckCircle2, Save } from "lucide-react";
 
-// The save banner and the save button at the bottom of the profile form. The bar
-// stays in view while the form is long, so saving never means scrolling back down.
+// The save button at the bottom of the profile form — just a button, no bar around
+// it. The result message (saved / error) appears beside it.
 
 export default function ProfileSaveActions({ t, saveMessage, saving, onSave }) {
   return (
-    <div className="sticky bottom-4 z-10 flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-secondary)]/90 backdrop-blur px-4 py-3 shadow-xl">
+    <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
       {saveMessage && (
         <div
           role="status"

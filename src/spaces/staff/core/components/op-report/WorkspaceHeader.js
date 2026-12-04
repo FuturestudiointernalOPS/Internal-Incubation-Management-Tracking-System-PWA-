@@ -7,6 +7,7 @@ import {
   ChevronRight,
   Mic,
   RefreshCw,
+  ShieldAlert,
 } from "lucide-react";
 import AppTabs from "@/components/ui/AppTabs";
 import { useI18n } from "@/lib/i18n";
@@ -98,28 +99,32 @@ export default function WorkspaceHeader({
       </div>
 
       <div
-        className="wk-history-line"
+        className="wk-kpis"
         role="group"
         aria-label={t("staff.weekly.kpis.label")}
       >
-        <span className="wk-history-item">
-          <span>{t("staff.weekly.kpis.standupsShort")}</span>
+        <div className="wk-kpi">
+          <span className="wk-kpi-label">{t("staff.weekly.kpis.standupsShort")}</span>
+          <Mic size={15} aria-hidden="true" />
           <b>{figures.standups}</b>
-        </span>
-        <span className="wk-history-sep" aria-hidden="true">·</span>
-        <span className="wk-history-item">
-          <span>{t("staff.weekly.kpis.retrosShort")}</span>
+        </div>
+        <div className="wk-kpi">
+          <span className="wk-kpi-label">{t("staff.weekly.kpis.retrosShort")}</span>
+          <RefreshCw size={15} aria-hidden="true" />
           <b>{figures.retros}</b>
-        </span>
-        <span className="wk-history-sep" aria-hidden="true">·</span>
-        <span className="wk-history-item">
-          <span>{t("staff.weekly.kpis.blockersShort")}</span>
+        </div>
+        <div className="wk-kpi">
+          <span className="wk-kpi-label">{t("staff.weekly.kpis.blockersShort")}</span>
+          <ShieldAlert size={15} aria-hidden="true" />
           <b>{figures.blockers}</b>
-        </span>
-        <span className="wk-history-sep" aria-hidden="true">·</span>
-        <span className={`stf-tag ${regularityTone(figures.standing)}`}>
-          {t(`staff.weekly.regularity.${figures.standing}`)}
-        </span>
+        </div>
+        <div className="wk-kpi">
+          <span className="wk-kpi-label">{t("staff.weekly.kpis.regularity")}</span>
+          <BarChart3 size={15} aria-hidden="true" />
+          <span className={`stf-tag wk-kpi-tag ${regularityTone(figures.standing)}`}>
+            {t(`staff.weekly.regularity.${figures.standing}`)}
+          </span>
+        </div>
       </div>
 
       <AppTabs

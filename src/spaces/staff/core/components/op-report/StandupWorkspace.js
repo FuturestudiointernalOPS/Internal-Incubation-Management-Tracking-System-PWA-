@@ -2,34 +2,56 @@
 
 import { useMemo, useState } from "react";
 import {
+  CheckCircle2,
   ChevronDown,
+  Clock,
   ClipboardList,
+  CornerDownRight,
   FileText,
   Plus,
   RotateCcw,
   ShieldAlert,
-  Target,
 } from "lucide-react";
-import SectionHead from "@/components/ui/SectionHead";
 import { useI18n } from "@/lib/i18n";
 import { getWeekNumber } from "@/spaces/staff/core/components/op-report/dates";
-import WeeklyTaskList from "@/spaces/staff/core/components/op-report/WeeklyTaskList";
 import {
+  activeBlockers,
+  formatDue,
   historyForType,
   openCarryOverTasks,
   requestState,
   requestTone,
+  taskGroupLabel,
   tasksForWeek,
-  weekStats,
 } from "@/spaces/staff/core/components/op-report/weeklyModel";
+
+const STATUS_KEYS = {
+  pending: "status.pending",
+  in_progress: "status.inProgress",
+  blocked: "status.blocked",
+  completed: "status.completed",
+  carried_over: "status.carriedOver",
+  archived: "status.archived",
+};
+
+const STATUS_TONE = {
+  pending: "",
+  in_progress: "b",
+  blocked: "r",
+  completed: "g",
+  carried_over: "w",
+};
+
+// How many earlier weeks the history table lists besides the open one.
+const HISTORY_ROWS = 8;
 
 /**
  * Monday Stand-Up — the planning half of the week.
  *
- * It opens on the selected week: its state, its figures and its tasks, with the
- * task-first list as the main body. Editing the plan happens in the stand-up
- * panel (which holds the task board), so the page stays a calm overview instead
- * of a second editor.
+ * The page is a calm overview: whether the week has been handed in, then the
+ * weeks as a table. The open week unfolds into its tasks; editing the plan
+ * happens in the stand-up panel (which holds the task board), so this view
+ * never becomes a second editor.
  */
 export default function StandupWorkspace({
   weekInfo,
@@ -43,16 +65,12 @@ export default function StandupWorkspace({
   onOpenStandup,
   onOpenHistoricalWeek,
   onOpenTaskCreation,
-  onOpenTask,
 }) {
   const { t, lang } = useI18n();
-  const [openTasks, setOpenTasks] = useState({});
+  // A row the reader opened or closed by hand; the others keep their default
+  // (the selected week is open, the earlier weeks are closed).
+  const [toggled, setToggled] = useState({});
 
-  const weekTasks = useMemo(
-    () => tasksForWeek(tasks, weekInfo),
-    [tasks, weekInfo],
-  );
-  const stats = useMemo(() => weekStats(weekTasks), [weekTasks]);
   const state = requestState(existingReport);
   const hasReport = state !== "none";
   // `ctx` carries the clock as a timestamp; this view reads calendar fields.
@@ -61,92 +79,126 @@ export default function StandupWorkspace({
   const currentYear = today.getFullYear();
   const isCurrent =
     weekInfo.week === currentWeek && weekInfo.year === currentYear;
-  const pastStandups = useMemo(
-    () =>
-      historyForType(history, "standup").filter(
-        (report) =>
-          report.week_number !== currentWeek || report.year !== currentYear,
-      ),
-    [history, currentWeek, currentYear],
-  );
   const carryOver = useMemo(
     () => openCarryOverTasks(tasks, weekInfo),
     [tasks, weekInfo],
   );
 
-  const stateLabel = t(
-    state === "submitted"
-      ? "staff.weekly.status.submitted"
-      : state === "draft"
-        ? "staff.weekly.status.draft"
-        : "staff.weekly.status.none",
-  );
+  // The selected week first (even without a report yet), then the earlier ones.
+  const rows = useMemo(() => {
+    const earlier = historyForType(history, "standup")
+      .filter(
+        (report) =>
+          report.week_number !== weekInfo.week || report.year !== weekInfo.year,
+      )
+      .slice(0, HISTORY_ROWS)
+      .map((report) => ({
+        key: `${report.year}-${report.week_number}`,
+        week: report.week_number,
+        year: report.year,
+        state: report.status === "submitted" ? "submitted" : "draft",
+        report,
+        selected: false,
+      }));
+    return [
+      {
+        key: `${weekInfo.year}-${weekInfo.week}`,
+        week: weekInfo.week,
+        year: weekInfo.year,
+        state,
+        report: existingReport,
+        selected: true,
+      },
+      ...earlier,
+    ];
+  }, [history, weekInfo, state, existingReport]);
 
   const openLabel = hasReport
-    ? t(isCurrent ? "staff.weekly.standup.editEditor" : "staff.weekly.standup.viewOnly")
+    ? t(
+        isCurrent
+          ? "staff.weekly.standup.editEditor"
+          : "staff.weekly.standup.viewOnly",
+      )
     : t("staff.weekly.standup.createStandup");
 
-  const toggleTask = (task) =>
-    setOpenTasks((previous) => ({
-      ...previous,
-      [task.id]: !previous[task.id],
-    }));
+  const stateLabel = (value) =>
+    t(
+      value === "submitted"
+        ? "staff.weekly.status.submitted"
+        : value === "draft"
+          ? "staff.weekly.status.draft"
+          : "staff.weekly.status.none",
+    );
 
-  const stat = (label, value, tone) => (
-    <span className={`wk-stat ${tone || ""}`} key={label}>
-      <b>{value}</b>
-      <span>{label}</span>
-    </span>
-  );
+  const weekLabel = t("staffMisc.front.dashboard.weekLabel", {
+    week: weekInfo.week,
+    year: weekInfo.year,
+  });
 
-  return (
-    <div className="wk-standup">
-      <section className="stf-card wk-status-card">
-        <div className="wk-status-top">
-          <span className={`stf-tag ${requestTone(state)}`}>{stateLabel}</span>
-          <h2 className="wk-status-title">
-            {t("staff.weekly.standup.weekTitle", {
-              week: weekInfo.week,
-              year: weekInfo.year,
-            })}
-          </h2>
-        </div>
-        <div
-          className="wk-progress"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={stats.progress}
-          aria-label={t("staff.weekly.standup.progress")}
-        >
-          <i style={{ width: `${stats.progress}%` }} />
-        </div>
-        <div className="wk-progress-label">
-          <span>{t("staff.weekly.standup.progress")}</span>
-          <span>{stats.progress}%</span>
-        </div>
-        <div className="wk-stat-line">
-          {stat(t("staff.weekly.standup.planned"), stats.planned)}
-          {stat(t("staff.weekly.standup.completed"), stats.completed, "ok")}
-          {stat(t("staff.weekly.standup.carried"), stats.carried, "warn")}
-          {stat(t("staff.weekly.standup.blockers"), stats.blockers, "bad")}
-        </div>
-        <div className="wk-actions">
-            {hasReport || isCurrent ? (
+  const taskRow = (task, isSub = false) => {
+    const blockers = activeBlockers(task).length;
+    const due = formatDue(task.end_date || task.due_date, lang);
+    return (
+      <tr key={task.id} className={isSub ? "wk-sub-row" : ""}>
+        <td>
+          <span className="wk-cell-title">
+            {isSub ? (
+              <CornerDownRight size={13} aria-hidden="true" />
+            ) : (
+              <span
+                className={`wk-dot ${STATUS_TONE[task.status] || ""}`}
+                aria-hidden="true"
+              />
+            )}
+            <span className={task.status === "completed" ? "wk-done-text" : ""}>
+              {task.title}
+            </span>
+          </span>
+        </td>
+        <td className="wk-cell-muted">
+          {isSub ? "" : taskGroupLabel(task, projects) || "—"}
+        </td>
+        <td className="wk-cell-muted">{due || "—"}</td>
+        <td>
+          {blockers > 0 ? (
+            <span className="wk-blocker-count">
+              <ShieldAlert size={12} aria-hidden="true" />
+              {blockers}
+            </span>
+          ) : (
+            <span className="wk-cell-muted">—</span>
+          )}
+        </td>
+        <td>
+          <span className={`stf-tag ${STATUS_TONE[task.status] || ""}`}>
+            {t(STATUS_KEYS[task.status] || STATUS_KEYS.pending)}
+          </span>
+        </td>
+      </tr>
+    );
+  };
+
+  const detail = (row) => {
+    const weekTasks = tasksForWeek(tasks, { week: row.week, year: row.year });
+    const canOpen = row.selected ? hasReport || isCurrent : true;
+    const onOpen = row.selected
+      ? hasReport
+        ? onOpenStandup
+        : onOpenNewStandup
+      : () => onOpenHistoricalWeek(row.report);
+    const label = row.selected
+      ? openLabel
+      : t("staff.weekly.standup.viewOnly");
+
+    return (
+      <div className="wk-row-detail">
+        <div className="wk-row-detail-head">
+          <span className="wk-eyebrow">{t("staff.weekly.standup.planned")}</span>
+          <div className="wk-actions">
+            {row.selected && isCurrent ? (
               <button
                 type="button"
-                className="stf-btn pr"
-                onClick={hasReport ? onOpenStandup : onOpenNewStandup}
-                disabled={saving}
-              >
-                <FileText size={15} aria-hidden="true" />
-                {openLabel}
-              </button>
-            ) : null}
-            {isCurrent ? (
-              <button
-                type="button"
-                className="stf-btn"
+                className="stf-btn sm"
                 onClick={() =>
                   onOpenTaskCreation({
                     week_number: weekInfo.week,
@@ -154,12 +206,104 @@ export default function StandupWorkspace({
                   })
                 }
               >
-                <Plus size={15} aria-hidden="true" />
+                <Plus size={14} aria-hidden="true" />
                 {t("staff.weekly.standup.addTask")}
               </button>
             ) : null}
+            {canOpen ? (
+              <button
+                type="button"
+                className="stf-btn pr sm"
+                onClick={onOpen}
+                disabled={saving}
+              >
+                <FileText size={14} aria-hidden="true" />
+                {label}
+              </button>
+            ) : null}
+          </div>
         </div>
-      </section>
+
+        {weekTasks.length > 0 ? (
+          <div className="wk-table-wrap inner">
+            <table className="wk-table">
+              <thead>
+                <tr>
+                  <th>{t("staff.table.task")}</th>
+                  <th>{t("staff.table.project")}</th>
+                  <th>{t("staff.table.due")}</th>
+                  <th>{t("staff.table.blockers")}</th>
+                  <th>{t("staff.table.status")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {weekTasks.flatMap((task) => [
+                  taskRow(task),
+                  ...(task.subtasks || []).map((subtask) =>
+                    taskRow(subtask, true),
+                  ),
+                ])}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="stf-empty wk-empty">
+            <ClipboardList size={30} aria-hidden="true" />
+            <p className="wk-empty-title">
+              {t("staff.weekly.standup.emptyTitle")}
+            </p>
+            <p>
+              {t(
+                row.selected && isCurrent
+                  ? "staff.weekly.standup.emptyBody"
+                  : "staff.weekly.standup.noPlanPast",
+              )}
+            </p>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  return (
+    <div className="wk-standup">
+      {state === "submitted" ? (
+        <div className="stf-banner g">
+          <CheckCircle2 size={20} aria-hidden="true" />
+          <div>
+            <b>{t("staff.opReport.alreadySubmitted")}</b>
+            <p>{weekLabel}</p>
+          </div>
+        </div>
+      ) : (
+        <div className="stf-banner o">
+          <Clock size={20} aria-hidden="true" />
+          <div>
+            <b>{t("staffMisc.front.weekly.pendingTitle")}</b>
+            <p>
+              {weekLabel} · {t("staff.weekly.tabs.standup")}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="wk-standup-head">
+        <div>
+          <h2 className="wk-standup-title">{t("staff.weekly.tabs.standup")}</h2>
+          <p className="stf-sub">{t("staff.opReport.manageWeeklyPlans")}</p>
+        </div>
+        {hasReport || isCurrent ? (
+          <button
+            type="button"
+            className="stf-btn pr"
+            onClick={hasReport ? onOpenStandup : onOpenNewStandup}
+            disabled={saving}
+          >
+            <Plus size={15} aria-hidden="true" />
+            {openLabel}
+          </button>
+        ) : null}
+      </div>
 
       {isCurrent && carryOver.length > 0 ? (
         <div className="wk-editor-banner accent wk-carryover">
@@ -179,125 +323,73 @@ export default function StandupWorkspace({
         </div>
       ) : null}
 
-      <section className="wk-section">
-        <SectionHead
-          icon={Target}
-          title={t("staff.weekly.standup.sectionTitle")}
-          action={
-            isCurrent ? (
-              <button
-                type="button"
-                className="stf-btn sm"
-                onClick={() =>
-                  onOpenTaskCreation({
-                    week_number: weekInfo.week,
-                    year: weekInfo.year,
-                  })
-                }
-              >
-                <Plus size={14} aria-hidden="true" />
-                {t("staff.weekly.standup.addTask")}
-              </button>
-            ) : null
-          }
-        />
-        {weekTasks.length > 0 ? (
-          <WeeklyTaskList
-            tasks={weekTasks}
-            projects={projects}
-            mode="standup"
-            lang={lang}
-            expanded={openTasks}
-            onToggleExpand={toggleTask}
-            onOpenTask={onOpenTask}
-          />
-        ) : (
-          <div className="stf-empty wk-empty">
-            <ClipboardList size={30} aria-hidden="true" />
-            <p className="wk-empty-title">
-              {t("staff.weekly.standup.emptyTitle")}
-            </p>
-            <p>
-              {t(
-                isCurrent
-                  ? "staff.weekly.standup.emptyBody"
-                  : "staff.weekly.standup.noPlanPast",
-              )}
-            </p>
-            {isCurrent ? (
-              <button
-                type="button"
-                className="stf-btn pr sm"
-                onClick={hasReport ? onOpenStandup : onOpenNewStandup}
-              >
-                <Plus size={14} aria-hidden="true" />
-                {openLabel}
-              </button>
-            ) : null}
-          </div>
-        )}
-      </section>
-
-      {pastStandups.length > 0 ? (
-        <details className="wk-details">
-          <summary className="wk-details-summary">
-            <FileText size={15} aria-hidden="true" />
-            <span>{t("staff.weekly.standup.historyTitle")}</span>
-            <span className="stf-tag">{pastStandups.length}</span>
-          </summary>
-          <div className="wk-history">
-            {pastStandups.slice(0, 8).map((report) => {
-              const reportStats = weekStats(
-                tasksForWeek(tasks, {
-                  week: report.week_number,
-                  year: report.year,
-                }),
-              );
-              const submitted = report.status === "submitted";
-              return (
-                <div className="wk-history-row" key={report.id}>
-                  <div className="wk-history-main">
+      <div className="wk-table-wrap">
+        <table className="wk-table">
+          <thead>
+            <tr>
+              <th>{t("staff.table.week")}</th>
+              <th>{t("staff.table.totalTasks")}</th>
+              <th>{t("staff.table.status")}</th>
+              <th className="end">{t("staff.table.actions")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const open =
+                row.key in toggled ? toggled[row.key] : row.selected;
+              const count = tasksForWeek(tasks, {
+                week: row.week,
+                year: row.year,
+              }).length;
+              return [
+                <tr className="wk-week-row" key={row.key}>
+                  <td>
                     <span className="wk-history-week">
                       {t("staff.weekly.weekNavigator.weekLabel", {
-                        week: report.week_number,
+                        week: row.week,
                       })}
-                      <span className="wk-history-year">{report.year}</span>
+                      <span className="wk-history-year">{row.year}</span>
                     </span>
-                    <span
-                      className={`stf-tag ${submitted ? "g" : "w"}`}
+                  </td>
+                  <td className="wk-cell-muted">
+                    {t("staff.weekly.standup.taskCount", { count })}
+                  </td>
+                  <td>
+                    <span className={`stf-tag ${requestTone(row.state)}`}>
+                      {stateLabel(row.state)}
+                    </span>
+                  </td>
+                  <td className="end">
+                    <button
+                      type="button"
+                      className="wk-link"
+                      aria-expanded={open}
+                      onClick={() =>
+                        setToggled((previous) => ({
+                          ...previous,
+                          [row.key]: !open,
+                        }))
+                      }
                     >
-                      {t(
-                        submitted
-                          ? "staff.weekly.status.submitted"
-                          : "staff.weekly.status.draft",
-                      )}
-                    </span>
-                  </div>
-                  <span className="wk-history-meta">
-                    {t("staff.weekly.standup.taskCount", {
-                      count: reportStats.planned,
-                    })}
-                    {reportStats.blockers > 0 ? (
-                      <span className="wk-blocker-count">
-                        <ShieldAlert size={12} aria-hidden="true" />
-                        {reportStats.blockers}
-                      </span>
-                    ) : null}
-                  </span>
-                  <button
-                    type="button"
-                    className="stf-btn sm"
-                    onClick={() => onOpenHistoricalWeek(report)}
-                  >
-                    {t("staff.weekly.standup.viewWeek")}
-                    <ChevronDown size={13} className="-rotate-90" aria-hidden="true" />
-                  </button>
-                </div>
-              );
+                      {open ? t("common.collapse") : t("common.view")}
+                      <ChevronDown
+                        size={13}
+                        className={open ? "rotate-180" : ""}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </td>
+                </tr>,
+                open ? (
+                  <tr className="wk-detail-row" key={`${row.key}-detail`}>
+                    <td colSpan={4}>{detail(row)}</td>
+                  </tr>
+                ) : null,
+              ];
             })}
-          </div>
-        </details>
-      ) : null}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,12 @@
-import { useState } from "react";
-import { AlertTriangle, Clock, Plus, Send, Target, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, Clock, Plus, Send, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import TaskManager from "@/components/shared/tasks/TaskManager";
+import {
+  requestState,
+  tasksForWeek,
+  weekStats,
+} from "@/spaces/staff/core/components/op-report/weeklyModel";
 
 /**
  * The stand-up workspace: the week's task board, opened from the plan card.
@@ -13,6 +18,7 @@ import TaskManager from "@/components/shared/tasks/TaskManager";
 export default function StandupDraftModal({
   assignedProjects,
   draftAvailable,
+  existingReport,
   isHistorical,
   onClose,
   onDiscardDraft,
@@ -28,17 +34,22 @@ export default function StandupDraftModal({
   const { t } = useI18n();
   const [newTaskRequest, setNewTaskRequest] = useState(0);
   const locked = readOnly || isHistorical;
+  const reportState = requestState(existingReport);
+  const stats = useMemo(
+    () => weekStats(tasksForWeek(tasks, weekInfo)),
+    [tasks, weekInfo],
+  );
 
   return (
     <div
-      className="fixed inset-0 z-[600] flex items-stretch justify-center bg-black/60 backdrop-blur-sm md:items-center md:p-6"
+      className="wk-editor-overlay"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="standup-editor-title"
-        className="flex h-full w-full flex-col overflow-hidden bg-[var(--surface-1)] md:mx-auto md:h-auto md:max-h-[90vh] md:max-w-5xl md:rounded-2xl md:border md:border-[var(--border-primary)] md:shadow-2xl"
+        className="wk-editor-frame"
         onClick={(event) => event.stopPropagation()}
       >
         <header className="wk-editor-head">
@@ -75,6 +86,42 @@ export default function StandupDraftModal({
           </div>
         </header>
 
+        <div className="wk-editor-sub">
+          <div className="wk-editor-progress">
+            <div
+              className="wk-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={stats.progress}
+              aria-label={t("staff.weekly.standup.progress")}
+            >
+              <i style={{ width: `${stats.progress}%` }} />
+            </div>
+            <span className="wk-editor-progress-label">
+              {t("staff.weekly.card.progressLabel", {
+                done: stats.completed,
+                total: stats.planned,
+              })}
+            </span>
+          </div>
+          <div className="wk-chips">
+            <span className="wk-chip">
+              {t("staff.weekly.card.chipTasks", { count: stats.planned })}
+            </span>
+            {stats.carried > 0 ? (
+              <span className="wk-chip warn">
+                {t("staff.weekly.card.chipCarried", { count: stats.carried })}
+              </span>
+            ) : null}
+            {stats.blockers > 0 ? (
+              <span className="wk-chip bad">
+                {t("staff.weekly.card.chipBlockers", { count: stats.blockers })}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
         <div className="wk-editor-body">
           {isHistorical ? (
             <div className="wk-editor-banner warn">
@@ -109,10 +156,6 @@ export default function StandupDraftModal({
           ) : null}
 
           <div className="wk-editor-section">
-            <h3 className="wk-editor-section-title">
-              <Target size={15} aria-hidden="true" />
-              {t("staff.opReport.weeklyFocus")}
-            </h3>
             <TaskManager
               mode="standup"
               userId={user?.cid || user?.id}
@@ -134,6 +177,19 @@ export default function StandupDraftModal({
         </div>
 
         <footer className="wk-editor-foot">
+          {/* What the week's report says now: the tasks themselves are saved
+              as they change, the report is what "Submit week" hands in. */}
+          {saving || reportState !== "none" ? (
+            <span className="wk-save-state">
+              {saving
+                ? t("common.saving")
+                : t(
+                    reportState === "submitted"
+                      ? "staff.weekly.status.submitted"
+                      : "staff.weekly.status.draft",
+                  )}
+            </span>
+          ) : null}
           <button type="button" className="stf-btn" onClick={onClose}>
             {t("common.close")}
           </button>

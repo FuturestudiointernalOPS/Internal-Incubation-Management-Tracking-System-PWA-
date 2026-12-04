@@ -21,6 +21,7 @@ export default function OpReportModals({ ctx }) {
     creatingTask,
     discardDraft,
     draftAvailable,
+    existingReport,
     handleAddBlockerFromModal,
     handleCloseStandupModal,
     handleConfirmAction,
@@ -73,6 +74,7 @@ export default function OpReportModals({ ctx }) {
         <StandupDraftModal
           assignedProjects={assignedProjects}
           draftAvailable={draftAvailable}
+          existingReport={existingReport}
           isHistorical={isHistorical}
           onClose={handleCloseStandupModal}
           onDiscardDraft={discardDraft}
