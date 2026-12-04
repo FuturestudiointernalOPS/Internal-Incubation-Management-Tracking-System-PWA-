@@ -63,3 +63,13 @@ export function insertProjectMemberIfMissing(projectId, userCid, role = "member"
     args: [String(projectId), String(userCid), role],
   });
 }
+
+/** cid → name for a set of people (e.g. who created a set of projects). */
+export function selectContactNamesByCids(cids) {
+  const list = [...new Set((cids || []).filter(Boolean).map(String))];
+  if (list.length === 0) return Promise.resolve({ rows: [] });
+  return db.execute({
+    sql: `SELECT cid, name FROM contacts WHERE cid IN (${list.map(() => "?").join(", ")})`,
+    args: list,
+  });
+}

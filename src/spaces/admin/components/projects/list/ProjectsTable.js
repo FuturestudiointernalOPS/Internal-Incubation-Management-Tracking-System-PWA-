@@ -80,7 +80,9 @@ export default function ProjectsTable({
                             {project.name}
                           </p>
                           <p className="text-[10px] font-medium text-[var(--text-secondary)]">
-                            {t("adminMisc.projectsList.project")}
+                            {project.created_by_name
+                              ? t("common.projectCreatedBy", { name: project.created_by_name })
+                              : t("adminMisc.projectsList.project")}
                           </p>
                         </div>
                       </div>

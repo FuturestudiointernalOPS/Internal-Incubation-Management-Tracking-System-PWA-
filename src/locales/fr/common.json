@@ -187,7 +187,8 @@
     },
     "assignedBy": "Assignée par {name}",
     "assignedByLabel": "Assignée par",
-    "inProject": "Projet : {name}"
+    "inProject": "Projet : {name}",
+    "projectCreatedBy": "Créé par {name}"
   },
   "dashboard": {
     "myTasks": "Mes Tâches",
