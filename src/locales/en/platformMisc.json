@@ -11,9 +11,9 @@
     "nav": {
       "dashboard": "Dashboard",
       "forms": "Forms",
-      "runs": "Runs",
-      "historicalImport": "Historical Import",
-      "identityReview": "Identity Review",
+      "runs": "Calls for Applications",
+      "historicalImport": "Import Responses",
+      "identityReview": "Record Matching",
       "scores": "Scores",
       "soon": "Soon"
     },

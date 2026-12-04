@@ -76,6 +76,7 @@ const FIXTURE = {
       href: null,
       subItems: [
         { id: "all_ventures", href: "/admin/ventures", subItems: null },
+        { id: "venture_permissions", href: "/admin/ventures/permissions", subItems: null },
       ],
     },
     {
@@ -119,6 +120,7 @@ const FIXTURE = {
         { id: "program_reports", href: "/admin/reports/responses", subItems: null },
         { id: "internal_reports", href: "/admin/reports/op-reports", subItems: null },
         { id: "metrics", href: "/admin/reports/metrics", subItems: null },
+        { id: "journey_reports", href: "/admin/reports/journey-reports", subItems: null },
       ],
     },
     {
@@ -146,6 +148,9 @@ const FIXTURE = {
         { id: "audit_logs", href: "/admin/security/audit-logs", subItems: null },
         { id: "access_summary", href: "/admin/security/access", subItems: null },
         { id: "permissions", href: "/admin/security/permissions", subItems: null },
+        { id: "notification_settings", href: "/admin/settings/notifications", subItems: null },
+        { id: "recycle_bin", href: "/admin/settings/recycle-bin", subItems: null },
+        { id: "standardization", href: "/admin/settings/standardization", subItems: null },
       ],
     },
   ],
