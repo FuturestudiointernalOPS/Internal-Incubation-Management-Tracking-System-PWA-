@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Eye, Filter, TrendingUp } from "lucide-react";
 import AppCard from "@/components/ui/AppCard";
 import KpiCard from "@/components/ui/KpiCard";
@@ -9,9 +10,11 @@ import SectionHead from "@/components/ui/SectionHead";
 /**
  * The INVESTOR section — shown only to a person holding an APPROVED investor
  * profile. The figures come from the investor pipeline; the browsing (deal
- * flow, portfolio, diligence) stays on the investor workspace's own screens.
+ * flow, portfolio, diligence) stays on the investor workspace's own screens;
+ * each figure opens the screen it counts.
  */
 export default function InvestorSection({ block, t }) {
+  const router = useRouter();
   const { stats = {}, recommendations = [] } = block;
 
   return (
@@ -28,21 +31,24 @@ export default function InvestorSection({ block, t }) {
         }
       />
 
-      <div className="stf-grid c4">
+      <div className="stf-grid c3">
         <KpiCard
           label={t("member.dashboard.kpi.pipeline")}
           value={Number(stats.total_pipeline || 0)}
           icon={Filter}
+          onClick={() => router.push("/member/investor/deal-flow?tab=pipeline")}
         />
         <KpiCard
           label={t("member.dashboard.kpi.watchlist")}
           value={Number(stats.watchlist_count || 0)}
           icon={Eye}
+          onClick={() => router.push("/member/investor/deal-flow?tab=watchlist")}
         />
         <KpiCard
           label={t("member.dashboard.kpi.invested")}
           value={Number(stats.invested_count || 0)}
           icon={TrendingUp}
+          onClick={() => router.push("/member/investor/portfolio")}
         />
       </div>
 
@@ -80,14 +86,6 @@ export default function InvestorSection({ block, t }) {
           </div>
         </>
       )}
-
-      <AppCard>
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-bold text-[var(--brand-orange)]">
-          <Link href="/member/investor/portfolio">{t("member.dashboard.section.investor.portfolio")}</Link>
-          <Link href="/member/investor/diligence">{t("member.dashboard.section.investor.diligence")}</Link>
-          <Link href="/member/investor/profile">{t("member.dashboard.section.investor.profile")}</Link>
-        </div>
-      </AppCard>
     </section>
   );
 }

@@ -88,6 +88,7 @@ const NAV_KEY_MAP = {
   investors_campaigns: "navigation.investorsCampaigns",
   investors_relationships: "navigation.investorsRelationships",
   investors_portfolio: "navigation.investorsPortfolio",
+  investor_portfolio: "navigation.investorPortfolio",
   investors_deal_flow: "navigation.investorsDealFlow",
   investors_introductions: "navigation.investorsIntroductions",
   investors_metrics: "navigation.investorsMetrics",

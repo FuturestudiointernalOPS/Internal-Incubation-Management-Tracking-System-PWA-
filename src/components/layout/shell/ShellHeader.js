@@ -12,8 +12,6 @@ import {
 } from "@/lib/identity";
 import ContextSwitcher from "@/components/layout/ContextSwitcher";
 import { notificationText } from "@/lib/notificationText";
-import { useGoogleCalendar } from "@/components/shared/integrations/useGoogleCalendar";
-import GoogleCalendarConnect from "@/components/shared/integrations/GoogleCalendarConnect";
 import UserAvatar from "@/components/ui/UserAvatar";
 
 export default function ShellHeader({
@@ -41,8 +39,6 @@ export default function ShellHeader({
   setPendingAssignments,
   setMobileMenuOpen,
 }) {
-  // Every role can connect its own Google Calendar from here (one place, all users).
-  const googleCalendar = useGoogleCalendar({ t });
   return (
 <header className="h-20 flex items-center px-4 lg:px-6 border-b border-[var(--border-primary)] bg-secondary/80 backdrop-blur-xl sticky top-0 z-[100]">
             <div className="absolute inset-0 bg-gradient-to-r from-brand-orange/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -55,17 +51,6 @@ export default function ShellHeader({
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4 ml-auto relative z-10">
-              {/* Google Calendar — connect / sync / disconnect, for every role */}
-              {/* On the staff dashboard it sits next to "Open calendar" instead. */}
-              {pathname !== "/staff" && (
-                <GoogleCalendarConnect
-                  status={googleCalendar.status}
-                  syncing={googleCalendar.syncing}
-                  onConnect={googleCalendar.connect}
-                  onSync={googleCalendar.syncNow}
-                  onDisconnect={googleCalendar.disconnect}
-                />
-              )}
               {/* Context Switcher — navigate between legitimate contexts (Phase 2C) */}
               {!pathname?.startsWith("/member/participant") && <ContextSwitcher />}
               {/* Theme Selector */}

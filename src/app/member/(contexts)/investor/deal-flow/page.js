@@ -2,9 +2,9 @@
 
 export const dynamic = "force-dynamic";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Loader2, Search, SlidersHorizontal } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
 import GlobalToast from "@/components/ui/GlobalToast";
@@ -63,8 +63,20 @@ const pickInvestorDashboard = (response) =>
  * The personal dashboard (`/member/dashboard`) is a different page: it SUMMARISES the
  * investor figures and links here. This one is where the browsing happens.
  */
+// The tabs a link may open directly (`?tab=pipeline`, `?tab=watchlist`).
+const TABS = new Set(["discover", "pipeline", "watchlist"]);
+
 export default function InvestorSpacePage() {
+  return (
+    <Suspense fallback={null}>
+      <InvestorSpaceScreen />
+    </Suspense>
+  );
+}
+
+function InvestorSpaceScreen() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { t } = useI18n();
 
   // The loader's work — painting from the cache first, discarding a stale
@@ -85,7 +97,10 @@ export default function InvestorSpacePage() {
     stats,
   } = data;
   const [toast, setToast] = useState(null);
-  const [activeTab, setActiveTab] = useState("discover");
+  const [activeTab, setActiveTab] = useState(() => {
+    const requested = searchParams.get("tab");
+    return TABS.has(requested) ? requested : "discover";
+  });
   const [search, setSearch] = useState("");
   const [stageFilter, setStageFilter] = useState("all");
 

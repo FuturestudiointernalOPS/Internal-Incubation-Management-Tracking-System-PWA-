@@ -82,7 +82,7 @@ describe("creation is an action, not a sidebar section", () => {
   test("the actions are rendered on the dashboards and the list views", () => {
     // Dashboards (the person's own landing) …
     expect(read("src/spaces/staff/core/components/StaffDashboard.js")).toContain("NewMenu");
-    expect(read("src/spaces/staff/core/components/NewMenu.js")).toContain("CREATION_ACTIONS");
+    expect(read("src/components/shared/create/NewMenu.js")).toContain("CREATION_ACTIONS");
     // The ONE member dashboard (every member lands there).
     expect(read("src/spaces/member/core/DashboardScreen.js")).toContain("CreateActions");
     // … the neutral hub a personal account lands on without a program …
