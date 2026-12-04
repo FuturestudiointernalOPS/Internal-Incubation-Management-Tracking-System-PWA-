@@ -26,7 +26,32 @@ import {
   getSubtasksByParentTaskIds,
   getTaskStatsForProject,
   getTasksForProject,
+  selectContactNamesByCids,
 } from "@/models/projects";
+
+/** The cid of whoever created the project, from its meta (none for old rows). */
+function creatorCidOf(project) {
+  try {
+    const meta = typeof project.meta === "string" ? JSON.parse(project.meta) : project.meta;
+    return meta?.created_by ? String(meta.created_by) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Attach `created_by` / `created_by_name` (the creator, not the lead) to projects. */
+async function withCreators(projects) {
+  const cids = projects.map(creatorCidOf).filter(Boolean);
+  const names = new Map();
+  if (cids.length > 0) {
+    const { rows } = await selectContactNamesByCids(cids);
+    for (const row of rows || []) names.set(String(row.cid), row.name);
+  }
+  return projects.map((project) => {
+    const createdBy = creatorCidOf(project);
+    return { ...project, created_by: createdBy, created_by_name: createdBy ? names.get(createdBy) || null : null };
+  });
+}
 
 /** Every project with its aggregated task/blocker stats and totals. */
 export async function listProjects({ includeArchived, programId }) {
@@ -107,7 +132,7 @@ export async function listProjects({ includeArchived, programId }) {
     { totalTasks: 0, completedTasks: 0, totalBlockers: 0, activeBlockers: 0 },
   );
 
-  return { status: 200, body: { success: true, projects: enriched, totals } };
+  return { status: 200, body: { success: true, projects: await withCreators(enriched), totals } };
 }
 
 /** A single project: details, tasks (with blockers/subtasks/resources), team and timeline. */
@@ -123,7 +148,8 @@ export async function getProjectDetail(id) {
     };
   }
 
-  const project = projectResult.rows[0];
+  // The creator is shown apart from the lead (owner_id is the first lead).
+  const [project] = await withCreators([projectResult.rows[0]]);
 
   const taskStats = await getTaskStatsForProject(id);
   const tasksResult = await getTasksForProject(id);

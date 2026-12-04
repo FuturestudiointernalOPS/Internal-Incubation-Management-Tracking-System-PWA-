@@ -1,4 +1,4 @@
-import { ArrowLeft, Briefcase, Calendar, RefreshCw, User } from "lucide-react";
+import { ArrowLeft, Briefcase, Calendar, RefreshCw, User, UserPlus } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { STATUS_BG, STATUS_COLORS } from "./constants";
 export default function DetailHeader({ project,
@@ -36,6 +36,12 @@ export default function DetailHeader({ project,
                 <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-secondary)]">
                   <User className="w-3 h-3" />
                   <span className="font-bold">{project.owner_name}</span>
+                </div>
+              )}
+              {project.created_by_name && (
+                <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-secondary)]">
+                  <UserPlus className="w-3 h-3" />
+                  <span className="font-bold">{t("common.projectCreatedBy", { name: project.created_by_name })}</span>
                 </div>
               )}
               {project.program_name && (
