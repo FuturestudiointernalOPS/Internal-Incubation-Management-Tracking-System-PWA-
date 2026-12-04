@@ -3,23 +3,18 @@
 import KpiCard from "@/components/ui/KpiCard";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, FolderKanban, Users, X } from "lucide-react";
+import { Check, FolderKanban, Plus, Users, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/hooks/useApi";
 import { useSessionUser } from "@/lib/hooks/useSessionUser";
 import { notify } from "@/components/shared/notify";
+import CreateProjectDialog from "@/components/shared/projects/CreateProjectDialog";
+import MyProjectsTable from "./MyProjectsTable";
 
 // Module scope: the data hook keys its read on these.
 const pickProjects = (payload) => (payload?.success ? payload.projects || [] : []);
 const pickInvitations = (payload) => (payload?.success ? payload.invitations || [] : []);
 const EMPTY = [];
-
-const STATUS_LABELS = {
-  Active: "staffMisc.projects.statusActive",
-  Completed: "staffMisc.projects.statusCompleted",
-  Paused: "staffMisc.projects.statusPaused",
-};
-const STATUS_TONE = { Active: "g", Completed: "b", Paused: "w" };
 
 /**
  * MY PROJECTS — the projects the signed-in staff member belongs to, and the
@@ -32,12 +27,13 @@ const STATUS_TONE = { Active: "g", Completed: "b", Paused: "w" };
  * joined is in the list without a reload.
  */
 export default function ProjectsView() {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
   const router = useRouter();
   const { cid } = useSessionUser();
   const [search, setSearch] = useState("");
   const [responding, setResponding] = useState(null);
   const [answered, setAnswered] = useState(() => new Set());
+  const [creating, setCreating] = useState(false);
 
   const projectsRead = useApi(cid ? `/api/projects?user_cid=${encodeURIComponent(cid)}` : null, {
     defaultValue: EMPTY,
@@ -81,14 +77,12 @@ export default function ProjectsView() {
     (project) => !needle || project.name?.toLowerCase().includes(needle) || (project.meta?.description || "").toLowerCase().includes(needle),
   );
   const isLead = (project) => project.members?.some((member) => member.user_cid === cid && member.role === "lead");
-  const tasksOf = (project) => ({ total: project.task_summary?.total || 0, done: project.task_summary?.completed || 0 });
-  const shortDate = (value) => (value ? new Date(value).toLocaleDateString(lang, { month: "short", day: "numeric" }) : "—");
 
   const kpis = [
     [t("staffMisc.front.projects.kpiProjects"), projects.length],
     [t("staffMisc.front.projects.kpiLead"), projects.filter(isLead).length],
     [t("staffMisc.front.projects.kpiInvitations"), invitations.length],
-    [t("staffMisc.front.projects.kpiTasks"), projects.reduce((sum, project) => sum + tasksOf(project).total, 0)],
+    [t("staffMisc.projects.table.kpiTodo"), projects.reduce((sum, project) => sum + (Number(project.my_tasks?.todo) || 0), 0)],
   ];
 
   return (
@@ -98,7 +92,25 @@ export default function ProjectsView() {
           <h1 className="stf-title">{t("staffMisc.projects.title")}</h1>
           <p className="stf-sub">{t("staffMisc.projects.subtitle")}</p>
         </div>
+        <button type="button" className="stf-btn pr" onClick={() => setCreating(true)}>
+          <Plus size={14} /> {t("common.projectPicker.newProject")}
+        </button>
       </div>
+
+      {creating && (
+        <CreateProjectDialog
+          onClose={() => setCreating(false)}
+          onDone={({ mode, name, projectId }) => {
+            setCreating(false);
+            projectsRead.refresh();
+            notify(
+              "success",
+              t(mode === "joined" ? "common.projectPicker.joinedToast" : "adminMisc.projectsList.projectCreatedToast", { name }),
+            );
+            router.push(`/staff/projects/${projectId}`);
+          }}
+        />
+      )}
 
       <div className="stf-grid">
         {kpis.map(([label, value]) => (
@@ -144,41 +156,11 @@ export default function ProjectsView() {
           {!search && <div className="stf-small">{t("staffMisc.projects.noProjectsHint")}</div>}
         </div>
       ) : (
-        <div className="stf-grid g3">
-          {visible.map((project) => {
-            const { total, done } = tasksOf(project);
-            const progress = total > 0 ? Math.round((done / total) * 100) : 0;
-            const lead = isLead(project);
-            return (
-              <button key={project.id} type="button" className="stf-pc" onClick={() => router.push(`/staff/projects/${project.id}`)}>
-                <h4>
-                  <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{project.name}</span>
-                  <span className={`stf-tag ${STATUS_TONE[project.status] || "g"}`}>
-                    {project.status ? t(STATUS_LABELS[project.status] || project.status) : t("staffMisc.projects.statusActive")}
-                  </span>
-                </h4>
-                {project.meta?.description && <p>{project.meta.description}</p>}
-                {total > 0 && (
-                  <div>
-                    <div className="stf-bar-prog"><i style={{ width: `${progress}%` }} /></div>
-                    <div className="stf-small" style={{ marginTop: 0 }}>{t("staffMisc.projects.progress")} · {progress}%</div>
-                  </div>
-                )}
-                <div className="ft">
-                  <span title={t("staffMisc.projects.members")}><Users size={13} />{project.members?.length || 0}</span>
-                  <span title={t("staffMisc.projects.tasks")}><Check size={13} />{done}/{total}</span>
-                  <span title={t("staffMisc.projects.timeline")}>{shortDate(project.start_date)} → {shortDate(project.end_date)}</span>
-                </div>
-                <div className="ft">
-                  {project.program_name && <span>{t("staffMisc.projects.program")}: {project.program_name}</span>}
-                  <span className={`stf-tag ${lead ? "o" : ""}`} style={{ marginLeft: "auto" }}>
-                    {lead ? t("staffMisc.projects.youAreLead") : t("staffMisc.projects.member")}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
+        <MyProjectsTable
+          projects={visible}
+          isLead={isLead}
+          onOpen={(project) => router.push(`/staff/projects/${project.id}`)}
+        />
       )}
     </div>
   );

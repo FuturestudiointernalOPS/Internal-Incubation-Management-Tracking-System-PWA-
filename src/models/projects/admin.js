@@ -1,3 +1,4 @@
+import { assignedBySelect } from "@/models/tasks/assignedBy";
 import db from "@/lib/db";
 
 /**
@@ -101,7 +102,7 @@ export async function getTaskStatsForProject(id) {
 /** All tasks of a project with assignee contact name. */
 export async function getTasksForProject(id) {
   return db.execute({
-    sql: `SELECT t.*, c.name AS assignee_name
+    sql: `SELECT t.*, c.name AS assignee_name${assignedBySelect("t")}
             FROM tasks t
             LEFT JOIN contacts c ON (t.assigned_to IS NOT NULL AND (t.assigned_to = c.cid OR t.assigned_to = c.id))
             WHERE t.project_id::text = ?

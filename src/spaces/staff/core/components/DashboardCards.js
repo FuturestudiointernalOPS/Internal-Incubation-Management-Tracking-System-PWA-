@@ -169,14 +169,22 @@ export function NeedsYouCard({
 
   const assignmentRows = assignments.map((task) => {
     const isPending = task.status === "pending";
+    // Who handed the task over: the latest accepted assigner, else its creator.
+    const assigner = task.assigned_by_name || task.user_name;
     return (
       <div key={task.id} className="stf-row" style={{ alignItems: "flex-start" }}>
-        <span className="stf-av" style={{ margin: 0, width: 28, height: 28 }}>{initial(task.user_name)}</span>
+        <span className="stf-av" style={{ margin: 0, width: 28, height: 28 }} title={assigner || undefined}>{initial(assigner)}</span>
         <div style={{ minWidth: 0 }}>
           <b style={{ fontSize: 13 }}>{task.title}</b>
+          {assigner && (
+            <div style={{ fontSize: 12, fontWeight: 700, color: "var(--brand-orange)" }}>
+              {t("common.assignedBy", { name: assigner })}
+            </div>
+          )}
           <div className="sec">
-            {t("dashboard.assignedBy")} {task.user_name || "System"}
-            {task.end_date ? ` · ${t("common.due")} ${new Date(task.end_date).toLocaleDateString(lang)}` : ""}
+            {task.project_name ? t("common.inProject", { name: task.project_name }) : ""}
+            {task.project_name && task.end_date ? " · " : ""}
+            {task.end_date ? `${t("common.due")} ${new Date(task.end_date).toLocaleDateString(lang)}` : ""}
           </div>
         </div>
         <span style={{ marginLeft: "auto", display: "flex", gap: 6, flex: "none" }}>
@@ -278,6 +286,14 @@ export function HistoryFold({ activity, record }) {
                 <div style={{ minWidth: 0 }}>
                   <b style={{ fontSize: 13 }}>{ACTIVITY_KEYS[entry.action] ? t(ACTIVITY_KEYS[entry.action]) : String(entry.action || "").replace(/_/g, " ")}</b>
                   <div className="sec">{entry.description}</div>
+                  {entry.by_name && (
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "var(--brand-orange)" }}>
+                      {t("common.assignedBy", { name: entry.by_name })}
+                      {entry.project_name ? (
+                        <span className="sec" style={{ fontWeight: 400 }}> · {t("common.inProject", { name: entry.project_name })}</span>
+                      ) : null}
+                    </div>
+                  )}
                 </div>
                 <span className="mo">{entry.timestamp ? new Date(entry.timestamp).toLocaleDateString(lang) : ""}</span>
               </div>

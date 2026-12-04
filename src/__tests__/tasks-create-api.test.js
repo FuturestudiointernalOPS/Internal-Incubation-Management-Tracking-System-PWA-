@@ -26,6 +26,12 @@ const mockModels = {
   updateTaskEndDate: jest.fn(),
 };
 
+// A project task uses the project as its shared context (see
+// allowProjectTaskAssignment); allowed unless a test says otherwise.
+const mockAllowProjectTaskAssignment = jest.fn(async () => ({ allowed: true, joined: false }));
+jest.mock("@/services/projects/membership", () => ({
+  allowProjectTaskAssignment: (...args) => mockAllowProjectTaskAssignment(...args),
+}));
 jest.mock("@/models/contactGroups", () => ({
   validateTaskAssignment: jest.fn(async () => ({ allowed: true })),
 }));
@@ -169,5 +175,21 @@ describe("POST /api/tasks — assignment", () => {
     // than being assigned directly.
     expect(createdWith().assigned_to).toBeNull();
     expect(mockModels.insertTaskAssignment).toHaveBeenCalledWith(42, "user-1", "owner-1");
+  });
+
+  test("a project task is assigned through the project rule, not the contact groups", async () => {
+    await POST(jsonReq({ ...base, user_id: "user-1", project_id: "P1", assigned_to: "staff-2" }));
+    expect(mockAllowProjectTaskAssignment).toHaveBeenCalledWith(
+      expect.objectContaining({ projectId: "P1", assigneeCid: "staff-2" }),
+    );
+    expect(validateTaskAssignment).not.toHaveBeenCalled();
+    expect(mockModels.insertTaskAssignment).toHaveBeenCalledWith(42, "user-1", "staff-2");
+  });
+
+  test("a project denial refuses the assignment (403) and creates nothing", async () => {
+    mockAllowProjectTaskAssignment.mockResolvedValueOnce({ allowed: false });
+    const res = await POST(jsonReq({ ...base, user_id: "user-1", project_id: "P1", assigned_to: "staff-2" }));
+    expect(res.status).toBe(403);
+    expect(mockModels.createTask).not.toHaveBeenCalled();
   });
 });

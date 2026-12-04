@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { assignedByNameExpr, projectNameExpr } from "@/models/tasks/assignedBy";
 
 /**
  * Dashboard model — data access for the unified dashboard controller
@@ -213,19 +214,23 @@ export async function getCollabProjectsByIds(projectIds) {
 /** Recent activity feed — completed tasks, resolved blockers, assignments, audits. */
 export async function getRecentActivity(userId) {
   return db.execute({
-    sql: `(SELECT 'task_completed' AS action, title AS description, updated_at AS timestamp, user_id::text
+    sql: `(SELECT 'task_completed' AS action, title AS description, updated_at AS timestamp, user_id::text,
+                  NULL::text AS by_name, NULL::text AS project_name
            FROM tasks WHERE (user_id::text = ?::text OR assigned_to::text = ?::text) AND status = 'completed'
            ORDER BY updated_at DESC LIMIT 5)
           UNION ALL
-          (SELECT 'blocker_resolved' AS action, title AS description, resolved_at AS timestamp, resolved_by::text AS user_id
+          (SELECT 'blocker_resolved' AS action, title AS description, resolved_at AS timestamp, resolved_by::text AS user_id,
+                  NULL::text AS by_name, NULL::text AS project_name
            FROM blockers WHERE resolved_by::text = ?::text AND status = 'resolved'
            ORDER BY resolved_at DESC LIMIT 3)
           UNION ALL
-          (SELECT 'task_assigned' AS action, title AS description, created_at AS timestamp, user_id::text
+          (SELECT 'task_assigned' AS action, title AS description, created_at AS timestamp, user_id::text,
+                  ${assignedByNameExpr("tasks")} AS by_name, ${projectNameExpr("tasks")} AS project_name
            FROM tasks WHERE assigned_to::text = ?::text
            ORDER BY created_at DESC LIMIT 3)
           UNION ALL
-          (SELECT DISTINCT ON (entity_id, action) action, details AS description, created_at AS timestamp, user_id
+          (SELECT DISTINCT ON (entity_id, action) action, details AS description, created_at AS timestamp, user_id,
+                  NULL::text AS by_name, NULL::text AS project_name
            FROM audit_log WHERE entity_type = 'program_assignment' AND user_id = ?
            ORDER BY entity_id, action, created_at DESC LIMIT 3)
           ORDER BY timestamp DESC LIMIT 10`,
@@ -236,7 +241,9 @@ export async function getRecentActivity(userId) {
 /** Tasks assigned TO the user (assignment inbox), newest first. */
 export async function getAssignedTasks(userId) {
   return db.execute({
-    sql: `SELECT id, title, status, end_date, user_name, user_id, priority, created_at
+    sql: `SELECT id, title, status, end_date, user_name, user_id, priority, created_at, project_id,
+                 ${assignedByNameExpr("tasks")} AS assigned_by_name,
+                 ${projectNameExpr("tasks")} AS project_name
           FROM tasks WHERE assigned_to::text = ?::text ORDER BY created_at DESC`,
     args: [userId],
   });

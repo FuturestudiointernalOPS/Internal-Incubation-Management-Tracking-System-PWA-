@@ -10,6 +10,7 @@
  * `models/projects/` folder (the split convention: `x.js` + `x/`):
  *
  *   core.js      — project lifecycle writes and the lead-member sync
+ *   catalog.js   — the project-name picker rows and self-service membership
  *   reads.js     — the project list and its lookup reads
  *   admin.js     — the Super Admin project list and per-project detail reads
  *   approvals.js — contribution approval reads, decisions and notifications
@@ -25,6 +26,7 @@
  */
 
 export * from "./projects/core";
+export * from "./projects/catalog";
 export * from "./projects/reads";
 export * from "./projects/admin";
 export * from "./projects/approvals";

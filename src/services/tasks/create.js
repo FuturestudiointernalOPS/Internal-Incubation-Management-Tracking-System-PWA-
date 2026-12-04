@@ -48,6 +48,7 @@ import { standupUpsert } from "@/models/standupUpsert";
 import { logTaskEvent, ACTION_TYPES } from "@/models/taskAudit";
 import { logAuditEvent } from "@/services/tasks/auditLog";
 import { validateTaskAssignment } from "@/models/contactGroups";
+import { allowProjectTaskAssignment } from "@/services/projects/membership";
 import {
   resolveTaskActAny,
   resolveTaskModerate,
@@ -220,9 +221,24 @@ export async function createTaskRecord({ input, role, sessionCid }) {
   const needsAssignment = finalAssignedTo && finalAssignedTo !== user_id;
   const effectiveAssignedTo = needsAssignment ? null : finalAssignedTo;
 
-  // Contact Group enforcement: the assigner and assignee must share a group,
-  // unless the caller holds `tasks.moderate`.
-  if (needsAssignment && !canModerate) {
+  // A project task: the project is the shared context. A member of the project
+  // (or its owner, or a holder of `tasks.moderate`) may give it to any staff,
+  // who then joins the project so they can open it.
+  if (needsAssignment && finalProjectId) {
+    const projectRule = await allowProjectTaskAssignment({
+      projectId: finalProjectId,
+      assignerCid: sessionCid || user_id,
+      assigneeCid: finalAssignedTo,
+      canModerate,
+    });
+    if (!projectRule.allowed) {
+      return { status: 403, error: "errors.assignmentOutsideProject" };
+    }
+  }
+
+  // Contact Group enforcement (tasks outside a project): the assigner and
+  // assignee must share a group, unless the caller holds `tasks.moderate`.
+  if (needsAssignment && !finalProjectId && !canModerate) {
     const groupCheck = await validateTaskAssignment(user_id, finalAssignedTo, {
       context_type: context_type || "staff",
       context_id: context_id || null,

@@ -11,6 +11,7 @@ import {
   Shield,
   Trash2,
   User,
+  UserCheck,
 } from "lucide-react";
 import { PRIORITY_CONFIG, STATUS_OPTIONS, cn } from "../constants";
 
@@ -172,6 +173,16 @@ export default function TaskRowMain({
                 {task.user_name}
               </span>
             )}
+            {task.assigned_by_name &&
+              String(task.assigned_by_cid || "") !== String(task.assigned_to || "") && (
+                <span
+                  className="text-[var(--brand-orange)] flex items-center gap-1"
+                  title={t("common.assignedBy", { name: task.assigned_by_name })}
+                >
+                  <UserCheck className="w-2.5 h-2.5" />
+                  {t("common.assignedBy", { name: task.assigned_by_name })}
+                </span>
+              )}
             {task.assignee_name && (
               <span
                 className="text-emerald-500 flex items-center gap-1"

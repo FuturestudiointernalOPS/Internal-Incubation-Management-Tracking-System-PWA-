@@ -161,7 +161,33 @@
       "roleSuperAdmin": "Super Admin",
       "baselineIdentity": "Base identity",
       "groupLearning": "Learning"
-    }
+    },
+    "staffPicker": {
+      "placeholder": "Type a name or an email…",
+      "assigneePlaceholder": "Search a staff member by name or email…",
+      "searching": "Searching…",
+      "noMatch": "No staff member matches “{term}”.",
+      "remove": "Remove {name}",
+      "selfHint": "Leave empty to keep the task for yourself."
+    },
+    "projectPicker": {
+      "placeholder": "Type a name, or pick an existing project",
+      "favorites": "Your most used projects",
+      "allProjects": "All ImpactOS projects",
+      "member": "Member",
+      "createNew": "Create a new project “{name}”",
+      "empty": "No project yet.",
+      "willJoin": "This project already exists: you will join it instead of creating a duplicate.",
+      "alreadyMember": "You are already a member of this project.",
+      "joinProject": "Join the project",
+      "openProject": "Open the project",
+      "joinedToast": "You joined the project “{name}”.",
+      "leadHint": "Leave empty to lead the project yourself.",
+      "newProject": "New project"
+    },
+    "assignedBy": "Assigned by {name}",
+    "assignedByLabel": "Assigned by",
+    "inProject": "Project: {name}"
   },
   "dashboard": {
     "myTasks": "My Tasks",

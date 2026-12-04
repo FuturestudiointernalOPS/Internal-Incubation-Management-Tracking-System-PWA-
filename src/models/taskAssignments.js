@@ -19,7 +19,7 @@ import db from "@/lib/db";
 /** Assignments (with task title/project and assigner name), optional filters. */
 export async function getAssignments(assignee_id, status) {
   let sql =
-    "SELECT ta.*, t.title as task_title, t.project_id, c.name AS assigner_name FROM task_assignments ta JOIN tasks t ON ta.task_id = t.id LEFT JOIN contacts c ON c.cid = ta.assigner_id WHERE 1=1";
+    "SELECT ta.*, t.title as task_title, t.project_id, p.name AS project_name, c.name AS assigner_name FROM task_assignments ta JOIN tasks t ON ta.task_id = t.id LEFT JOIN contacts c ON c.cid = ta.assigner_id LEFT JOIN v2_projects p ON p.id::text = t.project_id WHERE 1=1";
   const args = [];
   if (assignee_id) {
     sql += " AND ta.assignee_id = ?";

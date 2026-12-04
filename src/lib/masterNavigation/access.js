@@ -56,7 +56,9 @@ export const ROLE_ACCESS = {
   // surfaces are relationship-driven, so an account not yet aligned still gets a
   // working sidebar instead of the neutral fallback.
   staff: {
-    top: ["dashboard", "weekly_ops", "programs", "communication"],
+    // "My projects" sits in the main operations, right after the weekly ops:
+    // every staff member creates, joins and follows projects from there.
+    top: ["dashboard", "weekly_ops", "my_projects", "programs", "communication"],
     children: {
       // The Forms workspace lives in the admin Communication section now, so a
       // staff mask keeps only the messages door.

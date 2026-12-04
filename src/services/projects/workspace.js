@@ -22,6 +22,8 @@ import {
   getProjectsList,
   getProjectMembersForProjects,
   getTaskSummaryByProjectIds,
+  getUserTaskSummaryByProjectIds,
+  getActiveBlockerCountsByProjectIds,
   getProjectMetaById,
   updateProject,
   projectUpdateClause,
@@ -29,6 +31,7 @@ import {
   upsertProjectLeadMemberOnUpdate,
   deleteProjectMembersByProjectId,
   deleteProjectById,
+  insertProjectMemberIfMissing,
 } from "@/models/projects";
 import {
   resolveListingScope,
@@ -185,11 +188,19 @@ export async function createProjectWithLeads({
   priority,
   assignedPmId,
   assignedPmIds,
+  memberIds,
+  creatorCid,
 }) {
-  const { leads, primaryOwnerId } = resolveCreateLeads({
+  const resolved = resolveCreateLeads({
     assignedPmId,
     assignedPmIds,
   });
+  // The creator always ends up on the project: as its lead when nobody else was
+  // named, otherwise as a member. Without this, a staff member who creates a
+  // project for others would not find it in their own list.
+  const leads =
+    resolved.leads.length === 0 && creatorCid ? [creatorCid] : resolved.leads;
+  const primaryOwnerId = leads.length > 0 ? leads[0] : null;
 
   // Build meta with all extra fields; the first lead is the legacy owner.
   const meta = JSON.stringify({
@@ -198,6 +209,7 @@ export async function createProjectWithLeads({
     concept_note_url: conceptNoteUrl || null,
     assigned_pm_id: primaryOwnerId,
     assigned_pm_ids: leads,
+    created_by: creatorCid || null,
   });
 
   const result = await createProject(
@@ -218,8 +230,20 @@ export async function createProjectWithLeads({
     await upsertProjectLeadMember(projectId, leadId);
   }
 
-  // Notify each lead. A failed notification must not lose the project.
-  for (const leadId of leads) {
+  // The creator (when not a lead) and the collaborators join as members; an
+  // existing membership — a lead — is left as it is.
+  const extraMembers = new Set(
+    [creatorCid, ...(Array.isArray(memberIds) ? memberIds : [])]
+      .filter(Boolean)
+      .map(String),
+  );
+  for (const memberId of extraMembers) {
+    await insertProjectMemberIfMissing(projectId, memberId, "member");
+  }
+
+  // Notify each lead, except the creator who just made the project.
+  // A failed notification must not lose the project.
+  for (const leadId of leads.filter((lead) => String(lead) !== String(creatorCid || ""))) {
     try {
       await createProjectAssignmentNotification(
         leadId,
@@ -288,9 +312,25 @@ export async function listProjects({
     for (const row of taskSummaryResult.rows || []) taskMap[row.pid] = row;
   }
 
+  // The viewer's OWN tasks per project ("my progression") and the active
+  // blockers, each in one grouped query.
+  const myTaskMap = {};
+  const blockerMap = {};
+  if (projectIds.length > 0 && sessionCid) {
+    const [mine, blockers] = await Promise.all([
+      getUserTaskSummaryByProjectIds(projectIds, sessionCid),
+      getActiveBlockerCountsByProjectIds(projectIds),
+    ]);
+    for (const row of mine.rows || []) myTaskMap[row.pid] = row;
+    for (const row of blockers.rows || []) blockerMap[row.pid] = Number(row.active) || 0;
+  }
+
   const projects = result.rows.map((row) => {
     const key = String(row.id);
     const taskSummary = taskMap[key] || {};
+    const mine = myTaskMap[key] || {};
+    const myTotal = Number(mine.total) || 0;
+    const myCompleted = Number(mine.completed) || 0;
     return {
       ...row,
       meta: parseProjectMeta(row.meta),
@@ -299,6 +339,15 @@ export async function listProjects({
         total: taskSummary.total || 0,
         completed: taskSummary.completed || 0,
       },
+      my_tasks: {
+        total: myTotal,
+        completed: myCompleted,
+        todo: myTotal - myCompleted,
+        in_progress: Number(mine.in_progress) || 0,
+        blocked: Number(mine.blocked) || 0,
+        progress: myTotal > 0 ? Math.round((myCompleted / myTotal) * 100) : 0,
+      },
+      active_blockers: blockerMap[key] || 0,
     };
   });
 

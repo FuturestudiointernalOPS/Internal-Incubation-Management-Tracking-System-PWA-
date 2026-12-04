@@ -69,6 +69,41 @@ export async function getTaskSummaryByProjectIds(projectIds) {
   });
 }
 
+/**
+ * ONE person's tasks per project — the ones they hold: assigned to them, or
+ * created by them and not handed to someone else (archived excluded): total,
+ * completed, in progress, blocked. Used by "My projects".
+ */
+export async function getUserTaskSummaryByProjectIds(projectIds, userCid) {
+  const idsPh = projectIds.map(() => "?").join(",");
+  return db.execute({
+    sql: `SELECT project_id::text AS pid,
+              COUNT(*) AS total,
+              SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) AS completed,
+              SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) AS in_progress,
+              SUM(CASE WHEN status = 'blocked' THEN 1 ELSE 0 END) AS blocked
+              FROM tasks
+              WHERE project_id::text IN (${idsPh})
+                AND (assigned_to::text = ?
+                     OR (user_id::text = ? AND (assigned_to IS NULL OR assigned_to::text = user_id::text)))
+                AND COALESCE(status, '') <> 'archived'
+              GROUP BY project_id::text`,
+    args: [...projectIds, String(userCid), String(userCid)],
+  });
+}
+
+/** Active blockers per project (through the blocked tasks). */
+export async function getActiveBlockerCountsByProjectIds(projectIds) {
+  const idsPh = projectIds.map(() => "?").join(",");
+  return db.execute({
+    sql: `SELECT t.project_id::text AS pid, COUNT(*) AS active
+            FROM blockers b JOIN tasks t ON b.task_id = t.id
+           WHERE b.status = 'active' AND t.project_id::text IN (${idsPh})
+           GROUP BY t.project_id::text`,
+    args: projectIds,
+  });
+}
+
 /** Current meta JSON of a project (used before a meta update). */
 export async function getProjectMetaById(id) {
   return db.execute({

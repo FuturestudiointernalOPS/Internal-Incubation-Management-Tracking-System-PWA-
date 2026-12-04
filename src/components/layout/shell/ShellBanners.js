@@ -103,6 +103,15 @@ export default function ShellBanners({
                   {pendingAssignments[0].task_title || t("common.aTask")}
                 </span>
               </p>
+              {(pendingAssignments[0].assigner_name || pendingAssignments[0].project_name) && (
+                <p className="text-[10px] text-[var(--text-secondary)]">
+                  {pendingAssignments[0].assigner_name &&
+                    t("common.assignedBy", { name: pendingAssignments[0].assigner_name })}
+                  {pendingAssignments[0].assigner_name && pendingAssignments[0].project_name && " · "}
+                  {pendingAssignments[0].project_name &&
+                    t("common.inProject", { name: pendingAssignments[0].project_name })}
+                </p>
+              )}
             </div>
           </div>
           <div className="flex gap-2">

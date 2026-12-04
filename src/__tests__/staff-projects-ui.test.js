@@ -45,6 +45,9 @@ const alpha = {
   meta: { description: "Plateforme de pilotage" },
   members: [{ user_cid: "C-LEA", role: "lead" }, { user_cid: "C-X", role: "member" }],
   task_summary: { total: 4, completed: 1 },
+  // The viewer's own tasks in the project ("my progression").
+  my_tasks: { total: 3, completed: 1, todo: 2, progress: 33 },
+  active_blockers: 0,
   program_name: "Come Up",
   start_date: "2026-08-18",
   end_date: null,
@@ -74,9 +77,18 @@ test("it reads the person's projects and pending invitations", async () => {
 test("the counters are computed from the projects", async () => {
   renderView();
   await screen.findByText("ImpactOS");
-  // 1 project, 1 as lead, 1 invitation, 4 linked tasks
+  // 1 project, 1 as lead, 1 invitation, 2 of MY tasks still to do
   const values = [...document.querySelectorAll(".stf-kpi .big")].map((node) => node.textContent);
-  expect(values).toEqual(["1", "1", "1", "4"]);
+  expect(values).toEqual(["1", "1", "1", "2"]);
+});
+
+test("the table shows my own progression in each project", async () => {
+  renderView();
+  const row = (await screen.findByText("ImpactOS")).closest("tr");
+  const cells = [...row.querySelectorAll("td")].map((cell) => cell.textContent.trim());
+  // my tasks, done, to do, then the progress bar's percentage
+  expect(cells.slice(3, 6)).toEqual(["3", "1", "2"]);
+  expect(cells[7]).toBe("33%");
 });
 
 test("a project opens its detail page", async () => {

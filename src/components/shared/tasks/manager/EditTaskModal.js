@@ -7,6 +7,7 @@ import {
   getWeekNumber,
 } from "@/lib/constants";
 import { PRIORITY_CONFIG, PRIORITY_OPTIONS, STATUS_OPTIONS, cn } from "./constants";
+import TaskAssigneeField from "./TaskAssigneeField";
 
 const STATUS_LABEL_KEYS = {
   pending: "status.pending",
@@ -367,29 +368,16 @@ export default function EditTaskModal({
               </select>
             </label>
 
-            {mode === "project" && projectMembers.length > 0 ? (
-              <label className="wk-field">
-                <span className="wk-field-label">
-                  {t("common.taskEditor.fields.assignee")}
-                </span>
-                <select
-                  value={editForm.assigned_to || ""}
-                  onChange={(event) =>
-                    update({ assigned_to: event.target.value })
-                  }
-                  className="wk-input"
-                >
-                  <option value="">{t("common.taskEditor.fields.self")}</option>
-                  {projectMembers.map((member) => (
-                    <option
-                      key={member.member_id || member.user_cid}
-                      value={member.member_id || member.user_cid}
-                    >
-                      {member.name || member.member_id}
-                    </option>
-                  ))}
-                </select>
-              </label>
+            {mode === "project" ? (
+              <TaskAssigneeField
+                value={editForm.assigned_to || ""}
+                onChange={(cid) => update({ assigned_to: cid })}
+                projectMembers={projectMembers}
+                fallbackName={editTaskModal?.assigned_to_name}
+                t={t}
+                wrapperClassName="wk-field"
+                labelClassName="wk-field-label"
+              />
             ) : null}
 
             <label className="wk-field">

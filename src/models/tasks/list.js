@@ -1,3 +1,4 @@
+import { assignedBySelect } from "./assignedBy";
 import db from "@/lib/db";
 
 /**
@@ -26,7 +27,7 @@ export async function getTasksByFilters({
   sort,
   limit,
 }) {
-  let sql = "SELECT * FROM tasks WHERE 1=1";
+  let sql = `SELECT tasks.*${assignedBySelect("tasks")} FROM tasks WHERE 1=1`;
   const args = [];
 
   // SECURITY (Phase 0/6): For callers without `tasks.view_all`, scope to: owned

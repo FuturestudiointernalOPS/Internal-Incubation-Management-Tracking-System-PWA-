@@ -156,6 +156,7 @@ const FIXTURE = {
   program_manager: [
     { id: "dashboard", href: "/staff", subItems: null },
     { id: "weekly_ops", href: "/staff/op-report", subItems: null },
+    { id: "my_projects", href: "/staff/projects", subItems: null },
     { id: "programs", href: "/staff/program-manager/programs", subItems: null },
     {
       id: "communication",
@@ -167,6 +168,7 @@ const FIXTURE = {
   staff: [
     { id: "dashboard", href: "/staff", subItems: null },
     { id: "weekly_ops", href: "/staff/op-report", subItems: null },
+    { id: "my_projects", href: "/staff/projects", subItems: null },
     { id: "programs", href: "/staff/program-manager/programs", subItems: null },
     {
       id: "communication",
