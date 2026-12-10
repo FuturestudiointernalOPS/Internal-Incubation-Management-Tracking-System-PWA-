@@ -13,11 +13,12 @@ import {
 } from "@/services/ventures/recurringSchedules";
 
 /**
- * GET/POST /api/ventures/[id]/session-schedules — P1, PLANNING ONLY.
+ * GET/POST /api/ventures/[id]/session-schedules.
  *
- * There is deliberately no action here that creates a session, sends a notice or
- * touches a calendar. `preview` is the whole point of the phase: a manager sees
- * what a pattern would produce before anything is committed.
+ * `preview` writes nothing: a manager sees what a pattern would produce before
+ * anything is committed, and `create` saves it as a draft. `activate` is the step
+ * that makes it live — its sessions are created and appear on every calendar;
+ * `pause` / `resume` / `end` / `new_version` keep those sessions in step.
  *
  * Access: staff only. A Venture keeps booking individual sessions; it does not
  * define the studio's recurring rhythm.
@@ -82,12 +83,12 @@ export const POST = createHandler(async (req, { params }) => {
     return NextResponse.json({ success: true, schedule: result.schedule });
   }
 
-  if (action === "pause" || action === "resume") {
+  if (action === "activate" || action === "pause" || action === "resume") {
     const result = await setScheduleStatus({ ventureRef: id, scheduleId: body.schedule_id, action });
     if (result.errors?.length) {
       return NextResponse.json({ success: false, errors: result.errors }, { status: 400 });
     }
-    return NextResponse.json({ success: true, schedule: result.schedule });
+    return NextResponse.json({ success: true, schedule: result.schedule, sessions: result.sessions });
   }
 
   if (action === "end") {
@@ -95,7 +96,7 @@ export const POST = createHandler(async (req, { params }) => {
     if (result.errors?.length) {
       return NextResponse.json({ success: false, errors: result.errors }, { status: 400 });
     }
-    return NextResponse.json({ success: true, schedule: result.schedule });
+    return NextResponse.json({ success: true, schedule: result.schedule, sessions: result.sessions });
   }
 
   // "Modify from here on": a NEW version; the old one is ended the day before.

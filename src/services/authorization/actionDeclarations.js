@@ -156,6 +156,7 @@ const OPEN_ASSUMED_ROUTES = [
   { file: "src/app/api/reminders/sweep/route.js", kind: "cron", reason: "Balayage planifié des rappels (secret)." },
   { file: "src/app/api/translations/sweep/route.js", kind: "cron", reason: "Préchauffage planifié de la mémoire de traduction des Ventures ; secret `x-cron-secret`, refus 503 si non configuré. Aucune donnée n'est lue pour un appelant anonyme." },
   { file: "src/app/api/tasks/notify-deadlines/route.js", kind: "cron", reason: "Notifications d'échéance planifiées (secret)." },
+  { file: "src/app/api/recurring-sessions/sweep/route.js", kind: "cron", reason: "Réservation planifiée des séances des plannings récurrents actifs (horizon 60 jours) ; 503 si le secret n'est pas configuré, 403 s'il est erroné. Idempotent (index unique par occurrence)." },
   { file: "src/app/api/webhooks/kkiapay/route.js", kind: "webhook", reason: "Webhook de paiement signé par le fournisseur ; 401 si la signature est invalide." },
   { file: "src/app/api/integrations/google-calendar/webhook/route.js", kind: "webhook", reason: "Notification push Google ; jeton de canal vérifié." },
   { file: "src/app/api/integrations/whatsapp/webhook/route.js", kind: "webhook", reason: "Webhook WhatsApp Cloud API ; HMAC `x-hub-signature-256` vérifiée sur le corps brut, 401 si la signature est invalide, refus 503 si aucun secret n'est configuré." },

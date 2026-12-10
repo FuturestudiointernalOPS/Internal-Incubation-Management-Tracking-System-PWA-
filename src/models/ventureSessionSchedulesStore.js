@@ -115,3 +115,72 @@ export async function selectScheduleChain(scheduleId) {
     args: [scheduleId],
   });
 }
+
+// ── P2: the sessions a live schedule produces ────────────────────────────────
+
+/** Every schedule in one status, across all Ventures (the daily sweep reads `active`). */
+export async function selectSchedulesByStatus(status) {
+  return db.execute({
+    sql: `SELECT ${SELECT_COLUMNS} FROM venture_session_schedules WHERE status = ? ORDER BY id ASC`,
+    args: [status],
+  });
+}
+
+/**
+ * Insert the session for ONE occurrence. The partial unique index on
+ * (schedule_id, occurrence_key) makes this idempotent: an occurrence that
+ * already has its session is left alone — unless that session was cancelled by
+ * a pause, in which case it is brought back (a single meeting cancelled by hand
+ * is recorded as an exception and never reaches this statement).
+ */
+export async function upsertOccurrenceSession({
+  ventureId, title, description, sessionType, coachName, coachContactId,
+  startTime, endTime, timezone, createdBy, milestoneRef,
+  scheduleId, occurrenceKey, scheduleVersion,
+}) {
+  return db.execute({
+    sql: `INSERT INTO venture_sessions
+            (venture_id, title, description, session_type, coach_name, coach_contact_id,
+             start_time, end_time, timezone, created_by, venture_facing, milestone_ref,
+             status, schedule_id, occurrence_key, schedule_version)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, TRUE, ?, 'scheduled', ?, ?, ?)
+          ON CONFLICT (schedule_id, occurrence_key) WHERE schedule_id IS NOT NULL
+          DO UPDATE SET status = 'scheduled', updated_at = NOW()
+            WHERE venture_sessions.status = 'cancelled'
+          RETURNING id, (xmax = 0) AS inserted`,
+    args: [
+      ventureId, title, description, sessionType, coachName, coachContactId,
+      startTime, endTime, timezone, createdBy, milestoneRef,
+      scheduleId, occurrenceKey, scheduleVersion,
+    ],
+  });
+}
+
+/** Cancel a schedule's sessions still to come from `fromIso` on (pause, end, new version). */
+export async function cancelScheduleSessionsFrom(scheduleId, fromIso) {
+  return db.execute({
+    sql: `UPDATE venture_sessions
+             SET status = 'cancelled', updated_at = NOW()
+           WHERE schedule_id = ? AND start_time >= ? AND status = 'scheduled'
+           RETURNING id`,
+    args: [scheduleId, fromIso],
+  });
+}
+
+/** Which schedule occurrence a session is, if any. */
+export async function selectSessionScheduleLink(sessionId) {
+  return db.execute({
+    sql: "SELECT schedule_id, occurrence_key FROM venture_sessions WHERE id = ?",
+    args: [sessionId],
+  });
+}
+
+/** Record a deviation from the rule; a second record for the same occurrence is ignored. */
+export async function insertScheduleException({ scheduleId, occurrenceKey, kind, reason = null, actorCid = null }) {
+  return db.execute({
+    sql: `INSERT INTO venture_session_schedule_exceptions (schedule_id, occurrence_key, kind, reason, created_by)
+          VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT (schedule_id, occurrence_key) DO NOTHING`,
+    args: [scheduleId, occurrenceKey, kind, reason, actorCid],
+  });
+}

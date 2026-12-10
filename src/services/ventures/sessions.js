@@ -40,6 +40,7 @@ import {
 } from "@/models/ventureSessionsStore";
 import { isUnknownColumnError } from "@/lib/ventureInput";
 import { isValidSessionStart, SESSION_PAST_START_ERROR } from "@/lib/ventureSessionRules";
+import { recordManualCancellation } from "./recurringSchedules/materialize";
 
 export async function listSessions(ventureId, { startDate, endDate, status, coachId, limit } = {}) {
   const res = await selectSessions(ventureId, { startDate, endDate, status, coachId, limit });
@@ -119,7 +120,12 @@ export async function updateSession(sessionId, updates) {
   }
   sets.push("updated_at = NOW()"); args.push(sessionId);
   await updateSessionColumns(sets, args);
-  if (updates.status === "cancelled") await insertSessionActivityCancelled(sessionId, JSON.stringify({}));
+  if (updates.status === "cancelled") {
+    await insertSessionActivityCancelled(sessionId, JSON.stringify({}));
+    // A meeting of a recurring schedule cancelled by hand stays cancelled: the
+    // rule records it as an exception, so a resume or the sweep never revives it.
+    await recordManualCancellation(sessionId).catch(() => false);
+  }
   if (updates.status === "completed") await insertSessionActivityCompleted(sessionId, JSON.stringify({}));
   return { updated: true };
 }

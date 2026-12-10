@@ -8,16 +8,16 @@ import AppSelect from "@/components/ui/AppSelect";
 import { useDialogs } from "@/components/ui/DialogProvider";
 
 /**
- * RECURRING MEETING SCHEDULE — P1 panel (planning only).
+ * RECURRING MEETING SCHEDULE panel.
  *
- * What this panel does: define a pattern, PREVIEW what it would produce, save it
- * as a draft, pause/resume/end it, and replace it from a date (a new version).
+ * Define a pattern, PREVIEW what it would produce, save it as a draft, then
+ * ACTIVATE it: its sessions are booked (60 days ahead, kept ahead daily) and
+ * appear on every calendar. Pause cancels the meetings to come and resume brings
+ * them back; End and "Replace from a date" cancel the meetings past the change.
  *
- * What it deliberately does NOT do: create sessions, invite anyone, notify
- * anyone or touch a calendar. That is P2 and needs its own approval.
- *
- * The preview is the point of the phase: a recurring pattern that books before a
- * manager has seen it is the one mistake this feature cannot take back.
+ * Saving never books: a recurring pattern that books before a manager has seen
+ * it is the one mistake this feature cannot take back, so activation is its own
+ * deliberate, confirmed step.
  */
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -164,27 +164,38 @@ export default function RecurringSchedulePanel({ ventureId }) {
   };
 
   const changeStatus = async (schedule, action) => {
+    if (action === "activate" && !(await confirm({ message: t("venture.schedule.action.activateConfirm") }))) return;
+    if (action === "pause" && !(await confirm({ message: t("venture.schedule.action.pauseConfirm") }))) return;
     setBusy(true);
     setErrors([]);
+    setNotice("");
     const result = await post({ action, schedule_id: schedule.id });
     setBusy(false);
     if (!result.ok) {
       setErrors(result.payload.errors || [result.payload.error || "errors.somethingWrong"]);
       return;
     }
+    const sessions = result.payload.sessions || {};
+    setNotice(
+      action === "pause"
+        ? t("venture.schedule.sessionsCancelled", { count: sessions.cancelled || 0 })
+        : t("venture.schedule.sessionsBooked", { count: (sessions.created || 0) + (sessions.restored || 0) }),
+    );
     await load();
   };
 
   const endSchedule = async (schedule) => {
-    if (!(await confirm({ message: t("venture.schedule.action.end"), tone: "danger" }))) return;
+    if (!(await confirm({ message: t("venture.schedule.action.endConfirm"), tone: "danger" }))) return;
     setBusy(true);
     setErrors([]);
+    setNotice("");
     const result = await post({ action: "end", schedule_id: schedule.id });
     setBusy(false);
     if (!result.ok) {
       setErrors(result.payload.errors || [result.payload.error || "errors.somethingWrong"]);
       return;
     }
+    setNotice(t("venture.schedule.sessionsCancelled", { count: result.payload.sessions?.cancelled || 0 }));
     await load();
   };
 
@@ -428,15 +439,22 @@ export default function RecurringSchedulePanel({ ventureId }) {
                     <button type="button" onClick={() => startVersion(schedule)} className="stf-btn sm">
                       {t("venture.schedule.action.newVersion")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => changeStatus(schedule, schedule.status === "paused" ? "resume" : "pause")}
-                      disabled={busy}
-                      className="stf-btn sm"
-                    >
-                      {schedule.status === "paused" ? <Play size={12} /> : <Pause size={12} />}
-                      {schedule.status === "paused" ? t("venture.schedule.action.resume") : t("venture.schedule.action.pause")}
-                    </button>
+                    {/* Draft → Activate (books its sessions); Active → Pause; Paused → Resume. */}
+                    {schedule.status === "draft" ? (
+                      <button type="button" onClick={() => changeStatus(schedule, "activate")} disabled={busy} className="stf-btn sm pr">
+                        <Play size={12} /> {t("venture.schedule.action.activate")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => changeStatus(schedule, schedule.status === "paused" ? "resume" : "pause")}
+                        disabled={busy}
+                        className="stf-btn sm"
+                      >
+                        {schedule.status === "paused" ? <Play size={12} /> : <Pause size={12} />}
+                        {schedule.status === "paused" ? t("venture.schedule.action.resume") : t("venture.schedule.action.pause")}
+                      </button>
+                    )}
                     <button type="button" onClick={() => endSchedule(schedule)} disabled={busy} className="stf-btn sm rj">
                       <Square size={12} /> {t("venture.schedule.action.end")}
                     </button>
