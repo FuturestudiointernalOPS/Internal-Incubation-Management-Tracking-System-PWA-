@@ -11,9 +11,9 @@
     "nav": {
       "dashboard": "Tableau de bord",
       "forms": "Formulaires",
-      "runs": "Exécutions",
-      "historicalImport": "Import historique",
-      "identityReview": "Révision d'identité",
+      "runs": "Appels à candidatures",
+      "historicalImport": "Importer les réponses",
+      "identityReview": "Rapprochement des enregistrements",
       "scores": "Scores",
       "soon": "Bientôt"
     },

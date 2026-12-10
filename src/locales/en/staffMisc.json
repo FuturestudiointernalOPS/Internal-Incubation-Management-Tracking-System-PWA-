@@ -105,7 +105,20 @@
       "progress": "Progress",
       "youAreLead": "You are lead",
       "member": "Member",
-      "view": "View"
+      "view": "View",
+      "table": {
+        "myTasks": "My tasks",
+        "done": "Done",
+        "todo": "To do",
+        "myProgress": "My progress",
+        "kpiTodo": "My tasks to do"
+      },
+      "priority": {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      }
     },
     "projectDetail": {
       "loadFailed": "Failed to load project",

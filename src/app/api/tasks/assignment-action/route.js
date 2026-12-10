@@ -29,7 +29,7 @@ export async function POST(req) {
     await initDb();
     const authError = await requireAuth();
     if (authError) return authError;
-    const { task_id, user_id, user_name, action } = await req.json();
+    const { task_id, user_id, user_name, action, reason } = await req.json();
 
     if (!task_id || !user_id || !action) {
       return NextResponse.json(
@@ -59,6 +59,7 @@ export async function POST(req) {
       userId: user_id,
       userName: user_name,
       action,
+      reason,
       sessionCid: session.cid,
     });
 

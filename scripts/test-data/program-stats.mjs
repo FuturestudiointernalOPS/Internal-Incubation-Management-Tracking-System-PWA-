@@ -53,9 +53,13 @@ const SUBMISSIONS = {
 
 const cidOf = (n) => `${CID_PREFIX}P${String(n).padStart(2, "0")}`;
 const PM_CID = `${CID_PREFIX}PM`;
+const STAFF2_CID = `${CID_PREFIX}STAFF2`;
 const PERSON_COLUMNS = [
   "participant_id", "contact_cid", "user_cid", "recipient_id", "actor_cid",
   "target_cid", "submitter_id", "staff_id", "teacher_id", "created_by",
+  // Projects and tasks created while testing with the staff accounts.
+  "user_id", "assigned_to", "owner_id", "inviter_id", "invitee_id", "invitee_cid",
+  "invited_by", "assigned_by", "assigner_id", "assignee_id",
 ];
 
 function stagingClient() {
@@ -119,6 +123,12 @@ async function seed(client) {
     `INSERT INTO contacts (cid, name, email, role, status, password, language, created_at)
      VALUES ($1, 'Test Stats PM', 'test-stats-pm@test.impactos.local', 'staff', 'active', $2, 'fr', NOW())`,
     [PM_CID, passwordHash],
+  );
+  // A second staff member, to test giving a project task to someone else.
+  await client.query(
+    `INSERT INTO contacts (cid, name, email, role, status, password, language, created_at)
+     VALUES ($1, 'Test Stats Staff Deux', 'test-stats-staff2@test.impactos.local', 'staff', 'active', $2, 'fr', NOW())`,
+    [STAFF2_CID, passwordHash],
   );
   await client.query(
     `INSERT INTO v2_programs (id, name, description, duration_weeks, start_date, end_date, status, program_type, assigned_pm_id, created_at, updated_at)

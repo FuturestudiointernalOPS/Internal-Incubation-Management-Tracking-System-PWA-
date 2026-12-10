@@ -52,7 +52,7 @@ export async function POST(req) {
     const authError = await requireAuth();
     if (authError) return authError;
     const session = await getSession();
-    const { assignment_id, action, new_assignee_id } = await req.json();
+    const { assignment_id, action, new_assignee_id, reason } = await req.json();
 
     if (!assignment_id || !action) {
       return NextResponse.json(
@@ -65,6 +65,7 @@ export async function POST(req) {
       assignmentId: assignment_id,
       action,
       newAssigneeId: new_assignee_id,
+      reason,
       sessionCid: session.cid,
       sessionName: session.name,
       role: session.role,

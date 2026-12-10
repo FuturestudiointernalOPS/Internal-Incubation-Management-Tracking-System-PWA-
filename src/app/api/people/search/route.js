@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { initDb } from "@/lib/db";
 import { requireAuth } from "@/server/auth/guards";
 import { requireAuthorization } from "@/models/authorization/index";
-import { selectContactsByTerm } from "@/models/contactLookupStore";
+import { selectContactsByTerm, selectStaffByTerm } from "@/models/contactLookupStore";
+import { INTERNAL_STAFF_ROLE, PROGRAM_MANAGER_ROLE } from "@/lib/identity";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,10 @@ export const dynamic = "force-dynamic";
  * writing a new person through /api/people needs. It returns the same fields
  * that lookup already shows (cid, name, email, role, status) and nothing more.
  *
+ * `scope=staff` narrows the read to active internal staff (the staff picker used
+ * for project leads, collaborators and task assignees): one typed letter is
+ * enough there, and it matches anywhere in the name or the address.
+ *
  * Thin controller: no SQL (see @/models/contactLookupStore), no decisions
  * beyond reading the query and shaping the answer.
  */
@@ -28,6 +33,12 @@ const MIN_TERM_LENGTH = 2;
 
 /** How many people the picker may show at once. */
 const LIMIT = 8;
+
+/** The staff directory is small: one letter already narrows it usefully. */
+const STAFF_MIN_TERM_LENGTH = 1;
+const STAFF_LIMIT = 10;
+/** Who counts as ImpactOS staff for the picker (the legacy PM label included). */
+const STAFF_ROLES = [INTERNAL_STAFF_ROLE, PROGRAM_MANAGER_ROLE];
 
 export async function GET(req) {
   try {
@@ -39,16 +50,20 @@ export async function GET(req) {
 
     // `%` and `_` are LIKE wildcards, not parts of a name or an address: strip
     // them so a term can never widen the search into the whole table.
-    const term = String(new URL(req.url).searchParams.get("q") || "")
+    const searchParams = new URL(req.url).searchParams;
+    const staffOnly = searchParams.get("scope") === "staff";
+    const term = String(searchParams.get("q") || "")
       .trim()
       .toLowerCase()
       .replace(/[%_\\]/g, "");
 
-    if (term.length < MIN_TERM_LENGTH) {
+    if (term.length < (staffOnly ? STAFF_MIN_TERM_LENGTH : MIN_TERM_LENGTH)) {
       return NextResponse.json({ success: true, people: [] });
     }
 
-    const { rows } = await selectContactsByTerm(term, LIMIT);
+    const { rows } = staffOnly
+      ? await selectStaffByTerm(term, STAFF_ROLES, STAFF_LIMIT)
+      : await selectContactsByTerm(term, LIMIT);
 
     return NextResponse.json({
       success: true,

@@ -32,6 +32,9 @@ import {
 } from "@/lib/identity";
 
 import { PermissionProvider, usePermissions } from "@/lib/PermissionProvider";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
+import { useDeclinedTaskNotice } from "@/components/shared/tasks/useDeclinedTaskNotice";
 
 
 // The bell opens a GLANCE, not an inbox: only this many unread rows are listed
@@ -92,6 +95,7 @@ function getShellUserServerSnapshot() {
 
 
 function DashboardLayoutInner({ children, role = "super_admin", modals, fullWidth = false }) {
+  const { prompt: dialogPrompt } = useDialogs();
   const legacyCollapsed = useSyncExternalStore(subscribeParticipantCollapse, readLegacyCollapse, expandedServerSnapshot);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
@@ -410,15 +414,24 @@ function DashboardLayoutInner({ children, role = "super_admin", modals, fullWidt
     } catch (_) {}
   };
 
-  // Accept/decline a pending task assignment, same optimistic clear.
+  // A task this person assigned was declined: banner (reason + Reassign) and dialog.
+  const declined = useDeclinedTaskNotice({ notifications, setNotifications, fetchNotifications, t });
+
+  // Accept/decline a pending task assignment, same optimistic clear. Declining
+  // asks for the (required) reason first; cancelling leaves the banner as it is.
   const respondToTaskAssignment = async (action) => {
     const assignment = pendingAssignments[0];
+    let reason;
+    if (action === "decline") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setPendingAssignments([]);
     try {
       await fetch("/api/tasks/assignments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assignment_id: assignment.id, action }),
+        body: JSON.stringify({ assignment_id: assignment.id, action, reason }),
       });
       fetchNotifications();
     } catch (_) {}
@@ -515,8 +528,10 @@ function DashboardLayoutInner({ children, role = "super_admin", modals, fullWidt
               onDeclineInvite={() => respondToProjectInvite("decline")}
               onAcceptAssignment={() => respondToTaskAssignment("accept")}
               onDeclineAssignment={() => respondToTaskAssignment("decline")}
+              {...declined.bannerProps}
               t={t}
             />
+            {declined.reassignDialog}
             <div className={isFullWidth ? "w-full animate-in" : "max-w-[1400px] mx-auto animate-in"}>{children}</div>
           </main>
           {modals}

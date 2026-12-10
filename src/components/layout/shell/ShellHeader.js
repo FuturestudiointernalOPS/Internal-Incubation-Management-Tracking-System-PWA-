@@ -1,5 +1,6 @@
 "use client";
 
+
 import { Sun, Moon, Monitor, Bell, ChevronRight, ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { tnav, navCrumb, profileHrefFor } from "./navigation";
@@ -13,6 +14,9 @@ import {
 import ContextSwitcher from "@/components/layout/ContextSwitcher";
 import { notificationText } from "@/lib/notificationText";
 import UserAvatar from "@/components/ui/UserAvatar";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
+
 
 export default function ShellHeader({
   pathname,
@@ -39,6 +43,7 @@ export default function ShellHeader({
   setPendingAssignments,
   setMobileMenuOpen,
 }) {
+  const { prompt: dialogPrompt } = useDialogs();
   return (
 <header className="h-20 flex items-center px-4 lg:px-6 border-b border-[var(--border-primary)] bg-secondary/80 backdrop-blur-xl sticky top-0 z-[100]">
             <div className="absolute inset-0 bg-gradient-to-r from-brand-orange/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -413,6 +418,9 @@ export default function ShellHeader({
                                 </button>
                                 <button
                                   onClick={async () => {
+                                    // A decline needs its reason; cancelling changes nothing.
+                                    const reason = await askDeclineReason(dialogPrompt, t);
+                                    if (!reason) return;
                                     setPendingAssignments([]);
                                     try {
                                       const saved = JSON.parse(
@@ -434,6 +442,7 @@ export default function ShellHeader({
                                           body: JSON.stringify({
                                             assignment_id: pendingAss.id,
                                             action: "decline",
+                                            reason,
                                           }),
                                         });
                                       }

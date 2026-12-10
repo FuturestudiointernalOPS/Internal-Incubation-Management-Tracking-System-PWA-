@@ -44,6 +44,7 @@ export async function POST(req) {
       priority,
       assigned_pm_id,
       assigned_pm_ids,
+      member_ids,
     } = body;
 
     if (!name) {
@@ -65,6 +66,9 @@ export async function POST(req) {
       priority,
       assignedPmId: assigned_pm_id,
       assignedPmIds: assigned_pm_ids,
+      memberIds: member_ids,
+      // The creator comes from the session, never from the request body.
+      creatorCid: (await getSession())?.cid || null,
     });
 
     return NextResponse.json({ success: true, project_id: projectId });
