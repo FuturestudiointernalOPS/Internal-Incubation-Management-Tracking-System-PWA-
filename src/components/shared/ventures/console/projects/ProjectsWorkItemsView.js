@@ -20,7 +20,6 @@ import { useI18n } from "@/lib/i18n";
 import AppTable from "@/components/ui/AppTable";
 import AppButton from "@/components/ui/AppButton";
 import AppEmptyState from "@/components/ui/AppEmptyState";
-import KpiCard from "@/components/ui/KpiCard";
 import WorkItemDetailModal from "./WorkItemDetailModal";
 import WorkItemsFilterBar from "./WorkItemsFilterBar";
 import { formatDay } from "./projectFormat";
@@ -390,24 +389,28 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
 
   return (
     <div>
-      {/* WHAT NEEDS ATTENTION — compact figures; a click filters on one. They sit
-          in a single row so the work items below get the room they need. */}
-      <div
-        className="stf-grid"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10, marginBottom: 10, maxWidth: 1000 }}
-      >
-        {buckets.map((entry) => (
-          <KpiCard
-            key={entry.id}
-            compact
-            label={entry.label}
-            value={entry.count}
-            icon={entry.icon}
-            loading={loading}
-            active={bucket === entry.id}
-            onClick={() => setBucket(entry.id)}
-          />
-        ))}
+      {/* WHAT NEEDS ATTENTION — the same figure cards as the Timeline view, across
+          the full width; a click filters the list on one. */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
+        {buckets.map((entry) => {
+          const active = bucket === entry.id;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setBucket(entry.id)}
+              className={`p-4 rounded-2xl bg-tertiary border text-left transition-colors ${
+                active
+                  ? "border-[var(--brand-orange)]"
+                  : "border-[var(--border-primary)] hover:border-[var(--brand-orange)]/40"
+              }`}
+            >
+              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">{entry.label}</p>
+              <p className="text-2xl font-black mt-1 text-[var(--text-primary)]">{loading ? "…" : entry.count}</p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Who is on the tasks that ought to have started: one line per assignee. */}
@@ -458,8 +461,11 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
 
       {/* PEOPLE · WORK ITEMS — one heading each, in the section-heading style;
           the active one is lit and its content shows below. */}
-      <div className="stf-sech">
-        <div role="tablist" style={{ gap: 24, alignItems: "flex-start" }}>
+      <div
+        className="stf-sech"
+        style={{ marginTop: 28, paddingBottom: 0, borderBottom: "1px solid var(--border-primary)" }}
+      >
+        <div role="tablist" style={{ gap: 24, alignItems: "flex-end" }}>
           {[
             ...(people ? [{ id: "people", icon: Users, title: t("venture.people.title") }] : []),
             {
@@ -481,7 +487,8 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
                 style={{
                   textAlign: "left",
                   opacity: active ? 1 : 0.5,
-                  paddingBottom: 4,
+                  paddingBottom: 8,
+                  marginBottom: -1,
                   borderBottom: `2px solid ${active ? "var(--brand-orange)" : "transparent"}`,
                 }}
               >
@@ -495,7 +502,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
           })}
         </div>
         {emailsHref && (
-          <Link href={emailsHref} className="stf-btn sm">
+          <Link href={emailsHref} className="stf-btn sm" style={{ marginBottom: 8 }}>
             <Mail size={13} /> {t("venture.sentEmails.open")}
           </Link>
         )}
