@@ -1,5 +1,8 @@
 {
   "venture": {
+    "timeline": {
+      "weekOfMonth": "Week {n}"
+    },
     "wizard": {
       "dismiss": "Dismiss",
       "dismissHint": "Hide this checklist for good — your Venture is set up."

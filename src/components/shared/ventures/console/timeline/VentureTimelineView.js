@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
 ArrowLeft, Loader2, AlertCircle, CheckCircle2, Calendar, Clock,
-  Flag, BarChart3, RefreshCw, Target, Route,
+  Flag, BarChart3, RefreshCw, Target, Route, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
 
@@ -50,9 +50,11 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
   const params = useParams();
   const id = idProp || params?.id;
   const router = useRouter();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [view, setView] = useState("gantt"); // gantt | timeline | progress
   const [zoom, setZoom] = useState("week"); // day | week | month
+  // How many days, weeks or months the Gantt window is moved away from today.
+  const [shift, setShift] = useState(0);
   // Snapshot the clock once per render — reading it mid-render is impure.
   const [now] = useState(() => Date.now());
 
@@ -104,27 +106,81 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
   const rows = data?.rows || [];
   const overdue = data?.overdue || [];
 
-  // Calculate date range for Gantt
-  let minDate = Infinity, maxDate = -Infinity;
-  for (const row of rows) {
-    if (row.start_date) { const startTime = new Date(row.start_date).getTime(); if (startTime < minDate) minDate = startTime; }
-    if (row.end_date) { const endTime = new Date(row.end_date).getTime(); if (endTime > maxDate) maxDate = endTime; }
+  // The Gantt window follows the zoom: a day split into hours, a week from
+  // Monday to Sunday, or a month split into its four weeks. `shift` moves it.
+  const locale = lang === "fr" ? "fr-FR" : "en-GB";
+  const DAY_MS = 86400000;
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  let winStart;
+  let winEnd;
+  let columns;
+  if (zoom === "day") {
+    winStart = new Date(today);
+    winStart.setDate(winStart.getDate() + shift);
+    winEnd = new Date(winStart);
+    winEnd.setDate(winEnd.getDate() + 1);
+    columns = Array.from({ length: 24 }, (_, hour) => ({
+      key: hour,
+      label: `${String(hour).padStart(2, "0")}h`,
+      from: new Date(winStart.getTime() + hour * 3600000),
+    }));
+  } else if (zoom === "week") {
+    winStart = new Date(today);
+    winStart.setDate(winStart.getDate() - ((winStart.getDay() + 6) % 7) + shift * 7);
+    winEnd = new Date(winStart);
+    winEnd.setDate(winEnd.getDate() + 7);
+    columns = Array.from({ length: 7 }, (_, index) => {
+      const day = new Date(winStart);
+      day.setDate(day.getDate() + index);
+      return {
+        key: index,
+        label: day.toLocaleDateString(locale, { weekday: "short", day: "numeric" }),
+        from: day,
+      };
+    });
+  } else {
+    winStart = new Date(today.getFullYear(), today.getMonth() + shift, 1);
+    winEnd = new Date(winStart.getFullYear(), winStart.getMonth() + 1, 1);
+    const lastDay = new Date(winEnd.getTime() - DAY_MS).getDate();
+    // Four weeks: 1–7, 8–14, 15–21, and 22 to the end of the month.
+    columns = [1, 8, 15, 22].map((first, index) => ({
+      key: index,
+      label: `${t("venture.timeline.weekOfMonth", { n: index + 1 })} · ${first}–${index === 3 ? lastDay : first + 6}`,
+      from: new Date(winStart.getFullYear(), winStart.getMonth(), first),
+    }));
   }
-  if (!isFinite(minDate)) minDate = now;
-  if (maxDate < 0 || !isFinite(maxDate)) maxDate = minDate + 30 * 86400000;
-  const rangeMs = maxDate - minDate;
-  const rangeDays = Math.max(rangeMs / 86400000, 14);
+  const winStartMs = winStart.getTime();
+  const spanMs = winEnd.getTime() - winStartMs;
+  const columnLeft = (column) => ((column.from.getTime() - winStartMs) / spanMs) * 100;
+  const windowLabel =
+    zoom === "day"
+      ? winStart.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      : zoom === "week"
+        ? `${winStart.toLocaleDateString(locale, { day: "numeric", month: "short" })} – ${new Date(winEnd.getTime() - DAY_MS).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}`
+        : winStart.toLocaleDateString(locale, { month: "long", year: "numeric" });
 
-  const getX = (date) => {
-    if (!date) return 0;
-    const percentage = (new Date(date).getTime() - minDate) / (maxDate - minDate);
-    return Math.max(0, Math.min(100, percentage * 100));
+  // A date-only value ("2027-01-08") is a whole local day: it starts at local
+  // midnight, and as an end it runs to the end of that day.
+  const toMs = (value, asEnd = false) => {
+    if (!value) return null;
+    const text = String(value);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(text)
+      ? new Date(`${text}T00:00:00`)
+      : new Date(value);
+    const ms = date.getTime();
+    if (!Number.isFinite(ms)) return null;
+    return asEnd && text.length <= 10 ? ms + DAY_MS : ms;
   };
-  const getWidth = (start, end) => {
-    if (!start && !end) return 0;
-    const startMs = start ? new Date(start).getTime() : minDate;
-    const endMs = end ? new Date(end).getTime() : maxDate;
-    return Math.max(3, ((endMs - startMs) / (maxDate - minDate)) * 100);
+  // Where a row's bar sits inside the window, in percent; null when it falls outside.
+  const barFor = (row) => {
+    const startMs = toMs(row.start_date);
+    if (startMs == null) return null;
+    const endMs = Math.max(toMs(row.end_date, true) ?? startMs + DAY_MS, startMs);
+    if (endMs <= winStartMs || startMs >= winStartMs + spanMs) return null;
+    const left = Math.max(0, ((startMs - winStartMs) / spanMs) * 100);
+    const right = Math.min(100, ((endMs - winStartMs) / spanMs) * 100);
+    return { left, width: Math.max(right - left, 1) };
   };
 
   const progressBar = (percentage) => (
@@ -224,11 +280,19 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
           <div className="card overflow-hidden">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest">Gantt Chart</h3>
+              <div className="flex items-center gap-2 flex-wrap justify-end">
+              <div className="flex items-center gap-1">
+                <button type="button" aria-label={t("common.previous")} onClick={() => setShift((value) => value - 1)} className="p-1 rounded hover:bg-[var(--surface-2)] text-slate-500"><ChevronLeft className="w-3.5 h-3.5" /></button>
+                <span className="text-[10px] font-bold text-[var(--text-primary)] min-w-[150px] text-center capitalize">{windowLabel}</span>
+                <button type="button" aria-label={t("common.next")} onClick={() => setShift((value) => value + 1)} className="p-1 rounded hover:bg-[var(--surface-2)] text-slate-500"><ChevronRight className="w-3.5 h-3.5" /></button>
+                <button type="button" onClick={() => setShift(0)} className="px-2 py-1 rounded text-[7px] font-black uppercase tracking-wider text-slate-500 hover:text-[var(--text-primary)]">{t("time.today")}</button>
+              </div>
               <div className="flex gap-1 bg-tertiary rounded-lg p-0.5">
                 {["day", "week", "month"].map((zoomOption) => (
-                  <button key={zoomOption} onClick={() => setZoom(zoomOption)}
+                  <button key={zoomOption} onClick={() => { setZoom(zoomOption); setShift(0); }}
                     className={`px-2 py-1 rounded text-[7px] font-black uppercase tracking-wider ${zoom === zoomOption ? "bg-primary text-[var(--text-primary)]" : "text-slate-500"}`}>{zoomOption}</button>
                 ))}
+              </div>
               </div>
             </div>
 
@@ -241,12 +305,14 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
                   <div className="flex border-b border-[var(--border-primary)] pb-2 mb-2">
                     <div className="w-48 shrink-0" />
                     <div className="flex-1 relative h-6">
-                      {Array.from({ length: Math.ceil(rangeDays / 7) }).map((_, weekIndex) => {
-                        const left = (weekIndex * 7 / rangeDays) * 100;
+                      {columns.map((column, index) => {
+                        const left = columnLeft(column);
+                        const right = index + 1 < columns.length ? columnLeft(columns[index + 1]) : 100;
                         return (
-                          <div key={weekIndex} className="absolute top-0 text-[7px] text-slate-500 font-bold"
-                            style={{ left: `${left}%` }}>
-                            {new Date(minDate + weekIndex * 7 * 86400000).toLocaleDateString()}
+                          <div key={column.key}
+                            className="absolute top-0 h-full flex items-center justify-center text-[8px] text-slate-500 font-bold uppercase tracking-wide border-l border-[var(--border-primary)] overflow-hidden whitespace-nowrap"
+                            style={{ left: `${left}%`, width: `${right - left}%` }}>
+                            {zoom === "day" && index % 2 === 1 ? "" : column.label}
                           </div>
                         );
                       })}
@@ -257,8 +323,7 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
                   <div className="space-y-1">
                     {rows.map((row) => {
                       const colors = ROW_COLORS[row.type] || ROW_COLORS.task;
-                      const left = getX(row.start_date);
-                      const width = getWidth(row.start_date, row.end_date);
+                      const bar = barFor(row);
                       const isOverdue = overdue.some((overdueItem) => overdueItem.id === row.id);
                       return (
                         <div key={row.id} className="flex items-center gap-2 py-1.5">
@@ -269,9 +334,12 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
                             {isOverdue && <AlertCircle className="w-3 h-3 text-rose-400 shrink-0" />}
                           </div>
                           <div className="flex-1 relative h-6 bg-tertiary rounded">
-                            {row.start_date && (
+                            {columns.slice(1).map((column) => (
+                              <span key={column.key} className="absolute top-0 bottom-0 border-l border-[var(--border-primary)] opacity-60" style={{ left: `${columnLeft(column)}%` }} />
+                            ))}
+                            {bar && (
                               <div className={`absolute top-0.5 h-5 rounded ${STATUS_COLORS[row.status] || "bg-slate-500"} opacity-80`}
-                                style={{ left: `${left}%`, width: `${Math.max(width, 2)}%` }}>
+                                style={{ left: `${bar.left}%`, width: `${bar.width}%` }}>
                                 <div className="h-full rounded bg-[var(--surface-3)]" style={{ width: `${row.progress}%` }} />
                               </div>
                             )}

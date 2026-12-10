@@ -1,5 +1,8 @@
 {
   "venture": {
+    "timeline": {
+      "weekOfMonth": "Semaine {n}"
+    },
     "wizard": {
       "dismiss": "Masquer",
       "dismissHint": "Masquer définitivement cette liste — votre venture est configurée."
