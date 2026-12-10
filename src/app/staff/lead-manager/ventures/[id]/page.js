@@ -429,7 +429,7 @@ export default function StaffVentureWorkspace() {
         <ProjectsWorkItemsView
           ventureId={id}
           emailsHref={`/staff/lead-manager/ventures/${id}?tab=projects&view=emails`}
-          people={<VenturePeoplePanel ventureId={id} />}
+          people={<VenturePeoplePanel ventureId={id} embedded />}
         />
       )}
 

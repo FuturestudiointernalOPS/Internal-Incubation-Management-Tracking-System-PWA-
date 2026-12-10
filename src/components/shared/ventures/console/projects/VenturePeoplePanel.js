@@ -29,7 +29,7 @@ import { useAssigneeEmail } from "./useAssigneeEmail";
  * The address shown is the one a reminder WOULD use, asked of the same decision
  * the send makes, so this screen can never disagree with the sending.
  */
-export default function VenturePeoplePanel({ ventureId }) {
+export default function VenturePeoplePanel({ ventureId, embedded = false }) {
   const { t } = useI18n();
   const { confirm, alert } = useDialogs();
 
@@ -201,11 +201,16 @@ export default function VenturePeoplePanel({ ventureId }) {
 
   return (
     <div className="space-y-3">
-      <SectionHead
-        icon={Users}
-        title={t("venture.people.title")}
-        subtitle={t("venture.people.subtitle")}
-      />
+      {/* Embedded under a "People" heading tab, the panel does not repeat its title. */}
+      {embedded ? (
+        <p className="stf-k">{t("venture.people.subtitle")}</p>
+      ) : (
+        <SectionHead
+          icon={Users}
+          title={t("venture.people.title")}
+          subtitle={t("venture.people.subtitle")}
+        />
+      )}
 
       <div className="flex flex-wrap gap-2">
         <span className="stf-tag">{t("venture.people.statTotal", { count: summary.total })}</span>

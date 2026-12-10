@@ -61,7 +61,7 @@ export default function ProjectWorkItemsPage() {
         <ProjectsWorkItemsView
           ventureId={ventureId}
           emailsHref={`/admin/ventures/projects/${ventureId}/emails`}
-          people={<VenturePeoplePanel ventureId={ventureId} />}
+          people={<VenturePeoplePanel ventureId={ventureId} embedded />}
         />
       )}
 

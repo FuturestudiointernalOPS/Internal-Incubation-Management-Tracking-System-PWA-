@@ -21,7 +21,6 @@ import AppTable from "@/components/ui/AppTable";
 import AppButton from "@/components/ui/AppButton";
 import AppEmptyState from "@/components/ui/AppEmptyState";
 import KpiCard from "@/components/ui/KpiCard";
-import SectionHead from "@/components/ui/SectionHead";
 import WorkItemDetailModal from "./WorkItemDetailModal";
 import WorkItemsFilterBar from "./WorkItemsFilterBar";
 import { formatDay } from "./projectFormat";
@@ -93,9 +92,10 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
   // Search and Status stay on the bar; the four rarer filters live behind one
   // toggle, so the bar stops being 800px of chrome above a list.
   const [filtersOpen, setFiltersOpen] = useState(false);
-  // The People panel (passed in by the page) unfolds right under the Work items
-  // heading, before the table, instead of waiting below the whole list.
-  const [peopleOpen, setPeopleOpen] = useState(false);
+  // Two headings side by side — People, then Work items. The one clicked shows
+  // its own content; Work items is what the page opens on.
+  const [pane, setPane] = useState("work");
+  const showPeople = Boolean(people) && pane === "people";
   // Ordering is a property of the table, not of the load: no sort keeps the
   // manager's working order (what starts today first); a sortable header
   // switches it, and empty values sink in either direction.
@@ -456,114 +456,137 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
         </div>
       )}
 
-      {/* FILTERS — search and Status stay on the bar; the four rarer facts sit
-          behind one toggle, so the list is not preceded by a wall of dropdowns. */}
-      <WorkItemsFilterBar
-        ANY={ANY}
-        advancedFilterCount={advancedFilterCount}
-        clearFilters={clearFilters}
-        filtersOpen={filtersOpen}
-        hasFilters={hasFilters}
-        journey={journey}
-        journeys={options.journeys || []}
-        milestone={milestone}
-        milestones={options.milestones || []}
-        owner={owner}
-        owners={options.owners || []}
-        search={search}
-        setFiltersOpen={setFiltersOpen}
-        setJourney={setJourney}
-        setMilestone={setMilestone}
-        setOwner={setOwner}
-        setSearch={setSearch}
-        setStatus={setStatus}
-        setSupporting={setSupporting}
-        status={status}
-        statuses={options.status_categories || []}
-        supporting={supporting}
-        supportingOptions={options.supporting || []}
-        tv={tv}
-      />
+      {/* PEOPLE · WORK ITEMS — one heading each, in the section-heading style;
+          the active one is lit and its content shows below. */}
+      <div className="stf-sech">
+        <div role="tablist" style={{ gap: 24, alignItems: "flex-start" }}>
+          {[
+            ...(people ? [{ id: "people", icon: Users, title: t("venture.people.title") }] : []),
+            {
+              id: "work",
+              icon: ListChecks,
+              title: t("venture.projects.workItems"),
+              subtitle: t("venture.projects.itemCount", { count: filtered.length, total: summary.total }),
+            },
+          ].map((tab) => {
+            const active = tab.id === "people" ? showPeople : !showPeople;
+            const TabIcon = tab.icon;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setPane(tab.id)}
+                style={{
+                  textAlign: "left",
+                  opacity: active ? 1 : 0.5,
+                  paddingBottom: 4,
+                  borderBottom: `2px solid ${active ? "var(--brand-orange)" : "transparent"}`,
+                }}
+              >
+                <h4>
+                  <TabIcon size={15} />
+                  {tab.title}
+                </h4>
+                {tab.subtitle && active && <div className="stf-k">{tab.subtitle}</div>}
+              </button>
+            );
+          })}
+        </div>
+        {emailsHref && (
+          <Link href={emailsHref} className="stf-btn sm">
+            <Mail size={13} /> {t("venture.sentEmails.open")}
+          </Link>
+        )}
+      </div>
 
-      <SectionHead
-        icon={ListChecks}
-        title={t("venture.projects.workItems")}
-        subtitle={t("venture.projects.itemCount", { count: filtered.length, total: summary.total })}
-        action={
-          people || emailsHref ? (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-              {people && (
-                <button
-                  type="button"
-                  className={`stf-btn sm${peopleOpen ? " pr" : ""}`}
-                  aria-expanded={peopleOpen}
-                  onClick={() => setPeopleOpen((open) => !open)}
-                >
-                  <Users size={13} /> {t("venture.people.title")}
-                </button>
-              )}
-              {emailsHref && (
-                <Link href={emailsHref} className="stf-btn sm">
-                  <Mail size={13} /> {t("venture.sentEmails.open")}
-                </Link>
-              )}
-            </div>
-          ) : null
-        }
-      />
-
-      {people && peopleOpen && <div className="stf-card" style={{ marginBottom: 12, padding: 14 }}>{people}</div>}
-
-      {/* Inline editing already works; the page just never said so. */}
-      <p className="stf-small" style={{ marginTop: -6, marginBottom: 8 }}>
-        {t("venture.projects.editableHint")}
-      </p>
-
-      {/* The source text stays on screen while the answer lands — no spinner
-          over the list, only a quiet note that the wording is still settling. */}
-      {translating && (
-        <p className="stf-k" style={{ marginTop: -6, marginBottom: 8 }}>
-          {t("venture.projects.translating")}
-        </p>
-      )}
-
-      {error ? (
-        <AppEmptyState
-          title={t("venture.projects.loadFailed")}
-          description={error}
-          action={
-            <AppButton variant="secondary" onClick={() => refresh()}>
-              {t("common.retry")}
-            </AppButton>
-          }
-        />
-      ) : loading ? (
-        <AppTable loading roomy columns={columns} data={[]} />
-      ) : filtered.length === 0 ? (
-        <AppEmptyState title={t("venture.projects.empty")} description={t("venture.projects.emptyHint")} />
+      {showPeople ? (
+        people
       ) : (
         <>
-          <AppTable
-            roomy
-            columns={columns}
-            data={visibleRows}
-            sortKey={sortKey}
-            sortDir={sortDir}
-            onSort={toggleSort}
-            onRowClick={(item) => setSelected(item)}
+          {/* FILTERS — search and Status stay on the bar; the four rarer facts sit
+              behind one toggle, so the list is not preceded by a wall of dropdowns. */}
+          <WorkItemsFilterBar
+            ANY={ANY}
+            advancedFilterCount={advancedFilterCount}
+            clearFilters={clearFilters}
+            filtersOpen={filtersOpen}
+            hasFilters={hasFilters}
+            journey={journey}
+            journeys={options.journeys || []}
+            milestone={milestone}
+            milestones={options.milestones || []}
+            owner={owner}
+            owners={options.owners || []}
+            search={search}
+            setFiltersOpen={setFiltersOpen}
+            setJourney={setJourney}
+            setMilestone={setMilestone}
+            setOwner={setOwner}
+            setSearch={setSearch}
+            setStatus={setStatus}
+            setSupporting={setSupporting}
+            status={status}
+            statuses={options.status_categories || []}
+            supporting={supporting}
+            supportingOptions={options.supporting || []}
+            tv={tv}
           />
-          {sorted.length > WORK_PAGE && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
-              <button
-                type="button"
-                className="stf-btn sm"
-                onClick={() => setPage({ key: pageKey, all: !showAll })}
-              >
-                {showAll
-                  ? t("common.showLess")
-                  : `${t("common.showMore")} (${sorted.length - WORK_PAGE})`}
-              </button>
-            </div>
+
+
+          {/* Inline editing already works; the page just never said so. */}
+          <p className="stf-small" style={{ marginTop: -6, marginBottom: 8 }}>
+            {t("venture.projects.editableHint")}
+          </p>
+
+          {/* The source text stays on screen while the answer lands — no spinner
+              over the list, only a quiet note that the wording is still settling. */}
+          {translating && (
+            <p className="stf-k" style={{ marginTop: -6, marginBottom: 8 }}>
+              {t("venture.projects.translating")}
+            </p>
+          )}
+
+          {error ? (
+            <AppEmptyState
+              title={t("venture.projects.loadFailed")}
+              description={error}
+              action={
+                <AppButton variant="secondary" onClick={() => refresh()}>
+                  {t("common.retry")}
+                </AppButton>
+              }
+            />
+          ) : loading ? (
+            <AppTable loading roomy columns={columns} data={[]} />
+          ) : filtered.length === 0 ? (
+            <AppEmptyState title={t("venture.projects.empty")} description={t("venture.projects.emptyHint")} />
+          ) : (
+            <>
+              <AppTable
+                roomy
+                columns={columns}
+                data={visibleRows}
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSort={toggleSort}
+                onRowClick={(item) => setSelected(item)}
+              />
+              {sorted.length > WORK_PAGE && (
+                <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="stf-btn sm"
+                    onClick={() => setPage({ key: pageKey, all: !showAll })}
+                  >
+                    {showAll
+                      ? t("common.showLess")
+                      : `${t("common.showMore")} (${sorted.length - WORK_PAGE})`}
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
