@@ -7,8 +7,8 @@ ArrowLeft, Loader2, AlertCircle, CheckCircle2, Calendar, Clock,
   Flag, BarChart3, RefreshCw, Target, Route, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
-import AppModal from "@/components/ui/AppModal";
-import { formatLabel } from "@/lib/constants";
+import GanttRowDetails from "./GanttRowDetails";
+import { ganttWindow } from "./ganttWindow";
 
 // ─── Module-scope readers ────────────────────────────────────────────────────
 // The reading hook keys its internal work on these, so they are made once here
@@ -110,82 +110,7 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
   const rows = data?.rows || [];
   const overdue = data?.overdue || [];
 
-  // The Gantt window follows the zoom: a day split into hours, a week from
-  // Monday to Sunday, or a month split into its four weeks. `shift` moves it.
-  const locale = lang === "fr" ? "fr-FR" : "en-GB";
-  const DAY_MS = 86400000;
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  let winStart;
-  let winEnd;
-  let columns;
-  if (zoom === "day") {
-    winStart = new Date(today);
-    winStart.setDate(winStart.getDate() + shift);
-    winEnd = new Date(winStart);
-    winEnd.setDate(winEnd.getDate() + 1);
-    columns = Array.from({ length: 24 }, (_, hour) => ({
-      key: hour,
-      label: `${String(hour).padStart(2, "0")}h`,
-      from: new Date(winStart.getTime() + hour * 3600000),
-    }));
-  } else if (zoom === "week") {
-    winStart = new Date(today);
-    winStart.setDate(winStart.getDate() - ((winStart.getDay() + 6) % 7) + shift * 7);
-    winEnd = new Date(winStart);
-    winEnd.setDate(winEnd.getDate() + 7);
-    columns = Array.from({ length: 7 }, (_, index) => {
-      const day = new Date(winStart);
-      day.setDate(day.getDate() + index);
-      return {
-        key: index,
-        label: day.toLocaleDateString(locale, { weekday: "short", day: "numeric" }),
-        from: day,
-      };
-    });
-  } else {
-    winStart = new Date(today.getFullYear(), today.getMonth() + shift, 1);
-    winEnd = new Date(winStart.getFullYear(), winStart.getMonth() + 1, 1);
-    const lastDay = new Date(winEnd.getTime() - DAY_MS).getDate();
-    // Four weeks: 1–7, 8–14, 15–21, and 22 to the end of the month.
-    columns = [1, 8, 15, 22].map((first, index) => ({
-      key: index,
-      label: `${t("venture.timeline.weekOfMonth", { n: index + 1 })} · ${first}–${index === 3 ? lastDay : first + 6}`,
-      from: new Date(winStart.getFullYear(), winStart.getMonth(), first),
-    }));
-  }
-  const winStartMs = winStart.getTime();
-  const spanMs = winEnd.getTime() - winStartMs;
-  const columnLeft = (column) => ((column.from.getTime() - winStartMs) / spanMs) * 100;
-  const windowLabel =
-    zoom === "day"
-      ? winStart.toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
-      : zoom === "week"
-        ? `${winStart.toLocaleDateString(locale, { day: "numeric", month: "short" })} – ${new Date(winEnd.getTime() - DAY_MS).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })}`
-        : winStart.toLocaleDateString(locale, { month: "long", year: "numeric" });
-
-  // A date-only value ("2027-01-08") is a whole local day: it starts at local
-  // midnight, and as an end it runs to the end of that day.
-  const toMs = (value, asEnd = false) => {
-    if (!value) return null;
-    const text = String(value);
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(text)
-      ? new Date(`${text}T00:00:00`)
-      : new Date(value);
-    const ms = date.getTime();
-    if (!Number.isFinite(ms)) return null;
-    return asEnd && text.length <= 10 ? ms + DAY_MS : ms;
-  };
-  // Where a row's bar sits inside the window, in percent; null when it falls outside.
-  const barFor = (row) => {
-    const startMs = toMs(row.start_date);
-    if (startMs == null) return null;
-    const endMs = Math.max(toMs(row.end_date, true) ?? startMs + DAY_MS, startMs);
-    if (endMs <= winStartMs || startMs >= winStartMs + spanMs) return null;
-    const left = Math.max(0, ((startMs - winStartMs) / spanMs) * 100);
-    const right = Math.min(100, ((endMs - winStartMs) / spanMs) * 100);
-    return { left, width: Math.max(right - left, 1) };
-  };
+  const { locale, columns, columnLeft, windowLabel, toMs, barFor } = ganttWindow({ zoom, shift, now, lang, t });
 
   const progressBar = (percentage) => (
     <div className="w-full bg-tertiary rounded-full h-1.5 overflow-hidden">
@@ -366,59 +291,7 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
           </div>
         )}
 
-        {/* The details of one Gantt row: what it is, its dates and state, and —
-            when the red "!" shows — why it is overdue. */}
-        <AppModal isOpen={Boolean(openRow)} onClose={() => setOpenRow(null)} title={openRow?.title || ""}>
-          {openRow && (() => {
-            const fmt = (value) => {
-              const ms = toMs(value);
-              return ms == null
-                ? t("venture.timeline.details.notSet")
-                : new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
-            };
-            const camel = String(openRow.status || "").replace(/_([a-z])/g, (_match, letter) => letter.toUpperCase());
-            const translated = camel ? t(`status.${camel}`) : "";
-            const statusText = !camel ? "—" : translated === `status.${camel}` ? formatLabel(openRow.status) : translated;
-            const parent = openRow.parent_id ? rows.find((candidate) => candidate.id === openRow.parent_id) : null;
-            const isOverdue = overdue.some((overdueItem) => overdueItem.id === openRow.id);
-            const facts = [
-              [t("venture.timeline.details.type"), t(`venture.timeline.types.${openRow.type}`)],
-              [t("venture.timeline.details.status"), statusText],
-              [t("venture.timeline.details.progress"), `${openRow.progress || 0}%`],
-              [t("venture.timeline.details.start"), fmt(openRow.start_date)],
-              [t("venture.timeline.details.due"), fmt(openRow.end_date)],
-              ...(parent ? [[t("venture.timeline.details.milestone"), parent.title]] : []),
-            ];
-            return (
-              <div className="space-y-4">
-                {isOverdue && (
-                  <div className="flex gap-2 p-3 rounded-xl bg-rose-500/5 border border-rose-500/20">
-                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-                    <div>
-                      <p className="text-xs font-bold text-rose-400">{t("venture.timeline.details.overdueTitle")}</p>
-                      <p className="text-xs text-[var(--text-secondary)] mt-1">
-                        {t("venture.timeline.details.overdueBody", { date: fmt(openRow.end_date), progress: openRow.progress || 0 })}
-                      </p>
-                    </div>
-                  </div>
-                )}
-                <dl className="grid grid-cols-2 gap-3">
-                  {facts.map(([label, value]) => (
-                    <div key={label}>
-                      <dt className="text-[9px] font-black uppercase tracking-widest text-slate-500">{label}</dt>
-                      <dd className="text-sm text-[var(--text-primary)] mt-0.5">{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <div>
-                  <div className="w-full bg-tertiary rounded-full h-1.5 overflow-hidden">
-                    <div className="h-full rounded-full bg-[var(--progress-fill)]" style={{ width: `${Math.min(openRow.progress || 0, 100)}%` }} />
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
-        </AppModal>
+        <GanttRowDetails row={openRow} rows={rows} overdue={overdue} toMs={toMs} locale={locale} onClose={() => setOpenRow(null)} />
 
         {/* Progress View */}
         {view === "progress" && (

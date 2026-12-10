@@ -1,17 +1,13 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
   Layers,
-  ListChecks,
-  Mail,
   PlayCircle,
-  Users,
 } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
 import { useContentTranslation } from "@/lib/hooks/useContentTranslation";
@@ -23,7 +19,8 @@ import AppEmptyState from "@/components/ui/AppEmptyState";
 import WorkItemDetailModal from "./WorkItemDetailModal";
 import WorkItemsFilterBar from "./WorkItemsFilterBar";
 import { formatDay } from "./projectFormat";
-import { AssigneeCell, PriorityCell, StatusCell, buildPatch } from "./WorkItemInlineEdit";
+import { AssigneeCell, DatesCell, PriorityCell, StatusCell, buildPatch } from "./WorkItemInlineEdit";
+import WorkItemsPaneTabs from "./WorkItemsPaneTabs";
 import { statusCategory } from "@/lib/workItemStatus";
 import { notify } from "@/lib/notify";
 
@@ -65,7 +62,7 @@ const ought = (item, today) =>
   String(item.start).slice(0, 10) <= today &&
   item.stored_status !== "cancelled";
 
-export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, people = null }) {
+export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, people = null, initialKind = ANY }) {
   const { t, lang } = useI18n();
 
   // One read per Venture; `deps` keeps its size fixed (the hook's contract).
@@ -79,6 +76,13 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
   // reminder still sends the title exactly as the tracker stored it. The Venture
   // travels with the request because the server checks the reader may see it.
   const { tv, translating } = useContentTranslation(data, WORK_ITEM_TEXT_PATHS, { ventureId });
+  // Whether this reader may change the work, from the server's own verdict (the
+  // same read the old Tasks tab used): without it, every cell is read-only.
+  const { data: access } = useApi(
+    ventureId ? `/api/ventures/${ventureId}/my-access` : null,
+    { deps: [ventureId], defaultValue: null },
+  );
+  const canEdit = Boolean(access?.capabilities?.edit?.allowed);
 
   const [bucket, setBucket] = useState(ANY);
   const [owner, setOwner] = useState(ANY);
@@ -86,6 +90,9 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
   const [journey, setJourney] = useState(ANY);
   const [milestone, setMilestone] = useState(ANY);
   const [status, setStatus] = useState(ANY);
+  // Milestones, tasks (activities) or deliverables — what used to be the Tasks
+  // tab is this filter set to "activity".
+  const [kind, setKind] = useState(initialKind);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   // Search and Status stay on the bar; the four rarer filters live behind one
@@ -109,6 +116,8 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
   const applyEdit = (item, change) => ({
     ...item,
     ...(change.priority ? { priority: change.priority } : {}),
+    ...("start_date" in change ? { start: change.start_date || null } : {}),
+    ...("due_date" in change ? { finish: change.due_date || null } : {}),
     ...(change.status
       ? item.kind === "activity"
         ? { stored_status: change.status, status_category: statusCategory(change.status) }
@@ -128,6 +137,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
     supporting !== ANY ||
     journey !== ANY ||
     milestone !== ANY ||
+    kind !== ANY ||
     status !== ANY ||
     search.trim() !== "";
 
@@ -138,6 +148,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
     setJourney(ANY);
     setMilestone(ANY);
     setStatus(ANY);
+    setKind(ANY);
     setSearch("");
   };
 
@@ -240,6 +251,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
       if (supporting !== ANY && !(item.supporting_names || []).includes(supporting)) return false;
       if (journey !== ANY && String(item.journey?.id || "") !== journey) return false;
       if (milestone !== ANY && String(item.milestone?.id || "") !== milestone) return false;
+      if (kind !== ANY && item.kind !== kind) return false;
       if (status !== ANY && item.status_category !== status) return false;
       if (!needle) return true;
       // Both wordings are searchable: a reader who types the original language
@@ -261,7 +273,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [edited, bucket, owner, supporting, journey, milestone, status, search, tv]);
+  }, [edited, bucket, owner, supporting, journey, milestone, kind, status, search, tv]);
 
   // The table's own ordering, applied over the filtered rows. An empty value
   // sinks to the bottom in either direction: a row with no date is not the
@@ -289,7 +301,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
 
   // Only the first WORK_PAGE rows show until the reader asks for the rest. Any
   // change of filter or order starts again from the first page.
-  const pageKey = JSON.stringify([bucket, owner, supporting, journey, milestone, status, search, sortKey, sortDir]);
+  const pageKey = JSON.stringify([bucket, owner, supporting, journey, milestone, kind, status, search, sortKey, sortDir]);
   const [page, setPage] = useState({ key: pageKey, all: false });
   const showAll = page.key === pageKey && page.all;
   const visibleRows = showAll ? sorted : sorted.slice(0, WORK_PAGE);
@@ -328,7 +340,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
       sortable: true,
       render: (_value, item) => (
         <div className="min-w-[170px]">
-          <AssigneeCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+          <AssigneeCell item={item} disabled={!canEdit || saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
           {item.supporting && (
             <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
               {t("venture.projects.withSupport", { names: item.supporting })}
@@ -342,7 +354,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
       label: t("venture.priority"),
       sortable: true,
       render: (_value, item) => (
-        <PriorityCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+        <PriorityCell item={item} disabled={!canEdit || saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
       ),
     },
     {
@@ -350,6 +362,10 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
       label: t("venture.projects.dates"),
       sortable: true,
       render: (_value, item) => (
+        item.kind === "activity" && canEdit ? (
+          // A task's dates change in place, as they did on the old Tasks tab.
+          <DatesCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+        ) : (
         <div className="whitespace-nowrap text-[13px] leading-relaxed">
           <p className="text-[var(--text-secondary)]">
             <span className="text-[var(--text-tertiary)]">{t("venture.projects.startShort")} </span>
@@ -360,6 +376,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
             {item.finish ? formatDay(item.finish, lang) : "—"}
           </p>
         </div>
+        )
       ),
     },
     {
@@ -367,7 +384,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
       label: t("venture.projects.status"),
       sortable: true,
       render: (_value, item) => (
-        <StatusCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+        <StatusCell item={item} disabled={!canEdit || saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
       ),
     },
     {
@@ -459,54 +476,13 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
         </div>
       )}
 
-      {/* PEOPLE · WORK ITEMS — one heading each, in the section-heading style;
-          the active one is lit and its content shows below. */}
-      <div
-        className="stf-sech"
-        style={{ marginTop: 28, paddingBottom: 0, borderBottom: "1px solid var(--border-primary)" }}
-      >
-        <div role="tablist" style={{ gap: 24, alignItems: "flex-end" }}>
-          {[
-            ...(people ? [{ id: "people", icon: Users, title: t("venture.people.title") }] : []),
-            {
-              id: "work",
-              icon: ListChecks,
-              title: t("venture.projects.workItems"),
-              subtitle: t("venture.projects.itemCount", { count: filtered.length, total: summary.total }),
-            },
-          ].map((tab) => {
-            const active = tab.id === "people" ? showPeople : !showPeople;
-            const TabIcon = tab.icon;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setPane(tab.id)}
-                style={{
-                  textAlign: "left",
-                  opacity: active ? 1 : 0.5,
-                  paddingBottom: 8,
-                  marginBottom: -1,
-                  borderBottom: `2px solid ${active ? "var(--brand-orange)" : "transparent"}`,
-                }}
-              >
-                <h4>
-                  <TabIcon size={15} />
-                  {tab.title}
-                </h4>
-                {tab.subtitle && active && <div className="stf-k">{tab.subtitle}</div>}
-              </button>
-            );
-          })}
-        </div>
-        {emailsHref && (
-          <Link href={emailsHref} className="stf-btn sm" style={{ marginBottom: 8 }}>
-            <Mail size={13} /> {t("venture.sentEmails.open")}
-          </Link>
-        )}
-      </div>
+      <WorkItemsPaneTabs
+        hasPeople={Boolean(people)}
+        showPeople={showPeople}
+        onSelect={setPane}
+        workSubtitle={t("venture.projects.itemCount", { count: filtered.length, total: summary.total })}
+        emailsHref={emailsHref}
+      />
 
       {showPeople ? (
         people
@@ -522,6 +498,8 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, pe
             hasFilters={hasFilters}
             journey={journey}
             journeys={options.journeys || []}
+            kind={kind}
+            setKind={setKind}
             milestone={milestone}
             milestones={options.milestones || []}
             owner={owner}

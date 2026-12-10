@@ -6,10 +6,9 @@ import { useI18n } from "@/lib/i18n";
 import { useSessionUser } from "@/lib/hooks/useSessionUser";
 import { useDialogs } from "@/components/ui/DialogProvider";
 import { notify } from "@/lib/notify";
-import { Loader2, Rocket, ListTodo, Calendar, Route, StickyNote, FolderKanban, FolderOpen, Building2, FileText } from "lucide-react";
+import { Loader2, Rocket, Calendar, Route, StickyNote, FolderKanban, FolderOpen, Building2, FileText } from "lucide-react";
 import VenturePageHeader from "@/components/shared/ventures/console/VenturePageHeader";
 import VentureNotesPanel from "@/components/shared/ventures/console/VentureNotesPanel";
-import VentureTasksPanel from "@/components/shared/ventures/console/VentureTasksPanel";
 import JourneyManagerPanel from "@/components/shared/ventures/console/JourneyManagerPanel";
 import CoachSessionPanel from "@/components/shared/ventures/console/CoachSessionPanel";
 import RecurringSchedulePanel from "@/components/ventures/sessions/RecurringSchedulePanel";
@@ -51,10 +50,11 @@ import { cardStyle } from "@/components/shared/ventures/workspace/ventureScreenH
 const TABS = [
   { id: "overview", label: "venture.overview", icon: Rocket },
   { id: "journey", label: "venture.journey", icon: Route },
-  // The Project lens on the same work: every milestone, activity and deliverable
-  // in one row each — the Super Admin's "Project" button, for the Venture Manager.
-  { id: "projects", label: "venture.projects.pageTitle", icon: FolderKanban, leadManagerOnly: true },
-  { id: "tasks", label: "venture.tasks", icon: ListTodo },
+  // The Project lens on the work: every milestone, task (activity) and
+  // deliverable in one row each. It replaced the separate Tasks tab — tasks are
+  // its "Tasks" type filter — so everyone on the Venture sees its Work view; the
+  // Timeline, People and Sent emails stay with the Venture Manager.
+  { id: "projects", label: "venture.projects.pageTitle", icon: FolderKanban },
   { id: "sessions", label: "venture.sessions", icon: Calendar },
   { id: "notes", label: "venture.notes", icon: StickyNote },
   // The Data Room is the venture's confidential fundraising / due-diligence
@@ -98,7 +98,13 @@ export default function StaffVentureWorkspace() {
   const [taskTitleById, setTaskTitleById] = useState({});
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
-  const tabFromUrl = String(searchParams?.get("tab") || "");
+  // The old Tasks tab now lives in Projects → Work items, filtered on tasks: an
+  // old ?tab=tasks link lands there instead of falling back to Overview.
+  const rawTab = String(searchParams?.get("tab") || "");
+  const tabFromUrl = rawTab === "tasks" ? "projects" : rawTab;
+  const typeFromUrl = searchParams?.get("type");
+  const initialKind =
+    rawTab === "tasks" ? "activity" : ["milestone", "activity", "deliverable"].includes(typeFromUrl) ? typeFromUrl : "all";
   // A portfolio holder (the explicit `ventures.view_all` / `ventures.edit_all`
   // rights) has no assignment row on the Venture, so the assignment-derived
   // answer alone would hide the manager tabs from someone the server lets
@@ -128,6 +134,8 @@ export default function StaffVentureWorkspace() {
   );
 
   const projectsView = (() => {
+    // Timeline and Sent emails are the Venture Manager's; everyone else has Work.
+    if (!isLeadManager) return "work";
     const view = searchParams?.get("view");
     if (view === "timeline") return "timeline";
     // The Venture's sent reminders are a view of the Projects pane: the old
@@ -423,13 +431,15 @@ export default function StaffVentureWorkspace() {
         <VentureTimelineView id={id} embedded />
       )}
 
-      {activeTab === "projects" && isLeadManager && projectsView === "work" && (
+      {activeTab === "projects" && projectsView === "work" && (
         // WHO the work stands on: the same linking the Super Admin's Project page
-        // offers, opened from beside the Work items heading.
+        // offers, opened from beside the Work items heading (Venture Manager only).
         <ProjectsWorkItemsView
+          key={initialKind}
           ventureId={id}
-          emailsHref={`/staff/lead-manager/ventures/${id}?tab=projects&view=emails`}
-          people={<VenturePeoplePanel ventureId={id} embedded />}
+          initialKind={initialKind}
+          emailsHref={isLeadManager ? `/staff/lead-manager/ventures/${id}?tab=projects&view=emails` : null}
+          people={isLeadManager ? <VenturePeoplePanel ventureId={id} embedded /> : null}
         />
       )}
 
@@ -442,7 +452,6 @@ export default function StaffVentureWorkspace() {
         </div>
       )}
 
-      {activeTab === "tasks" && <VentureTasksPanel ventureId={id} />}
 
       {activeTab === "dataRoom" && (
         <VentureWorkspace.Provider value={{ investmentReadiness, cardStyle }}>
