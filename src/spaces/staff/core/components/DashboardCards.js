@@ -268,7 +268,7 @@ export function HistoryFold({ activity, record }) {
   const { t, lang } = useI18n();
   return (
     <div className="stf-card">
-      <details className="stf-fold nb">
+      <details className="stf-fold nb" open>
         <summary>
           <span className="stf-fold-title">
             <Clock size={15} />

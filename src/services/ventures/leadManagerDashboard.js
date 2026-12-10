@@ -184,6 +184,20 @@ export async function buildLeadManagerHome(staffCid) {
     journey_reports_due: reports.length,
   };
 
+  // The week's scheduled sessions (the query already orders them soonest first), for the "Scheduled sessions" list.
+  const scheduledSessions = sessionsWeek
+    .map((session) => {
+      const code = String(session.venture_id);
+      const venture = byCode.get(code);
+      return {
+        id: session.id,
+        title: session.title,
+        start_time: session.start_time || null,
+        venture_id: code,
+        venture_name: venture?.company_name || venture?.name || code,
+      };
+    });
+
   // ── Action queue ───────────────────────────────────────────────────────────
   const queue = [];
 
@@ -381,6 +395,7 @@ export async function buildLeadManagerHome(staffCid) {
     is_venture_manager: true,
     kpis,
     queue: queue.slice(0, 60),
+    scheduled_sessions: scheduledSessions,
     ventures: cards,
     generated_at: new Date().toISOString(),
   };
@@ -402,6 +417,7 @@ function emptyHome() {
       journey_reports_due: 0,
     },
     queue: [],
+    scheduled_sessions: [],
     ventures: [],
     generated_at: new Date().toISOString(),
   };

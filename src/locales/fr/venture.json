@@ -1460,7 +1460,7 @@
       "errorBuiltIn": "Un document intégré ne peut pas être supprimé — désactivez-le plutôt.",
       "errorHasDocuments": "Des documents ont déjà été téléversés pour ce type — désactivez-le plutôt."
     },
-    "backlog": "Backlog",
+    "backlog": "À planifier",
     "todo": "À faire",
     "in_progress": "En cours",
     "done": "Terminé",
@@ -2157,7 +2157,7 @@
       "noMilestone": "Non lié à un jalon",
       "saveFailed": "Impossible d'enregistrer la modification.",
       "statuses": {
-        "backlog": "Backlog",
+        "backlog": "À planifier",
         "todo": "À faire",
         "in_progress": "En cours",
         "review": "En revue",

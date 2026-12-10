@@ -162,12 +162,15 @@ describe("what the dashboard shows, and from where", () => {
     expect(screen.getByText("Envoyer le rapport")).toBeTruthy(); // recent activity, in the history fold
   });
 
-  test("every fold is closed on arrival, and the two cards are not folds", async () => {
+  test("every fold is closed on arrival except the history one, and the two cards are not folds", async () => {
     const { container } = renderDashboard();
     await ready();
     const folds = container.querySelectorAll("details.stf-fold");
     expect(folds.length).toBeGreaterThanOrEqual(4); // tasks, blockers, meetings, assignments (+ history)
-    folds.forEach((fold) => expect(fold.hasAttribute("open")).toBe(false));
+    folds.forEach((fold) => {
+      const isHistory = !!fold.textContent.match(/Recent activity|Activité récente/);
+      expect(fold.hasAttribute("open")).toBe(isHistory);
+    });
     expect(screen.getByText(/Needs you today|À faire aujourd'hui/).closest("details")).toBeNull();
     expect(screen.getByText(/This week|Cette semaine/).closest("details")).toBeNull();
   });

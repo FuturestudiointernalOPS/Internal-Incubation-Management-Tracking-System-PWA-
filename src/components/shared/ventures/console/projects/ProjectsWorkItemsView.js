@@ -11,6 +11,7 @@ import {
   ListChecks,
   Mail,
   PlayCircle,
+  Users,
 } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
 import { useContentTranslation } from "@/lib/hooks/useContentTranslation";
@@ -48,6 +49,8 @@ import { notify } from "@/lib/notify";
 /** Filters use this sentinel for "any" — a select cannot hold an empty value meaningfully. */
 const ANY = "all";
 const SHOULD_START = "shouldStart";
+// The table opens on this many rows; "Show more" reveals the rest.
+const WORK_PAGE = 20;
 
 // A task that has begun to move, as opposed to one still waiting.
 const WORKING = ["in_progress", "review", "done"];
@@ -64,7 +67,7 @@ const ought = (item, today) =>
   String(item.start).slice(0, 10) <= today &&
   item.stored_status !== "cancelled";
 
-export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) {
+export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, people = null }) {
   const { t, lang } = useI18n();
 
   // One read per Venture; `deps` keeps its size fixed (the hook's contract).
@@ -90,6 +93,9 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
   // Search and Status stay on the bar; the four rarer filters live behind one
   // toggle, so the bar stops being 800px of chrome above a list.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // The People panel (passed in by the page) unfolds right under the Work items
+  // heading, before the table, instead of waiting below the whole list.
+  const [peopleOpen, setPeopleOpen] = useState(false);
   // Ordering is a property of the table, not of the load: no sort keeps the
   // manager's working order (what starts today first); a sortable header
   // switches it, and empty values sink in either direction.
@@ -281,6 +287,13 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       return a > b ? direction : -direction;
     });
   }, [filtered, sortKey, sortDir]);
+
+  // Only the first WORK_PAGE rows show until the reader asks for the rest. Any
+  // change of filter or order starts again from the first page.
+  const pageKey = JSON.stringify([bucket, owner, supporting, journey, milestone, status, search, sortKey, sortDir]);
+  const [page, setPage] = useState({ key: pageKey, all: false });
+  const showAll = page.key === pageKey && page.all;
+  const visibleRows = showAll ? sorted : sorted.slice(0, WORK_PAGE);
 
   const toggleSort = (key) => {
     if (key === sortKey) {
@@ -477,13 +490,29 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
         title={t("venture.projects.workItems")}
         subtitle={t("venture.projects.itemCount", { count: filtered.length, total: summary.total })}
         action={
-          emailsHref ? (
-            <Link href={emailsHref} className="stf-btn sm">
-              <Mail size={13} /> {t("venture.sentEmails.open")}
-            </Link>
+          people || emailsHref ? (
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {people && (
+                <button
+                  type="button"
+                  className={`stf-btn sm${peopleOpen ? " pr" : ""}`}
+                  aria-expanded={peopleOpen}
+                  onClick={() => setPeopleOpen((open) => !open)}
+                >
+                  <Users size={13} /> {t("venture.people.title")}
+                </button>
+              )}
+              {emailsHref && (
+                <Link href={emailsHref} className="stf-btn sm">
+                  <Mail size={13} /> {t("venture.sentEmails.open")}
+                </Link>
+              )}
+            </div>
           ) : null
         }
       />
+
+      {people && peopleOpen && <div className="stf-card" style={{ marginBottom: 12, padding: 14 }}>{people}</div>}
 
       {/* Inline editing already works; the page just never said so. */}
       <p className="stf-small" style={{ marginTop: -6, marginBottom: 8 }}>
@@ -513,15 +542,30 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       ) : filtered.length === 0 ? (
         <AppEmptyState title={t("venture.projects.empty")} description={t("venture.projects.emptyHint")} />
       ) : (
-        <AppTable
-          roomy
-          columns={columns}
-          data={sorted}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={toggleSort}
-          onRowClick={(item) => setSelected(item)}
-        />
+        <>
+          <AppTable
+            roomy
+            columns={columns}
+            data={visibleRows}
+            sortKey={sortKey}
+            sortDir={sortDir}
+            onSort={toggleSort}
+            onRowClick={(item) => setSelected(item)}
+          />
+          {sorted.length > WORK_PAGE && (
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+              <button
+                type="button"
+                className="stf-btn sm"
+                onClick={() => setPage({ key: pageKey, all: !showAll })}
+              >
+                {showAll
+                  ? t("common.showLess")
+                  : `${t("common.showMore")} (${sorted.length - WORK_PAGE})`}
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       <WorkItemDetailModal
