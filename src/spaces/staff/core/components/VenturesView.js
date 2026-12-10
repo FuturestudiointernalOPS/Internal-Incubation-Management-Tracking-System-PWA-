@@ -32,6 +32,19 @@ function formatShortDate(value) {
   return date.toLocaleDateString();
 }
 
+function formatSessionTime(value, lang) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 16);
+  return date.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /**
  * Staff → Ventures.
  *
@@ -40,13 +53,15 @@ function formatShortDate(value) {
  * the simpler assignment list (same source of truth: their own rows).
  */
 export default function VenturesView() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [phaseFilter, setPhaseFilter] = useState("all");
   // The urgency queue is capped at QUEUE_PAGE items; the buttons below it only
   // appear for what is actually left to show or to fold back away.
   const [queueLimit, setQueueLimit] = useState(QUEUE_PAGE);
+  // The "Scheduled sessions" card unfolds the week's sessions underneath it.
+  const [showSessions, setShowSessions] = useState(true);
 
   const homeRead = useApi("/api/ventures/lead-manager/home", {
     defaultValue: null,
@@ -62,6 +77,10 @@ export default function VenturesView() {
   const kpis = home?.kpis || null;
   const queue = useMemo(
     () => (Array.isArray(home?.queue) ? home.queue : []),
+    [home],
+  );
+  const scheduledSessions = useMemo(
+    () => (Array.isArray(home?.scheduled_sessions) ? home.scheduled_sessions : []),
     [home],
   );
   const lmVentures = useMemo(
@@ -185,9 +204,11 @@ export default function VenturesView() {
               icon={CheckCircle2}
             />
             <KpiCard
-              label={t("staff.leadHome.kpiSessionsWeek")}
+              label={t("staff.leadHome.kpiScheduledSessions")}
               value={kpis?.sessions_this_week ?? 0}
               icon={Calendar}
+              onClick={() => setShowSessions((open) => !open)}
+              active={showSessions}
             />
             <KpiCard
               label={t("staff.leadHome.kpiReports")}
@@ -195,6 +216,40 @@ export default function VenturesView() {
               icon={ClipboardList}
             />
           </div>
+
+          {showSessions && (
+            <div className="stf-card" style={{ marginBottom: 16 }}>
+              <h3 className="stf-card-title">{t("staff.leadHome.scheduledSessionsTitle")}</h3>
+              {scheduledSessions.length === 0 ? (
+                <p className="stf-small">{t("staff.leadHome.scheduledSessionsEmpty")}</p>
+              ) : (
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+                  {scheduledSessions.map((session) => (
+                    <li key={session.id}>
+                      <button
+                        type="button"
+                        className="stf-pc"
+                        style={{ width: "100%", textAlign: "left" }}
+                        onClick={() => router.push(`/staff/lead-manager/ventures/${encodeURIComponent(session.venture_id)}?tab=sessions`)}
+                      >
+                        <h4>
+                          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {session.title || t("staff.leadHome.untitledSession")}
+                          </span>
+                          <ChevronRight size={15} />
+                        </h4>
+                        <p className="stf-small">
+                          <span className="stf-tag">{formatSessionTime(session.start_time, lang)}</span>
+                          {" · "}
+                          {session.venture_name || session.venture_id}
+                        </p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
 
           <div style={{ marginTop: 20 }}>
             <h3 className="stf-card-title">{t("staff.leadHome.queueTitle")}</h3>

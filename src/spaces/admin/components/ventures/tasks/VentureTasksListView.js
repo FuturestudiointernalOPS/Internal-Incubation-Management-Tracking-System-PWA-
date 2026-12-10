@@ -1,7 +1,7 @@
 "use client";
 
 import { Archive, CheckCircle2, CopyPlus, Loader2 } from "lucide-react";
-import { STATUS_CFG, PRIORITY_CFG } from "./taskConstants";
+import { STATUS_CFG, PRIORITY_CFG, statusLabel } from "./taskConstants";
 
 export default function VentureTasksListView({
   t,
@@ -42,7 +42,7 @@ export default function VentureTasksListView({
                   className="p-1.5 text-slate-500 hover:text-sky-300 rounded-lg disabled:opacity-40">
                   {dupBusy === task.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CopyPlus className="w-3.5 h-3.5" />}
                 </button>
-                <span className={`text-[7px] font-black uppercase px-1.5 py-0.5 rounded ${statusConfig.color}`}>{statusConfig.label}</span>
+                <span className={`text-[7px] font-black uppercase px-1.5 py-0.5 rounded ${statusConfig.color}`}>{statusLabel(t, task.status)}</span>
                 {task.due_date && <span className="text-[8px] text-slate-500">{new Date(task.due_date).toLocaleDateString()}</span>}
               </div>
             </div>

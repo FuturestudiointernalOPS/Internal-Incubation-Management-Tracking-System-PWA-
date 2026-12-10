@@ -424,16 +424,13 @@ export default function StaffVentureWorkspace() {
       )}
 
       {activeTab === "projects" && isLeadManager && projectsView === "work" && (
-        <ProjectsWorkItemsView ventureId={id} emailsHref={`/staff/lead-manager/ventures/${id}?tab=projects&view=emails`} />
-      )}
-
-      {/* WHO the work stands on: the same linking the Super Admin's Project page
-          offers, so a Venture Manager can name the people their Venture's work
-          mentions and their reminders reach them. */}
-      {activeTab === "projects" && isLeadManager && projectsView === "work" && (
-        <div className="pt-2">
-          <VenturePeoplePanel ventureId={id} />
-        </div>
+        // WHO the work stands on: the same linking the Super Admin's Project page
+        // offers, opened from beside the Work items heading.
+        <ProjectsWorkItemsView
+          ventureId={id}
+          emailsHref={`/staff/lead-manager/ventures/${id}?tab=projects&view=emails`}
+          people={<VenturePeoplePanel ventureId={id} />}
+        />
       )}
 
       {activeTab === "projects" && isLeadManager && projectsView === "emails" && (

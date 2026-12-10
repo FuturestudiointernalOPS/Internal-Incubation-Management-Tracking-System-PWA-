@@ -1,7 +1,7 @@
 "use client";
 
 import { Lock, Pencil, X } from "lucide-react";
-import { STATUS_ORDER, STATUS_CFG } from "./taskConstants";
+import { STATUS_ORDER, statusLabel } from "./taskConstants";
 
 export default function VentureTaskDrawer({
   t,
@@ -44,7 +44,7 @@ export default function VentureTaskDrawer({
             <div className="flex gap-3">
               <select value={selectedTask.status} onChange={(event) => { updateTaskStatus(selectedTask.id, event.target.value); setSelectedTask((previous) => ({ ...previous, status: event.target.value })); }}
                 className="bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[9px] font-bold text-[var(--text-primary)] outline-none flex-1">
-                {STATUS_ORDER.map((status) => <option key={status} value={status}>{(STATUS_CFG[status]?.label || status)}</option>)}
+                {STATUS_ORDER.map((status) => <option key={status} value={status}>{statusLabel(t, status)}</option>)}
               </select>
               <select value={selectedTask.priority} onChange={(event) => { setSelectedTask((previous) => ({ ...previous, priority: event.target.value })); fetch(`/api/ventures/${id}/tasks?id=${selectedTask.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ priority: event.target.value }) }); }}
                 className="bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[9px] font-bold text-[var(--text-primary)] outline-none">
