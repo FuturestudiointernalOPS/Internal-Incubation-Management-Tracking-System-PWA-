@@ -24,7 +24,6 @@ import {
   getAssignmentById,
   getTaskAssignmentMeta,
   declineAssignment,
-  createAssignmentDeclinedNotification,
   acceptAssignment,
   updateTaskAssignedTo,
   getContactById,
@@ -48,6 +47,8 @@ import {
 import { logAuditEvent } from "@/services/tasks/auditLog";
 import { resolveListingScope } from "@/services/authorization/listingScope";
 import { resolveTaskActAny, resolveTaskModerate } from "./access";
+import { cleanDeclineReason, notifyTaskDeclined } from "./declineNotice";
+import { allowProjectTaskAssignment } from "@/services/projects/membership";
 
 /** The assignments a caller may see (their own unless they hold `tasks.act_any`). */
 export async function listTaskAssignments({
@@ -78,10 +79,17 @@ export async function respondToTaskAssignment({
   assignmentId,
   action,
   newAssigneeId,
+  reason,
   sessionCid,
   sessionName,
   role,
 }) {
+  // Declining needs a reason: the assigner is told why.
+  const declineReason = action === "decline" ? cleanDeclineReason(reason) : null;
+  if (action === "decline" && !declineReason) {
+    return { status: 400, error: "errors.declineReasonRequired" };
+  }
+
   const assignmentResult = await getAssignmentById(assignmentId);
   if (assignmentResult.rows.length === 0) {
     return { status: 404, error: "Assignment not found" };
@@ -116,12 +124,24 @@ export async function respondToTaskAssignment({
 
   if (action === "decline") {
     await declineAssignment(assignmentId);
-    await createAssignmentDeclinedNotification(
-      assignment.assigner_id,
-      "Assignment Declined",
-      `${actor} declined task "${taskLabel}"`,
-      "task_assignment",
-    );
+    // The assigner is told it was declined, why, and can reassign it from there.
+    await notifyTaskDeclined({
+      recipientId: assignment.assigner_id,
+      actor,
+      taskTitle: taskLabel,
+      reason: declineReason,
+      assignmentId: assignment.id,
+      taskId: assignment.task_id,
+    });
+    await logAuditEvent({
+      entity_type: "task",
+      entity_id: parseInt(assignment.task_id),
+      user_id: userCid,
+      user_name: sessionName || "",
+      action: "assignment_declined",
+      details: `Assignment of "${taskLabel}" declined by ${actor}: ${declineReason}`,
+      metadata: { task_id: assignment.task_id, assignment_id: assignment.id, reason: declineReason },
+    });
     return { status: 200, body: { success: true, action: "declined" } };
   }
 
@@ -158,9 +178,20 @@ export async function respondToTaskAssignment({
 
   if (action === "reassign") {
     // Permission checked above — only the assigner/Super Admin reaches here.
-    // Contact-group enforcement unless the caller holds `tasks.moderate`: you
-    // may only reassign within your own group.
-    if (!canModerate) {
+    // A project task uses the project rule (the new assignee joins the
+    // project); otherwise contact-group enforcement unless the caller holds
+    // `tasks.moderate`: you may only reassign within your own group.
+    if (task?.project_id) {
+      const projectRule = await allowProjectTaskAssignment({
+        projectId: task.project_id,
+        assignerCid: userCid,
+        assigneeCid: newAssigneeId,
+        canModerate,
+      });
+      if (!projectRule.allowed) {
+        return { status: 403, error: "errors.assignmentOutsideProject" };
+      }
+    } else if (!canModerate) {
       const taskContextResult = await getTaskAssignmentContext(assignment.task_id);
       const taskContext = taskContextResult.rows[0] || {};
       const groupCheck = await validateTaskAssignment(userCid, newAssigneeId, {

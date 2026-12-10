@@ -19,6 +19,8 @@ import AttentionSection from "./unified-dashboard/AttentionSection";
 import WorkspaceGrid from "./unified-dashboard/WorkspaceGrid";
 import EmptyState from "./unified-dashboard/EmptyState";
 import EventDetailDrawer from "./unified-dashboard/EventDetailDrawer";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
 
 // ─── MAIN COMPONENT ────────────────────────────────────────────────────────
 // The screen owns the session, the dashboard read, the calendar navigation and
@@ -27,6 +29,7 @@ import EventDetailDrawer from "./unified-dashboard/EventDetailDrawer";
 export default function UnifiedDashboard({ role: propRole }) {
   const router = useRouter();
   const { t, lang } = useI18n();
+  const { prompt: dialogPrompt } = useDialogs();
 
   // ── Auth / User ──
   const [user, setUser] = useState(null);
@@ -246,6 +249,12 @@ export default function UnifiedDashboard({ role: propRole }) {
 
   // ── Assignment actions ──
   const handleAssignmentAction = async (taskId, action) => {
+    // Declining asks for the (required) reason; cancelling changes nothing.
+    let reason;
+    if (action === "declined") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setActionLoading(taskId);
     try {
       await fetch("/api/tasks/assignment-action", {
@@ -256,6 +265,7 @@ export default function UnifiedDashboard({ role: propRole }) {
           user_id: user.cid || user.id,
           user_name: user.name,
           action,
+          reason,
         }),
       });
       refreshDashboard();

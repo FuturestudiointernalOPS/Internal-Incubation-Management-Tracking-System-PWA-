@@ -153,6 +153,7 @@
     "featureRetired": "This feature has been retired and is no longer accessible.",
     "assignmentOutsideProject": "Only a member of this project can assign its tasks to someone else.",
     "projectRequired": "Choose a project.",
-    "projectClosed": "This project is closed or archived."
+    "projectClosed": "This project is closed or archived.",
+    "declineReasonRequired": "Give a reason to decline this task."
   }
 }

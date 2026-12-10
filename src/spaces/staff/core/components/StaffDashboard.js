@@ -18,6 +18,8 @@ import QuickCreateModal from "./QuickCreateModal";
 import { buildMeetingPayload, buildTaskPayload, dateKey, isoWeek, normalizeEvents } from "@/components/shared/calendar/calendarModel";
 import { recentWeeks, todayTasks, uniquePrograms, weekRecord } from "@/components/shared/dashboardModel";
 import { notify } from "@/components/shared/notify";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
 
 // Module scope: the data hook keys its read on these, so inline arrows would
 // refetch on every render.
@@ -58,6 +60,7 @@ async function send(url, method, body) {
  */
 export default function StaffDashboard() {
   const { t } = useI18n();
+  const { prompt: dialogPrompt } = useDialogs();
   const router = useRouter();
   const googleCalendar = useGoogleCalendar({ t });
   const { user, cid } = useSessionUser();
@@ -162,12 +165,19 @@ export default function StaffDashboard() {
   };
 
   const onAssignmentAction = async (taskId, action) => {
+    // Declining asks for the (required) reason; cancelling changes nothing.
+    let reason;
+    if (action === "declined") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setActionId(taskId);
     const result = await send("/api/tasks/assignment-action", "POST", {
       task_id: taskId,
       user_id: cid,
       user_name: user?.name,
       action,
+      reason,
     });
     setActionId(null);
     if (result.ok) refreshAll();

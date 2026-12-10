@@ -1,5 +1,6 @@
 "use client";
 
+
 import { Sun, Moon, Monitor, Bell, ChevronRight, ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { tnav, navCrumb, profileHrefFor } from "./navigation";
@@ -15,6 +16,9 @@ import { notificationText } from "@/lib/notificationText";
 import { useGoogleCalendar } from "@/components/shared/integrations/useGoogleCalendar";
 import GoogleCalendarConnect from "@/components/shared/integrations/GoogleCalendarConnect";
 import UserAvatar from "@/components/ui/UserAvatar";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
+
 
 export default function ShellHeader({
   pathname,
@@ -41,6 +45,7 @@ export default function ShellHeader({
   setPendingAssignments,
   setMobileMenuOpen,
 }) {
+  const { prompt: dialogPrompt } = useDialogs();
   // Every role can connect its own Google Calendar from here (one place, all users).
   const googleCalendar = useGoogleCalendar({ t });
   return (
@@ -428,6 +433,9 @@ export default function ShellHeader({
                                 </button>
                                 <button
                                   onClick={async () => {
+                                    // A decline needs its reason; cancelling changes nothing.
+                                    const reason = await askDeclineReason(dialogPrompt, t);
+                                    if (!reason) return;
                                     setPendingAssignments([]);
                                     try {
                                       const saved = JSON.parse(
@@ -449,6 +457,7 @@ export default function ShellHeader({
                                           body: JSON.stringify({
                                             assignment_id: pendingAss.id,
                                             action: "decline",
+                                            reason,
                                           }),
                                         });
                                       }

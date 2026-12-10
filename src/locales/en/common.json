@@ -188,7 +188,29 @@
     "assignedBy": "Assigned by {name}",
     "assignedByLabel": "Assigned by",
     "inProject": "Project: {name}",
-    "projectCreatedBy": "Created by {name}"
+    "projectCreatedBy": "Created by {name}",
+    "notifications": {
+      "taskDeclined": {
+        "title": "Task declined",
+        "message": "{actor} declined the task “{task}”. Reason: {reason}"
+      }
+    },
+    "declineReason": {
+      "title": "Decline this task",
+      "message": "Why are you declining this task?\nThe person who assigned it will see your reason.",
+      "placeholder": "e.g. I am already full this week",
+      "confirm": "Decline"
+    },
+    "reassignTask": {
+      "button": "Reassign",
+      "title": "Reassign the task",
+      "hint": "Choose who should take “{task}” instead.",
+      "declinedBy": "Declined by {actor}: “{reason}”",
+      "submit": "Send the assignment",
+      "done": "Assignment sent to {name}.",
+      "failed": "The task could not be reassigned.",
+      "dismiss": "Dismiss"
+    }
   },
   "dashboard": {
     "myTasks": "My Tasks",

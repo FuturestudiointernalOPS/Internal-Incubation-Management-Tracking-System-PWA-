@@ -8,10 +8,14 @@
  *
  * Pure: no db, no React. `t` is the caller's translator.
  */
+const TEMPLATE_PREFIXES = ["crm.", "common.notifications."];
+
 export function notificationText(notification, t) {
   const key = notification?.template_key;
 
-  if (typeof key === "string" && key.startsWith("crm.")) {
+  // Translatable families: CRM alerts and the shared notification templates
+  // (e.g. "a task you assigned was declined").
+  if (typeof key === "string" && TEMPLATE_PREFIXES.some((prefix) => key.startsWith(prefix))) {
     let params = notification.params;
     if (typeof params === "string") {
       try {

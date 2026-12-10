@@ -32,6 +32,21 @@ import {
 } from "@/lib/identity";
 
 import { PermissionProvider, usePermissions } from "@/lib/PermissionProvider";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
+import ReassignTaskDialog from "@/components/shared/tasks/ReassignTaskDialog";
+import { notify } from "@/components/shared/notify";
+
+/** A notification's params as an object (stored as JSON). */
+function noticeParams(notification) {
+  const raw = notification?.params;
+  if (raw && typeof raw === "object") return raw;
+  try {
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
 
 
 // The bell opens a GLANCE, not an inbox: only this many unread rows are listed
@@ -92,6 +107,7 @@ function getShellUserServerSnapshot() {
 
 
 function DashboardLayoutInner({ children, role = "super_admin", modals, fullWidth = false }) {
+  const { prompt: dialogPrompt } = useDialogs();
   const legacyCollapsed = useSyncExternalStore(subscribeParticipantCollapse, readLegacyCollapse, expandedServerSnapshot);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
@@ -410,15 +426,44 @@ function DashboardLayoutInner({ children, role = "super_admin", modals, fullWidt
     } catch (_) {}
   };
 
-  // Accept/decline a pending task assignment, same optimistic clear.
+  // A task this person assigned was declined: the latest unread notice is shown
+  // as a banner (reason + reassign) until it is reassigned or dismissed.
+  const [reassignFrom, setReassignFrom] = useState(null);
+  const declinedNotice =
+    (notifications || []).find(
+      (notification) => notification.type === "task_assignment_declined" && !notification.is_read,
+    ) || null;
+  const declinedNoticeParams = noticeParams(declinedNotice);
+  const markNoticeRead = async (notice) => {
+    if (!notice) return;
+    setNotifications((previous) =>
+      previous.map((entry) => (entry.id === notice.id ? { ...entry, is_read: 1 } : entry)),
+    );
+    try {
+      await fetch("/api/notifications", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: notice.id, action: "read" }),
+      });
+      fetchNotifications({ force: true });
+    } catch (_) {}
+  };
+
+  // Accept/decline a pending task assignment, same optimistic clear. Declining
+  // asks for the (required) reason first; cancelling leaves the banner as it is.
   const respondToTaskAssignment = async (action) => {
     const assignment = pendingAssignments[0];
+    let reason;
+    if (action === "decline") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setPendingAssignments([]);
     try {
       await fetch("/api/tasks/assignments", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ assignment_id: assignment.id, action }),
+        body: JSON.stringify({ assignment_id: assignment.id, action, reason }),
       });
       fetchNotifications();
     } catch (_) {}
@@ -515,8 +560,25 @@ function DashboardLayoutInner({ children, role = "super_admin", modals, fullWidt
               onDeclineInvite={() => respondToProjectInvite("decline")}
               onAcceptAssignment={() => respondToTaskAssignment("accept")}
               onDeclineAssignment={() => respondToTaskAssignment("decline")}
+              declinedNotice={declinedNotice}
+              onReassignDeclined={
+                declinedNoticeParams.assignment_id ? () => setReassignFrom(declinedNotice) : null
+              }
+              onDismissDeclined={() => markNoticeRead(declinedNotice)}
               t={t}
             />
+            {reassignFrom && (
+              <ReassignTaskDialog
+                params={noticeParams(reassignFrom)}
+                onClose={() => setReassignFrom(null)}
+                onDone={({ name }) => {
+                  const notice = reassignFrom;
+                  setReassignFrom(null);
+                  notify("success", t("common.reassignTask.done", { name }));
+                  markNoticeRead(notice);
+                }}
+              />
+            )}
             <div className={isFullWidth ? "w-full animate-in" : "max-w-[1400px] mx-auto animate-in"}>{children}</div>
           </main>
           {modals}

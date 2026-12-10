@@ -188,7 +188,29 @@
     "assignedBy": "Assignée par {name}",
     "assignedByLabel": "Assignée par",
     "inProject": "Projet : {name}",
-    "projectCreatedBy": "Créé par {name}"
+    "projectCreatedBy": "Créé par {name}",
+    "notifications": {
+      "taskDeclined": {
+        "title": "Tâche refusée",
+        "message": "{actor} a refusé la tâche « {task} ». Motif : {reason}"
+      }
+    },
+    "declineReason": {
+      "title": "Refuser cette tâche",
+      "message": "Pourquoi refusez-vous cette tâche ?\nLa personne qui vous l'a assignée verra votre motif.",
+      "placeholder": "ex. Je suis déjà complet cette semaine",
+      "confirm": "Refuser"
+    },
+    "reassignTask": {
+      "button": "Réassigner",
+      "title": "Réassigner la tâche",
+      "hint": "Choisissez qui doit prendre « {task} » à la place.",
+      "declinedBy": "Refusée par {actor} : « {reason} »",
+      "submit": "Envoyer l'assignation",
+      "done": "Assignation envoyée à {name}.",
+      "failed": "La tâche n'a pas pu être réassignée.",
+      "dismiss": "Ignorer"
+    }
   },
   "dashboard": {
     "myTasks": "Mes Tâches",

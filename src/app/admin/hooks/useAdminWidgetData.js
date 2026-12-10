@@ -4,12 +4,15 @@ import { useState, useCallback, useEffect, useMemo } from "react";
 import { cacheGet, cacheSet } from "@/lib/hooks/useApi";
 import { isPlatformOwnerRole } from "@/lib/identity";
 import { formatDate, getCalendarDays } from "@/spaces/admin/components/dashboard-page/constants";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
 
 // `externalItems`: extra read-only calendar entries (events from the user's
 // "Future Studio" Google Calendar), merged into the calendar only.
 const NO_EXTERNAL_ITEMS = [];
 
 export function useAdminWidgetData({ t, lang, externalItems = NO_EXTERNAL_ITEMS }) {
+  const { prompt: dialogPrompt } = useDialogs();
   const [tasks, setTasks] = useState([]);
   const [selectedTask, setSelectedTask] = useState(null);
   const [assignments, setAssignments] = useState([]);
@@ -98,6 +101,12 @@ export function useAdminWidgetData({ t, lang, externalItems = NO_EXTERNAL_ITEMS 
   };
 
   const handleAssignmentAction = async (task, action) => {
+    // Declining asks for the (required) reason; cancelling changes nothing.
+    let reason;
+    if (action === "declined") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setProcessingId(task.id);
     try {
       await fetch("/api/tasks/assignment-action", {
@@ -110,6 +119,7 @@ export function useAdminWidgetData({ t, lang, externalItems = NO_EXTERNAL_ITEMS 
               localStorage.getItem("user") || "{}",
             ).cid || "sa",
           action,
+          reason,
         }),
       });
       fetchWidgetData();

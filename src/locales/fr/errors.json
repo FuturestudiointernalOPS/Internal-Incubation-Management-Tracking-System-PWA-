@@ -153,6 +153,7 @@
     "featureRetired": "Cette fonctionnalité a été retirée et n'est plus accessible.",
     "assignmentOutsideProject": "Seul un membre de ce projet peut en assigner les tâches à quelqu'un d'autre.",
     "projectRequired": "Choisissez un projet.",
-    "projectClosed": "Ce projet est clôturé ou archivé."
+    "projectClosed": "Ce projet est clôturé ou archivé.",
+    "declineReasonRequired": "Indiquez un motif pour refuser cette tâche."
   }
 }

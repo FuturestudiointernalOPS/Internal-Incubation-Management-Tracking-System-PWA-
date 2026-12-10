@@ -192,3 +192,28 @@ export async function markTaskCompleted(task_id) {
     args: [parseInt(task_id)],
   });
 }
+
+/**
+ * "Task declined" notice for the person who assigned it: translatable
+ * (`template_key` + `params`, rendered by notificationText) and linked to the
+ * task, so the reader can reassign it from the notification. `params` carries
+ * the actor, the task title, the reason and the assignment/task ids.
+ */
+export async function createTaskDeclinedNotice({ recipientId, title, message, params, taskId }) {
+  return db.execute({
+    sql: `INSERT INTO v2_notifications
+            (recipient_id, title, message, type, is_read, created_at, template_key, params, entity_task_id)
+          VALUES (?, ?, ?, 'task_assignment_declined', 0, NOW(), 'common.notifications.taskDeclined', ?::jsonb, ?)`,
+    args: [recipientId, title, message, JSON.stringify(params || {}), taskId != null ? String(taskId) : null],
+  });
+}
+
+/** The latest ACCEPTED assignment of a task to one person (who gave it to them). */
+export async function getLatestAcceptedAssignment(taskId, assigneeId) {
+  return db.execute({
+    sql: `SELECT * FROM task_assignments
+           WHERE task_id = ? AND assignee_id = ? AND status = 'accepted'
+           ORDER BY id DESC LIMIT 1`,
+    args: [parseInt(taskId), String(assigneeId)],
+  });
+}

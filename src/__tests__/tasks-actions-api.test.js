@@ -347,7 +347,7 @@ describe("POST /api/tasks/assignments", () => {
     mockState.assignment = pending();
     mockState.assignmentTask = { title: "Do it" };
     const res = await assignments.POST(
-      jsonReq({ assignment_id: 1, action: "decline" }),
+      jsonReq({ assignment_id: 1, action: "decline", reason: "Already full this week" }),
     );
     const data = await readJson(res);
     expect(res.status).toBe(200);
@@ -357,6 +357,22 @@ describe("POST /api/tasks/assignments", () => {
       query.sql.includes("INSERT INTO v2_notifications"),
     );
     expect(notif.args[0]).toBe("assigner-1");
+    // The assigner's notice is translatable and carries the reason and what a
+    // reassignment needs.
+    expect(notif.sql).toContain("task_assignment_declined");
+    const params = JSON.parse(notif.args.find((arg) => typeof arg === "string" && arg.startsWith("{")));
+    expect(params).toMatchObject({ reason: "Already full this week", assignment_id: 1, task: "Do it" });
+  });
+
+  test("declining without a reason is refused and changes nothing", async () => {
+    mockState.assignment = pending();
+    mockState.assignmentTask = { title: "Do it" };
+    const res = await assignments.POST(
+      jsonReq({ assignment_id: 1, action: "decline", reason: "   " }),
+    );
+    expect(res.status).toBe(400);
+    expect((await readJson(res)).error).toBe("errors.declineReasonRequired");
+    expect(count("UPDATE task_assignments SET status = 'declined'")).toBe(0);
   });
 
   test("reassign requires a new assignee", async () => {
@@ -465,7 +481,7 @@ describe("POST /api/tasks/assignment-action", () => {
       project_id: "P1",
     };
     const res = await assignmentAction.POST(
-      jsonReq({ task_id: 1, user_id: "user-1", action: "declined" }),
+      jsonReq({ task_id: 1, user_id: "user-1", action: "declined", reason: "Not my area" }),
     );
     const data = await readJson(res);
     expect(res.status).toBe(200);
@@ -478,6 +494,15 @@ describe("POST /api/tasks/assignment-action", () => {
       query.sql.includes("INSERT INTO v2_notifications"),
     );
     expect(notif.args[0]).toBe("assigner-1");
+  });
+
+  test("handing a task back without a reason is refused", async () => {
+    mockState.task = { id: 1, title: "T", assigned_to: "user-1", status: "in_progress", project_id: "P1" };
+    const res = await assignmentAction.POST(
+      jsonReq({ task_id: 1, user_id: "user-1", action: "declined" }),
+    );
+    expect(res.status).toBe(400);
+    expect(executedQueries.some((query) => query.sql.includes("assigned_to = NULL"))).toBe(false);
   });
 
   test("completing the assignment completes the task", async () => {

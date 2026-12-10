@@ -20,13 +20,14 @@
 
 import { getTaskById } from "@/models/tasks";
 import { logAuditEvent } from "@/services/tasks/auditLog";
+import { cleanDeclineReason, notifyTaskDeclined } from "./declineNotice";
+import { declineAssignment, getLatestAcceptedAssignment } from "@/models/taskAssignments";
 import { logTaskEvent, ACTION_TYPES } from "@/models/taskAudit";
 import { completeCarryoverAncestors } from "@/models/taskCarryover";
 import {
   markTaskAccepted,
   markTaskDeclined,
   getTaskAssignerFromLog,
-  createDeclineNotification,
   markTaskCompleted,
 } from "@/models/taskAssignments";
 
@@ -40,6 +41,7 @@ export async function applyAssignmentAction({
   userId,
   userName,
   action,
+  reason,
   sessionCid,
 }) {
   const task = await getTaskById(taskId);
@@ -91,6 +93,12 @@ export async function applyAssignmentAction({
   }
 
   if (action === "declined") {
+    // Handing a task back needs a reason: the assigner is told why.
+    const declineReason = cleanDeclineReason(reason);
+    if (!declineReason) {
+      return { status: 400, error: "errors.declineReasonRequired" };
+    }
+
     await markTaskDeclined(taskId);
 
     await logAuditEvent({
@@ -99,8 +107,8 @@ export async function applyAssignmentAction({
       user_id: userId,
       user_name: userName || "",
       action: "assignment_declined",
-      details: `Assignment declined for task "${task.title}"`,
-      metadata: { title: task.title, task_id: taskId },
+      details: `Assignment declined for task "${task.title}": ${declineReason}`,
+      metadata: { title: task.title, task_id: taskId, reason: declineReason },
     });
 
     await logTaskEvent({
@@ -111,21 +119,31 @@ export async function applyAssignmentAction({
       action_type: ACTION_TYPES.TASK_UPDATED,
       previous_state: { status: task.status, assigned_to: task.assigned_to },
       new_state: { status: "pending", assigned_to: null },
-      description: `Task "${task.title}" declined by ${userName || userId}`,
+      description: `Task "${task.title}" declined by ${userName || userId}: ${declineReason}`,
     });
 
-    // Notify the original assigner when the assignment log still knows them.
+    // Who gave the task: the accepted assignment (closed as declined, so it can
+    // be reassigned from the notice), else the assignment log.
     try {
-      const assignerLog = await getTaskAssignerFromLog(taskId);
-      if (assignerLog.rows.length > 0) {
-        const assignerId = assignerLog.rows[0].actor_id;
-        await createDeclineNotification(
-          assignerId,
-          "Assignment Declined",
-          `${userName || userId} declined the task "${task.title}".`,
-          "assignment",
-        );
+      let assignerId = null;
+      let assignmentId = null;
+      const accepted = (await getLatestAcceptedAssignment(taskId, userId)).rows?.[0];
+      if (accepted) {
+        assignerId = accepted.assigner_id;
+        assignmentId = accepted.id;
+        await declineAssignment(accepted.id);
+      } else {
+        const assignerLog = await getTaskAssignerFromLog(taskId);
+        assignerId = assignerLog.rows?.[0]?.actor_id || null;
       }
+      await notifyTaskDeclined({
+        recipientId: assignerId,
+        actor: userName || userId,
+        taskTitle: task.title,
+        reason: declineReason,
+        assignmentId,
+        taskId,
+      });
     } catch (notifErr) {
       console.error("Decline notification failed:", notifErr.message);
     }
