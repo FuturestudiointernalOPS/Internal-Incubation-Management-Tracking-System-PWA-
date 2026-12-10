@@ -1,6 +1,8 @@
 {
   "venture": {
     "timeline": {
+      "types": {"milestone": "Jalon", "task": "Tâche", "deliverable": "Livrable"},
+      "details": {"open": "Cliquer pour voir les détails", "type": "Type", "status": "Statut", "progress": "Avancement", "start": "Début", "due": "Échéance", "milestone": "Jalon", "notSet": "Non définie", "overdueHint": "En retard : l'échéance est passée et ce n'est pas terminé", "overdueTitle": "En retard", "overdueBody": "L'échéance ({date}) est passée et cet élément n'est terminé qu'à {progress} %. Le « ! » rouge apparaît sur chaque élément dans ce cas."},
       "weekOfMonth": "Semaine {n}"
     },
     "wizard": {

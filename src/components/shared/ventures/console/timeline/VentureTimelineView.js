@@ -7,6 +7,8 @@ ArrowLeft, Loader2, AlertCircle, CheckCircle2, Calendar, Clock,
   Flag, BarChart3, RefreshCw, Target, Route, ChevronLeft, ChevronRight,
 } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
+import AppModal from "@/components/ui/AppModal";
+import { formatLabel } from "@/lib/constants";
 
 // ─── Module-scope readers ────────────────────────────────────────────────────
 // The reading hook keys its internal work on these, so they are made once here
@@ -55,6 +57,8 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
   const [zoom, setZoom] = useState("week"); // day | week | month
   // How many days, weeks or months the Gantt window is moved away from today.
   const [shift, setShift] = useState(0);
+  // The Gantt row whose details are open (a click on the row opens them).
+  const [openRow, setOpenRow] = useState(null);
   // Snapshot the clock once per render — reading it mid-render is impure.
   const [now] = useState(() => Date.now());
 
@@ -326,12 +330,20 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
                       const bar = barFor(row);
                       const isOverdue = overdue.some((overdueItem) => overdueItem.id === row.id);
                       return (
-                        <div key={row.id} className="flex items-center gap-2 py-1.5">
+                        <div key={row.id} role="button" tabIndex={0}
+                          onClick={() => setOpenRow(row)}
+                          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpenRow(row); } }}
+                          title={t("venture.timeline.details.open")}
+                          className="flex items-center gap-2 py-1.5 rounded cursor-pointer hover:bg-[var(--surface-2)]">
                           <div className="w-48 shrink-0 flex items-center gap-2 min-w-0">
                             <span className={`w-1.5 h-1.5 rounded-full ${colors.bg} shrink-0`} />
                             <span className="text-[9px] font-bold text-[var(--text-primary)] truncate">{row.title}</span>
-                            <span className={`text-[6px] font-black uppercase px-1 py-0.5 rounded ${colors.bg} ${colors.text} shrink-0`}>{row.type}</span>
-                            {isOverdue && <AlertCircle className="w-3 h-3 text-rose-400 shrink-0" />}
+                            <span className={`text-[6px] font-black uppercase px-1 py-0.5 rounded ${colors.bg} ${colors.text} shrink-0`}>{t(`venture.timeline.types.${row.type}`)}</span>
+                            {isOverdue && (
+                              <span title={t("venture.timeline.details.overdueHint")} aria-label={t("venture.timeline.details.overdueHint")} className="shrink-0 inline-flex">
+                                <AlertCircle className="w-3 h-3 text-rose-400" />
+                              </span>
+                            )}
                           </div>
                           <div className="flex-1 relative h-6 bg-tertiary rounded">
                             {columns.slice(1).map((column) => (
@@ -353,6 +365,60 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
             )}
           </div>
         )}
+
+        {/* The details of one Gantt row: what it is, its dates and state, and —
+            when the red "!" shows — why it is overdue. */}
+        <AppModal isOpen={Boolean(openRow)} onClose={() => setOpenRow(null)} title={openRow?.title || ""}>
+          {openRow && (() => {
+            const fmt = (value) => {
+              const ms = toMs(value);
+              return ms == null
+                ? t("venture.timeline.details.notSet")
+                : new Date(ms).toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" });
+            };
+            const camel = String(openRow.status || "").replace(/_([a-z])/g, (_match, letter) => letter.toUpperCase());
+            const translated = camel ? t(`status.${camel}`) : "";
+            const statusText = !camel ? "—" : translated === `status.${camel}` ? formatLabel(openRow.status) : translated;
+            const parent = openRow.parent_id ? rows.find((candidate) => candidate.id === openRow.parent_id) : null;
+            const isOverdue = overdue.some((overdueItem) => overdueItem.id === openRow.id);
+            const facts = [
+              [t("venture.timeline.details.type"), t(`venture.timeline.types.${openRow.type}`)],
+              [t("venture.timeline.details.status"), statusText],
+              [t("venture.timeline.details.progress"), `${openRow.progress || 0}%`],
+              [t("venture.timeline.details.start"), fmt(openRow.start_date)],
+              [t("venture.timeline.details.due"), fmt(openRow.end_date)],
+              ...(parent ? [[t("venture.timeline.details.milestone"), parent.title]] : []),
+            ];
+            return (
+              <div className="space-y-4">
+                {isOverdue && (
+                  <div className="flex gap-2 p-3 rounded-xl bg-rose-500/5 border border-rose-500/20">
+                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-bold text-rose-400">{t("venture.timeline.details.overdueTitle")}</p>
+                      <p className="text-xs text-[var(--text-secondary)] mt-1">
+                        {t("venture.timeline.details.overdueBody", { date: fmt(openRow.end_date), progress: openRow.progress || 0 })}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                <dl className="grid grid-cols-2 gap-3">
+                  {facts.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-[9px] font-black uppercase tracking-widest text-slate-500">{label}</dt>
+                      <dd className="text-sm text-[var(--text-primary)] mt-0.5">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div>
+                  <div className="w-full bg-tertiary rounded-full h-1.5 overflow-hidden">
+                    <div className="h-full rounded-full bg-[var(--progress-fill)]" style={{ width: `${Math.min(openRow.progress || 0, 100)}%` }} />
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </AppModal>
 
         {/* Progress View */}
         {view === "progress" && (

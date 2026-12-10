@@ -1,6 +1,8 @@
 {
   "venture": {
     "timeline": {
+      "types": {"milestone": "Milestone", "task": "Task", "deliverable": "Deliverable"},
+      "details": {"open": "Click to see the details", "type": "Type", "status": "Status", "progress": "Progress", "start": "Start", "due": "Due", "milestone": "Milestone", "notSet": "Not set", "overdueHint": "Overdue: the due date has passed and it is not finished", "overdueTitle": "Overdue", "overdueBody": "The due date ({date}) has passed and this item is only {progress}% complete. The red “!” shows on every item in this case."},
       "weekOfMonth": "Week {n}"
     },
     "wizard": {
