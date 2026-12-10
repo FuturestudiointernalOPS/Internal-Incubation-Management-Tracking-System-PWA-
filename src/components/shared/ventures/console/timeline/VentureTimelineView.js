@@ -153,7 +153,7 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
     <>
       <div className={embedded ? "space-y-8" : "space-y-8 pb-20"}>
         {/* Header (standalone only — the Project page carries its own) */}
-        <div className={`flex flex-col md:flex-row ${embedded ? "justify-end" : "justify-between"} items-start md:items-center gap-4`}>
+        <div className={`flex flex-col md:flex-row ${embedded ? "justify-start" : "justify-between"} items-start md:items-center gap-4`}>
           {!embedded && (
           <div>
             <button onClick={() => router.push(`/admin/ventures/${id}`)}
