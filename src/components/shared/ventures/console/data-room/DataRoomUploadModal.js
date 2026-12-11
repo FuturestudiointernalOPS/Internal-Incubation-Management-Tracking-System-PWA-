@@ -284,7 +284,7 @@ function InlineShell({ children }) {
   );
 }
 
-export function Overlay({ children, onClose, label }) {
+export function Overlay({ children, onClose, label, wide = false }) {
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm"
@@ -293,7 +293,7 @@ export function Overlay({ children, onClose, label }) {
       aria-label={label}
     >
       <div
-        className="w-full max-w-lg max-h-[86vh] overflow-y-auto rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] p-5"
+        className={`w-full ${wide ? "max-w-5xl" : "max-w-lg"} max-h-[92vh] overflow-y-auto rounded-2xl border border-[var(--border-primary)] bg-[var(--bg-tertiary)] p-5`}
         onClick={(event) => event.stopPropagation()}
       >
         {children}

@@ -1812,6 +1812,7 @@
       "createdBy": "Créée par {name}",
       "noNotes": "Aucune note",
       "noteCount": "Notes : {count}",
+      "tabs": {"upcoming": "À venir", "past": "Passées"},
       "when": {"upcoming": "À venir", "today": "Aujourd'hui", "past": "Passée", "cancelled": "Annulée"},
       "reportAction": "Compte rendu de séance",
       "reportNotes": "Notes de séance",

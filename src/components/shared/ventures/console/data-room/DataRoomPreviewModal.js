@@ -64,6 +64,9 @@ export default function DataRoomPreviewModal({ documentEntry, ventureId, t, canR
     (status === "verified" || status === "rejected") &&
     Number(documentEntry?.reviewed_version || 0) === Number(documentEntry?.current_version || 1);
   const [office, setOffice] = useState({ html: null, failed: false });
+  // The browser fetches the file itself: say so until it has arrived.
+  const [loaded, setLoaded] = useState(false);
+  const awaitingFile = Boolean(url) && (kind === "image" || kind === "frame") && !loaded;
 
   useEffect(() => {
     if (!url || (kind !== "docx" && kind !== "xlsx")) return undefined;
@@ -104,7 +107,7 @@ export default function DataRoomPreviewModal({ documentEntry, ventureId, t, canR
   };
 
   return (
-    <Overlay onClose={onClose} label={t("dataRoom.preview.title")}>
+    <Overlay onClose={onClose} label={t("dataRoom.preview.title")} wide>
       <div className="space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -125,12 +128,17 @@ export default function DataRoomPreviewModal({ documentEntry, ventureId, t, canR
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--border-primary)] bg-surface-2 overflow-hidden" style={{ height: "60vh" }}>
+        <div className="relative rounded-xl border border-[var(--border-primary)] bg-surface-2 overflow-hidden" style={{ height: "66vh" }}>
+          {awaitingFile ? (
+            <div className="absolute inset-0 flex items-center justify-center gap-2 text-xs text-[var(--text-secondary)] pointer-events-none">
+              <Loader2 size={18} className="animate-spin" /> {t("common.loading")}
+            </div>
+          ) : null}
           {url && kind === "image" ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={url} alt={documentTitle(documentEntry)} className="w-full h-full object-contain" />
+            <img src={url} alt={documentTitle(documentEntry)} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} className="relative w-full h-full object-contain" />
           ) : url && kind === "frame" ? (
-            <iframe src={url} title={documentTitle(documentEntry)} className="w-full h-full" />
+            <iframe src={url} title={documentTitle(documentEntry)} onLoad={() => setLoaded(true)} className="relative w-full h-full" />
           ) : url && office.html ? (
             // No scripts, no same-origin access: the page is only what the file said.
             <iframe sandbox="" srcDoc={office.html} title={documentTitle(documentEntry)} className="w-full h-full bg-white" />
