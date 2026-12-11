@@ -2,7 +2,7 @@
 
 import { Loader2, Plus, X } from "lucide-react";
 import VenturePersonField from "@/components/shared/ventures/console/VenturePersonField";
-import { STATUS_ORDER, STATUS_CFG } from "./taskConstants";
+import { STATUS_ORDER, statusLabel } from "./taskConstants";
 
 export default function VentureTaskModal({
   t,
@@ -40,7 +40,7 @@ export default function VentureTaskModal({
                 <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-1.5 block">Status</label>
                 <select value={tForm.status} onChange={(event) => setTForm((previous) => ({ ...previous, status: event.target.value }))}
                   className="w-full bg-primary border border-[var(--border-primary)] rounded-xl px-4 py-3 text-sm font-bold text-[var(--text-primary)] outline-none">
-                  {STATUS_ORDER.map((status) => <option key={status} value={status}>{STATUS_CFG[status]?.label || status}</option>)}
+                  {STATUS_ORDER.map((status) => <option key={status} value={status}>{statusLabel(t, status)}</option>)}
                 </select>
               </div>
               <div>

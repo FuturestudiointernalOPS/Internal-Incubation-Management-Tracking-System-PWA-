@@ -14,6 +14,7 @@ import {
 } from "@/spaces/admin/components/projects/list/constants";
 import ProjectsContent from "@/spaces/admin/components/projects/list/ProjectsContent";
 import ProjectsModals from "@/spaces/admin/components/projects/list/ProjectsModals";
+import CreateProjectDialog from "@/components/shared/projects/CreateProjectDialog";
 
 /**
  * SUPER ADMIN PROJECTS DASHBOARD
@@ -29,19 +30,6 @@ export default function AdminProjects() {
   const [filterStatus, setFilterStatus] = useState("all");
   const [showMemberModal, setShowMemberModal] = useState(null);
   const [projectMembers, setProjectMembers] = useState({});
-  const [newProject, setNewProject] = useState({
-    name: "",
-    description: "",
-    leads: [],
-    conceptNoteUrl: "",
-    conceptNoteUrlInput: "",
-    start_date: "",
-    end_date: "",
-  });
-  const [conceptNoteFile, setConceptNoteFile] = useState(null);
-  const [uploadingConcept, setUploadingConcept] = useState(false);
-  const [selectedMembers, setSelectedMembers] = useState([]);
-  const [creating, setCreating] = useState(false);
 
   // Who is signed in, from the shell's session cache: no request of its own, and
   // no dependence on the browser's stored copy.
@@ -82,12 +70,12 @@ export default function AdminProjects() {
     transform: pickAnalytics,
   });
 
-  // The staff list is read while the create dialog is open, which is what the old
-  // code expressed by fetching it from the button that opens it.
-  const { data: allStaff } = useApi(showCreateModal ? "/api/contacts" : null, {
+  // The staff list feeds the project editor (leads and collaborators), so it is
+  // read while the editor is open.
+  const { data: allStaff } = useApi(showMemberModal ? "/api/contacts" : null, {
     defaultValue: EMPTY_LIST,
     transform: pickActiveStaff,
-    deps: [showCreateModal],
+    deps: [Boolean(showMemberModal)],
   });
 
   const [editProject, setEditProject] = useState({
@@ -201,71 +189,19 @@ export default function AdminProjects() {
     }
   };
 
-  const handleCreateProject = async () => {
-    if (!newProject.name.trim()) return;
-    setCreating(true);
-    try {
-      const response = await fetch("/api/projects", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: newProject.name.trim(),
-          description: newProject.description || null,
-          concept_note_url:
-            newProject.conceptNoteUrl || newProject.conceptNoteUrlInput || null,
-          assigned_pm_ids: newProject.leads,
-          start_date: newProject.start_date || null,
-          end_date: newProject.end_date || null,
-          status: "Active",
-        }),
-      });
-      const data = await response.json();
-      if (data.success && data.project_id) {
-        // Add selected members
-        for (const memberId of selectedMembers) {
-          try {
-            await fetch("/api/projects/members", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                project_id: data.project_id,
-                user_cid: memberId,
-                role: "member",
-              }),
-            });
-          } catch {}
-        }
-        closeCreate();
-        setNewProject({
-          name: "",
-          description: "",
-          leads: [],
-          conceptNoteUrl: "",
-          conceptNoteUrlInput: "",
-        });
-        setConceptNoteFile(null);
-        setSelectedMembers([]);
-        refreshProjects();
-        setToast({
-          type: "success",
-          msg: t("adminMisc.projectsList.projectCreatedToast", {
-            name: newProject.name.trim(),
-          }),
-        });
-      } else {
-        setToast({
-          type: "error",
-          msg: t((data.error || t("adminMisc.projectsList.createFailed")) || "") || (data.error || t("adminMisc.projectsList.createFailed")),
-        });
-      }
-    } catch {
-      setToast({
-        type: "error",
-        msg: t("adminMisc.projectsList.networkError"),
-      });
-    } finally {
-      setCreating(false);
-    }
+  // The new-project dialog owns its own form; the page only reacts to its result.
+  const handleProjectDone = ({ mode, name }) => {
+    closeCreate();
+    refreshProjects();
+    setToast({
+      type: "success",
+      msg: t(
+        mode === "joined"
+          ? "common.projectPicker.joinedToast"
+          : "adminMisc.projectsList.projectCreatedToast",
+        { name },
+      ),
+    });
   };
 
   const handleRemoveMember = async (projectId, userCid) => {
@@ -384,51 +320,8 @@ export default function AdminProjects() {
     }
   };
 
-  const handleAddCollaboratorFromSelect = () => {
-    const selectElement = document.getElementById("add-collab-select");
-    if (selectElement?.value) {
-      handleAddMember(showMemberModal, selectElement.value);
-      selectElement.value = "";
-    }
-  };
-
-  const updateNewField = (patch) =>
-    setNewProject((previous) => ({ ...previous, ...patch }));
-
-  const toggleNewLead = (staffId, checked) =>
-    setNewProject((previous) => ({
-      ...previous,
-      leads: checked
-        ? [...previous.leads, staffId]
-        : previous.leads.filter((id) => id !== staffId),
-    }));
-
-  const toggleSelectedMember = (staffId, isSelected) =>
-    setSelectedMembers((prev) =>
-      isSelected
-        ? prev.filter((id) => id !== staffId)
-        : [...prev, staffId],
-    );
-
-  const handleUploadConcept = async () => {
-    if (!conceptNoteFile) return;
-    setUploadingConcept(true);
-    try {
-      const { uploadFile } = await import("@/lib/storage");
-      const uploadResult = await uploadFile(
-        "project-files",
-        `concepts/${Date.now()}-${conceptNoteFile.name}`,
-        conceptNoteFile,
-      );
-      if (uploadResult.success) {
-        updateNewField({ conceptNoteUrl: uploadResult.url });
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setUploadingConcept(false);
-      setConceptNoteFile(null);
-    }
+  const handleAddCollaboratorFromSelect = (userCid) => {
+    if (userCid) handleAddMember(showMemberModal, userCid);
   };
 
   return (
@@ -456,8 +349,6 @@ export default function AdminProjects() {
 
       <ProjectsModals
         showMemberModal={showMemberModal}
-        showCreateModal={showCreateModal}
-        canCreate={canCreate}
         editProject={editProject}
         onEditFieldChange={updateEditField}
         onToggleEditLead={toggleEditLead}
@@ -472,19 +363,11 @@ export default function AdminProjects() {
         projectMembers={projectMembers}
         onRemoveMember={handleRemoveMember}
         onAddCollaborator={handleAddCollaboratorFromSelect}
-        newProject={newProject}
-        onNewFieldChange={updateNewField}
-        onToggleNewLead={toggleNewLead}
-        conceptNoteFile={conceptNoteFile}
-        onNewConceptFileChange={setConceptNoteFile}
-        uploadingConcept={uploadingConcept}
-        onUploadConcept={handleUploadConcept}
-        selectedMembers={selectedMembers}
-        onToggleMember={toggleSelectedMember}
-        creating={creating}
-        onCloseCreate={closeCreate}
-        onCreateProject={handleCreateProject}
       />
+
+      {showCreateModal && canCreate && (
+        <CreateProjectDialog onClose={closeCreate} onDone={handleProjectDone} />
+      )}
     </>
   );
 }

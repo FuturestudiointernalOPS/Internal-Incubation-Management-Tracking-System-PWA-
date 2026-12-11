@@ -66,7 +66,7 @@ describe("POST /api/tasks — date validation", () => {
     expect(res.status).toBe(400);
     const data = await readJson(res);
     expect(data.success).toBe(false);
-    expect(data.error.toLowerCase()).toContain("past");
+    expect(data.error).toBe("errors.startDateNotInCurrentWeek");
   });
 
   test("rejects a due date earlier than the start date", async () => {

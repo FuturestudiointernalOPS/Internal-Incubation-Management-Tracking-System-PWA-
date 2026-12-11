@@ -20,6 +20,7 @@
     "somethingWrong": "Une erreur est survenue. Veuillez réessayer.",
     "organizationContextChanged": "Votre espace organisation a changé. Choisissez un espace de travail disponible pour continuer.",
     "taskCreateFailed": "Impossible de créer la tâche.",
+    "startDateNotInCurrentWeek": "Vous pouvez antidater une tâche uniquement dans la semaine en cours. L'antidatage se ferme après le samedi.",
     "authRequired": "Authentification requise.",
     "investorProfileRequired": "Un profil investisseur est requis pour cette action.",
     "insufficientPermissions": "Vous n'avez pas les permissions requises pour cette action. Contactez un administrateur pour demander l'accès.",
@@ -150,6 +151,10 @@
     "journeyDeletePlatformOwnerOnly": "Seul un administrateur de la plateforme peut supprimer définitivement un parcours. Archivez-le plutôt.",
     "ventureLifecycleDenied": "Seul le personnel assigné à la venture peut changer son cycle de vie.",
     "startupProfileAccessDenied": "Vous n'êtes pas autorisé à accéder à ce profil de startup.",
-    "featureRetired": "Cette fonctionnalité a été retirée et n'est plus accessible."
+    "featureRetired": "Cette fonctionnalité a été retirée et n'est plus accessible.",
+    "assignmentOutsideProject": "Seul un membre de ce projet peut en assigner les tâches à quelqu'un d'autre.",
+    "projectRequired": "Choisissez un projet.",
+    "projectClosed": "Ce projet est clôturé ou archivé.",
+    "declineReasonRequired": "Indiquez un motif pour refuser cette tâche."
   }
 }

@@ -144,12 +144,14 @@ describe("POST /api/projects", () => {
     expect(inserts[0].args[2]).toBe("Active");
     expect(inserts[0].args[5]).toBe("high");
 
-    // Two leads upserted as members + two notifications
+    // Two leads upserted as members, the creator (from the session) added as a
+    // member, and two notifications (the leads, not the creator).
     const memberInserts = executedQueries.filter((query) =>
       query.sql.includes("INSERT INTO project_members"),
     );
-    expect(memberInserts).toHaveLength(2);
+    expect(memberInserts).toHaveLength(3);
     expect(memberInserts[0].args).toEqual(["77", "pm-1"]);
+    expect(memberInserts[2].args).toEqual(["77", "user-1", "member"]);
     const notifs = executedQueries.filter((query) =>
       query.sql.includes("INSERT INTO v2_notifications"),
     );

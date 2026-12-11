@@ -12,6 +12,7 @@ import {
   insertNotification,
 } from "@/models/tasks";
 import { validateTaskAssignment } from "@/models/contactGroups";
+import { allowProjectTaskAssignment } from "@/services/projects/membership";
 import { pushTaskField } from "./patch";
 
 /**
@@ -62,8 +63,26 @@ export async function applyAssignmentChange(patch, {
   }
 
   // Assign to another user: open a pending assignment (accept/decline).
-  // Contact Group enforcement, waived for a holder of `tasks.moderate`.
-  if (!canModerate) {
+  // A project task uses the project as its shared context (see
+  // allowProjectTaskAssignment); the assignee joins the project.
+  if (task.project_id) {
+    const projectRule = await allowProjectTaskAssignment({
+      projectId: task.project_id,
+      assignerCid: sessionCid || effectiveUserId,
+      assigneeCid: assigned_to,
+      canModerate,
+    });
+    if (!projectRule.allowed) {
+      return {
+        pendingAssignmentCreated,
+        failure: { status: 403, error: "errors.assignmentOutsideProject" },
+      };
+    }
+  }
+
+  // Contact Group enforcement for tasks outside a project, waived for a holder
+  // of `tasks.moderate`.
+  if (!task.project_id && !canModerate) {
     const groupCheck = await validateTaskAssignment(
       effectiveUserId,
       assigned_to,

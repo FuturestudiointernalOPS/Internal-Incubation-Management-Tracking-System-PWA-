@@ -30,7 +30,7 @@ export default function VentureDocumentTypePicker({ scope = "admin", backHref = 
   const { t } = useI18n();
   const router = useRouter();
   const isAdmin = scope === "admin";
-  const basePath = isAdmin ? "/admin/ventures" : "/staff/ventures";
+  const basePath = isAdmin ? "/admin/ventures" : "/staff/lead-manager/ventures";
 
   const { data: ventures, loading, error, status } = useApi(
     isAdmin ? "/api/ventures" : "/api/ventures/assigned",
@@ -100,7 +100,7 @@ export default function VentureDocumentTypePicker({ scope = "admin", backHref = 
           <AppCard
             key={venture.venture_id}
             hover
-            onClick={() => router.push(`${basePath}/${venture.venture_id}/document-types`)}
+            onClick={() => router.push(`${basePath}/${venture.venture_id}?tab=document-types`)}
           >
             <div className="flex items-center justify-between gap-4">
               <div className="min-w-0">

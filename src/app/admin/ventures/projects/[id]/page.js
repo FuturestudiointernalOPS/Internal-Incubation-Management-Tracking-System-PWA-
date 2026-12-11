@@ -55,14 +55,14 @@ export default function ProjectWorkItemsPage() {
         <p className="text-xs text-[var(--text-secondary)] mt-1">{t("venture.projects.subtitle")}</p>
       </div>
 
-      {ventureId && <ProjectsWorkItemsView ventureId={ventureId} emailsHref={`/admin/ventures/projects/${ventureId}/emails`} />}
-
-      {/* WHO the work stands on comes before chasing it: identifying a name is
-          what makes a reminder reach the right address. */}
+      {/* WHO the work stands on (People) opens from beside the Work items
+          heading: identifying a name is what makes a reminder reach the right address. */}
       {ventureId && (
-        <div className="pt-2">
-          <VenturePeoplePanel ventureId={ventureId} />
-        </div>
+        <ProjectsWorkItemsView
+          ventureId={ventureId}
+          emailsHref={`/admin/ventures/projects/${ventureId}/emails`}
+          people={<VenturePeoplePanel ventureId={ventureId} embedded />}
+        />
       )}
 
       {ventureId && (

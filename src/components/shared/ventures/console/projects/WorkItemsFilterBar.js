@@ -24,6 +24,8 @@ export default function WorkItemsFilterBar({
   filtersOpen,
   hasFilters,
   journey,
+  kind,
+  setKind,
   journeys = [],
   milestone,
   milestones = [],
@@ -56,6 +58,21 @@ export default function WorkItemsFilterBar({
           placeholder={t("venture.projects.searchPlaceholder")}
           aria-label={t("common.search")}
         />
+        {setKind && (
+          <select
+            className="stf-input"
+            style={{ flex: "1 1 120px" }}
+            value={kind}
+            onChange={(event) => setKind(event.target.value)}
+            aria-label={t("venture.projects.type")}
+            title={t("venture.projects.type")}
+          >
+            <option value={ANY}>{t("venture.projects.typeAll")}</option>
+            <option value="milestone">{t("venture.timeline.types.milestone")}</option>
+            <option value="activity">{t("venture.projects.typeTasks")}</option>
+            <option value="deliverable">{t("venture.timeline.types.deliverable")}</option>
+          </select>
+        )}
         <select
           className="stf-input"
           style={{ flex: "1 1 120px" }}

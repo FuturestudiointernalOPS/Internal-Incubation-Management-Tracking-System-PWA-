@@ -109,19 +109,34 @@ describe("the Venture Manager", () => {
 });
 
 describe("a staff member who does not run the Venture", () => {
-  test("gets no Project tab at all", async () => {
-    myResponsibility = "coach";
-    await renderWorkspace();
-    expect(screen.queryByRole("button", { name: /Projects/i })).toBeNull();
-  });
-
-  test("cannot reach the pane by typing the tab into the URL", async () => {
+  // The Tasks tab was merged into Projects → Work items, so everyone on the
+  // Venture has the Project tab — but only its Work view.
+  test("sees the Project tab, with the Venture's work items", async () => {
     myResponsibility = "coach";
     mockSearchParams = new URLSearchParams("tab=projects");
     await renderWorkspace();
 
-    // It falls back to Overview: the work items are never asked for.
-    expect(workItemReads()).toHaveLength(0);
-    expect(screen.queryByText("Validate demand")).toBeNull();
+    await waitFor(() => expect(workItemReads()).toEqual(["/api/ventures/VNT-1/work-items"]));
+    expect(await screen.findByText("Validate demand")).toBeTruthy();
+  });
+
+  test("gets only the Work view: no Timeline, People or Sent emails", async () => {
+    myResponsibility = "coach";
+    mockSearchParams = new URLSearchParams("tab=projects&view=timeline");
+    await renderWorkspace();
+
+    expect(await screen.findByText("Validate demand")).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: /Timeline/i })).toBeNull();
+    expect(screen.queryByRole("tab", { name: /People/i })).toBeNull();
+    expect(screen.queryByText(/Sent emails/i)).toBeNull();
+  });
+
+  test("an old ?tab=tasks link opens Projects filtered on tasks", async () => {
+    myResponsibility = "coach";
+    mockSearchParams = new URLSearchParams("tab=tasks");
+    await renderWorkspace();
+
+    expect(await screen.findByText("Validate demand")).toBeTruthy();
+    expect(screen.getByRole("combobox", { name: /Type/i }).value).toBe("activity");
   });
 });

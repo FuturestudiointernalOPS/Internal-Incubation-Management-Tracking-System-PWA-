@@ -1,15 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertTriangle,
   CalendarClock,
   CalendarDays,
   CheckCircle2,
   Layers,
-  ListChecks,
-  Mail,
   PlayCircle,
 } from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
@@ -19,12 +16,11 @@ import { useI18n } from "@/lib/i18n";
 import AppTable from "@/components/ui/AppTable";
 import AppButton from "@/components/ui/AppButton";
 import AppEmptyState from "@/components/ui/AppEmptyState";
-import KpiCard from "@/components/ui/KpiCard";
-import SectionHead from "@/components/ui/SectionHead";
 import WorkItemDetailModal from "./WorkItemDetailModal";
 import WorkItemsFilterBar from "./WorkItemsFilterBar";
 import { formatDay } from "./projectFormat";
-import { AssigneeCell, PriorityCell, StatusCell, buildPatch } from "./WorkItemInlineEdit";
+import { AssigneeCell, DatesCell, PriorityCell, StatusCell, buildPatch } from "./WorkItemInlineEdit";
+import WorkItemsPaneTabs from "./WorkItemsPaneTabs";
 import { statusCategory } from "@/lib/workItemStatus";
 import { notify } from "@/lib/notify";
 
@@ -48,6 +44,8 @@ import { notify } from "@/lib/notify";
 /** Filters use this sentinel for "any" — a select cannot hold an empty value meaningfully. */
 const ANY = "all";
 const SHOULD_START = "shouldStart";
+// The table opens on this many rows; "Show more" reveals the rest.
+const WORK_PAGE = 20;
 
 // A task that has begun to move, as opposed to one still waiting.
 const WORKING = ["in_progress", "review", "done"];
@@ -64,7 +62,7 @@ const ought = (item, today) =>
   String(item.start).slice(0, 10) <= today &&
   item.stored_status !== "cancelled";
 
-export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) {
+export default function ProjectsWorkItemsView({ ventureId, emailsHref = null, people = null, initialKind = ANY }) {
   const { t, lang } = useI18n();
 
   // One read per Venture; `deps` keeps its size fixed (the hook's contract).
@@ -78,6 +76,13 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
   // reminder still sends the title exactly as the tracker stored it. The Venture
   // travels with the request because the server checks the reader may see it.
   const { tv, translating } = useContentTranslation(data, WORK_ITEM_TEXT_PATHS, { ventureId });
+  // Whether this reader may change the work, from the server's own verdict (the
+  // same read the old Tasks tab used): without it, every cell is read-only.
+  const { data: access } = useApi(
+    ventureId ? `/api/ventures/${ventureId}/my-access` : null,
+    { deps: [ventureId], defaultValue: null },
+  );
+  const canEdit = Boolean(access?.capabilities?.edit?.allowed);
 
   const [bucket, setBucket] = useState(ANY);
   const [owner, setOwner] = useState(ANY);
@@ -85,11 +90,18 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
   const [journey, setJourney] = useState(ANY);
   const [milestone, setMilestone] = useState(ANY);
   const [status, setStatus] = useState(ANY);
+  // Milestones, tasks (activities) or deliverables — what used to be the Tasks
+  // tab is this filter set to "activity".
+  const [kind, setKind] = useState(initialKind);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   // Search and Status stay on the bar; the four rarer filters live behind one
   // toggle, so the bar stops being 800px of chrome above a list.
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Two headings side by side — People, then Work items. The one clicked shows
+  // its own content; Work items is what the page opens on.
+  const [pane, setPane] = useState("work");
+  const showPeople = Boolean(people) && pane === "people";
   // Ordering is a property of the table, not of the load: no sort keeps the
   // manager's working order (what starts today first); a sortable header
   // switches it, and empty values sink in either direction.
@@ -104,6 +116,8 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
   const applyEdit = (item, change) => ({
     ...item,
     ...(change.priority ? { priority: change.priority } : {}),
+    ...("start_date" in change ? { start: change.start_date || null } : {}),
+    ...("due_date" in change ? { finish: change.due_date || null } : {}),
     ...(change.status
       ? item.kind === "activity"
         ? { stored_status: change.status, status_category: statusCategory(change.status) }
@@ -123,6 +137,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
     supporting !== ANY ||
     journey !== ANY ||
     milestone !== ANY ||
+    kind !== ANY ||
     status !== ANY ||
     search.trim() !== "";
 
@@ -133,6 +148,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
     setJourney(ANY);
     setMilestone(ANY);
     setStatus(ANY);
+    setKind(ANY);
     setSearch("");
   };
 
@@ -235,6 +251,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       if (supporting !== ANY && !(item.supporting_names || []).includes(supporting)) return false;
       if (journey !== ANY && String(item.journey?.id || "") !== journey) return false;
       if (milestone !== ANY && String(item.milestone?.id || "") !== milestone) return false;
+      if (kind !== ANY && item.kind !== kind) return false;
       if (status !== ANY && item.status_category !== status) return false;
       if (!needle) return true;
       // Both wordings are searchable: a reader who types the original language
@@ -256,7 +273,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
         .toLowerCase();
       return haystack.includes(needle);
     });
-  }, [edited, bucket, owner, supporting, journey, milestone, status, search, tv]);
+  }, [edited, bucket, owner, supporting, journey, milestone, kind, status, search, tv]);
 
   // The table's own ordering, applied over the filtered rows. An empty value
   // sinks to the bottom in either direction: a row with no date is not the
@@ -281,6 +298,13 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       return a > b ? direction : -direction;
     });
   }, [filtered, sortKey, sortDir]);
+
+  // Only the first WORK_PAGE rows show until the reader asks for the rest. Any
+  // change of filter or order starts again from the first page.
+  const pageKey = JSON.stringify([bucket, owner, supporting, journey, milestone, kind, status, search, sortKey, sortDir]);
+  const [page, setPage] = useState({ key: pageKey, all: false });
+  const showAll = page.key === pageKey && page.all;
+  const visibleRows = showAll ? sorted : sorted.slice(0, WORK_PAGE);
 
   const toggleSort = (key) => {
     if (key === sortKey) {
@@ -316,7 +340,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       sortable: true,
       render: (_value, item) => (
         <div className="min-w-[170px]">
-          <AssigneeCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+          <AssigneeCell item={item} disabled={!canEdit || saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
           {item.supporting && (
             <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">
               {t("venture.projects.withSupport", { names: item.supporting })}
@@ -330,7 +354,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       label: t("venture.priority"),
       sortable: true,
       render: (_value, item) => (
-        <PriorityCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+        <PriorityCell item={item} disabled={!canEdit || saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
       ),
     },
     {
@@ -338,6 +362,10 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       label: t("venture.projects.dates"),
       sortable: true,
       render: (_value, item) => (
+        item.kind === "activity" && canEdit ? (
+          // A task's dates change in place, as they did on the old Tasks tab.
+          <DatesCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+        ) : (
         <div className="whitespace-nowrap text-[13px] leading-relaxed">
           <p className="text-[var(--text-secondary)]">
             <span className="text-[var(--text-tertiary)]">{t("venture.projects.startShort")} </span>
@@ -348,6 +376,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
             {item.finish ? formatDay(item.finish, lang) : "—"}
           </p>
         </div>
+        )
       ),
     },
     {
@@ -355,7 +384,7 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
       label: t("venture.projects.status"),
       sortable: true,
       render: (_value, item) => (
-        <StatusCell item={item} disabled={saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
+        <StatusCell item={item} disabled={!canEdit || saving.has(item.id)} onChange={(change) => patchItem(item, change)} />
       ),
     },
     {
@@ -377,24 +406,28 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
 
   return (
     <div>
-      {/* WHAT NEEDS ATTENTION — compact figures; a click filters on one. They sit
-          in a single row so the work items below get the room they need. */}
-      <div
-        className="stf-grid"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10, marginBottom: 10, maxWidth: 1000 }}
-      >
-        {buckets.map((entry) => (
-          <KpiCard
-            key={entry.id}
-            compact
-            label={entry.label}
-            value={entry.count}
-            icon={entry.icon}
-            loading={loading}
-            active={bucket === entry.id}
-            onClick={() => setBucket(entry.id)}
-          />
-        ))}
+      {/* WHAT NEEDS ATTENTION — the same figure cards as the Timeline view, across
+          the full width; a click filters the list on one. */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-3">
+        {buckets.map((entry) => {
+          const active = bucket === entry.id;
+          return (
+            <button
+              key={entry.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setBucket(entry.id)}
+              className={`p-4 rounded-2xl bg-tertiary border text-left transition-colors ${
+                active
+                  ? "border-[var(--brand-orange)]"
+                  : "border-[var(--border-primary)] hover:border-[var(--brand-orange)]/40"
+              }`}
+            >
+              <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">{entry.label}</p>
+              <p className="text-2xl font-black mt-1 text-[var(--text-primary)]">{loading ? "…" : entry.count}</p>
+            </button>
+          );
+        })}
       </div>
 
       {/* Who is on the tasks that ought to have started: one line per assignee. */}
@@ -443,85 +476,104 @@ export default function ProjectsWorkItemsView({ ventureId, emailsHref = null }) 
         </div>
       )}
 
-      {/* FILTERS — search and Status stay on the bar; the four rarer facts sit
-          behind one toggle, so the list is not preceded by a wall of dropdowns. */}
-      <WorkItemsFilterBar
-        ANY={ANY}
-        advancedFilterCount={advancedFilterCount}
-        clearFilters={clearFilters}
-        filtersOpen={filtersOpen}
-        hasFilters={hasFilters}
-        journey={journey}
-        journeys={options.journeys || []}
-        milestone={milestone}
-        milestones={options.milestones || []}
-        owner={owner}
-        owners={options.owners || []}
-        search={search}
-        setFiltersOpen={setFiltersOpen}
-        setJourney={setJourney}
-        setMilestone={setMilestone}
-        setOwner={setOwner}
-        setSearch={setSearch}
-        setStatus={setStatus}
-        setSupporting={setSupporting}
-        status={status}
-        statuses={options.status_categories || []}
-        supporting={supporting}
-        supportingOptions={options.supporting || []}
-        tv={tv}
+      <WorkItemsPaneTabs
+        hasPeople={Boolean(people)}
+        showPeople={showPeople}
+        onSelect={setPane}
+        workSubtitle={t("venture.projects.itemCount", { count: filtered.length, total: summary.total })}
+        emailsHref={emailsHref}
       />
 
-      <SectionHead
-        icon={ListChecks}
-        title={t("venture.projects.workItems")}
-        subtitle={t("venture.projects.itemCount", { count: filtered.length, total: summary.total })}
-        action={
-          emailsHref ? (
-            <Link href={emailsHref} className="stf-btn sm">
-              <Mail size={13} /> {t("venture.sentEmails.open")}
-            </Link>
-          ) : null
-        }
-      />
-
-      {/* Inline editing already works; the page just never said so. */}
-      <p className="stf-small" style={{ marginTop: -6, marginBottom: 8 }}>
-        {t("venture.projects.editableHint")}
-      </p>
-
-      {/* The source text stays on screen while the answer lands — no spinner
-          over the list, only a quiet note that the wording is still settling. */}
-      {translating && (
-        <p className="stf-k" style={{ marginTop: -6, marginBottom: 8 }}>
-          {t("venture.projects.translating")}
-        </p>
-      )}
-
-      {error ? (
-        <AppEmptyState
-          title={t("venture.projects.loadFailed")}
-          description={error}
-          action={
-            <AppButton variant="secondary" onClick={() => refresh()}>
-              {t("common.retry")}
-            </AppButton>
-          }
-        />
-      ) : loading ? (
-        <AppTable loading roomy columns={columns} data={[]} />
-      ) : filtered.length === 0 ? (
-        <AppEmptyState title={t("venture.projects.empty")} description={t("venture.projects.emptyHint")} />
+      {showPeople ? (
+        people
       ) : (
-        <AppTable
-          roomy
-          columns={columns}
-          data={sorted}
-          sortKey={sortKey}
-          sortDir={sortDir}
-          onSort={toggleSort}
-          onRowClick={(item) => setSelected(item)}
-        />
+        <>
+          {/* FILTERS — search and Status stay on the bar; the four rarer facts sit
+              behind one toggle, so the list is not preceded by a wall of dropdowns. */}
+          <WorkItemsFilterBar
+            ANY={ANY}
+            advancedFilterCount={advancedFilterCount}
+            clearFilters={clearFilters}
+            filtersOpen={filtersOpen}
+            hasFilters={hasFilters}
+            journey={journey}
+            journeys={options.journeys || []}
+            kind={kind}
+            setKind={setKind}
+            milestone={milestone}
+            milestones={options.milestones || []}
+            owner={owner}
+            owners={options.owners || []}
+            search={search}
+            setFiltersOpen={setFiltersOpen}
+            setJourney={setJourney}
+            setMilestone={setMilestone}
+            setOwner={setOwner}
+            setSearch={setSearch}
+            setStatus={setStatus}
+            setSupporting={setSupporting}
+            status={status}
+            statuses={options.status_categories || []}
+            supporting={supporting}
+            supportingOptions={options.supporting || []}
+            tv={tv}
+          />
+
+
+          {/* Inline editing already works; the page just never said so. */}
+          <p className="stf-small" style={{ marginTop: -6, marginBottom: 8 }}>
+            {t("venture.projects.editableHint")}
+          </p>
+
+          {/* The source text stays on screen while the answer lands — no spinner
+              over the list, only a quiet note that the wording is still settling. */}
+          {translating && (
+            <p className="stf-k" style={{ marginTop: -6, marginBottom: 8 }}>
+              {t("venture.projects.translating")}
+            </p>
+          )}
+
+          {error ? (
+            <AppEmptyState
+              title={t("venture.projects.loadFailed")}
+              description={error}
+              action={
+                <AppButton variant="secondary" onClick={() => refresh()}>
+                  {t("common.retry")}
+                </AppButton>
+              }
+            />
+          ) : loading ? (
+            <AppTable loading roomy columns={columns} data={[]} />
+          ) : filtered.length === 0 ? (
+            <AppEmptyState title={t("venture.projects.empty")} description={t("venture.projects.emptyHint")} />
+          ) : (
+            <>
+              <AppTable
+                roomy
+                columns={columns}
+                data={visibleRows}
+                sortKey={sortKey}
+                sortDir={sortDir}
+                onSort={toggleSort}
+                onRowClick={(item) => setSelected(item)}
+              />
+              {sorted.length > WORK_PAGE && (
+                <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
+                  <button
+                    type="button"
+                    className="stf-btn sm"
+                    onClick={() => setPage({ key: pageKey, all: !showAll })}
+                  >
+                    {showAll
+                      ? t("common.showLess")
+                      : `${t("common.showMore")} (${sorted.length - WORK_PAGE})`}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </>
       )}
 
       <WorkItemDetailModal

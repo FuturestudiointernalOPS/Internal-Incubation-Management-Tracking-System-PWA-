@@ -46,6 +46,10 @@ import { NextResponse } from "next/server";
  *   - /api/tasks/notify-deadlines (the daily deadline reminder: a clock has no
  *     session, and the x-cron-secret shared secret is the credential, checked
  *     in-route — every OTHER /api/tasks/* route stays behind a session)
+ *   - /api/recurring-sessions/sweep (the daily recurring-schedule run:
+ *     a clock has no session, and the x-cron-secret shared secret is the
+ *     credential, checked in-route — it sits outside /api/ventures so that no
+ *     venture route is ever public)
  *   - /api/families (the ?registration_id= lookup is the public join path;
  *      every other branch requires a capability in-route)
  *   - /api/verify/* (public certificate verification)
@@ -121,6 +125,11 @@ const publicApiPaths = [
   // route's own x-cron-secret gate is the credential. Every OTHER /api/tasks/*
   // route stays behind a session.
   "/api/tasks/notify-deadlines",
+  // The daily RECURRING-SCHEDULE SWEEP: it creates the sessions of every live
+  // schedule up to its horizon. A clock holds no session cookie; the route's own
+  // x-cron-secret gate is the credential (503 when no secret is configured).
+  // It lives outside the venture routes on purpose: none of those is public.
+  "/api/recurring-sessions/sweep",
   "/api/families",
   "/api/verify",
   "/api/venture-member-invites",

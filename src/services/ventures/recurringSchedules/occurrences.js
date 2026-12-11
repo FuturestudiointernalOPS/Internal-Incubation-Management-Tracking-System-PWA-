@@ -1,7 +1,7 @@
 /**
- * Occurrence calculation — PURE. This is the whole of P1's "when would this
- * schedule meet?" question, and it creates nothing: no session row, no notice,
- * no calendar event. P2 is the phase that will persist what this returns.
+ * Occurrence calculation — PURE. It answers "when would this schedule meet?"
+ * and creates nothing itself: the P2 materialiser (./materialize.js) is what
+ * turns the occurrences of a live schedule into sessions.
  *
  * Vocabulary
  *   occurrence      one meeting the rule produces (a date + a slot)
@@ -23,6 +23,21 @@ export const OCCURRENCE_LIMIT = 100;
 export function parseDate(dateStr) {
   const [year, month, day] = String(dateStr).split("-").map(Number);
   return new Date(Date.UTC(year, month - 1, day));
+}
+
+/**
+ * A DATE column as "YYYY-MM-DD". The database driver hands a DATE back as a JS
+ * Date at local midnight, and `String(date).slice(0, 10)` of that is
+ * "Thu Dec 10" — so a Date is read by its LOCAL parts; a string is cut.
+ */
+export function dateOnly(value) {
+  if (!value) return null;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    const pad = (number) => String(number).padStart(2, "0");
+    return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
+  }
+  return String(value).slice(0, 10);
 }
 
 export function toDateString(date) {

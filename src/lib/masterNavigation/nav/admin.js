@@ -82,6 +82,7 @@ export const ADMIN_NODES = [
     icon: "rocket",
     children: [
       { id: "all_ventures", name: "ALL VENTURES", href: "/admin/ventures" },
+      { id: "venture_permissions", name: "VENTURE PERMISSIONS", href: "/admin/ventures/permissions" },
     ],
   },
 
@@ -129,6 +130,7 @@ export const ADMIN_NODES = [
       { id: "program_reports", name: "PROGRAM REPORTS", href: "/admin/reports/responses" },
       { id: "internal_reports", name: "OP REPORTS", href: "/admin/reports/op-reports" },
       { id: "metrics", name: "PROGRAM HEALTH", href: "/admin/reports/metrics" },
+      { id: "journey_reports", name: "JOURNEY REPORTS", href: "/admin/reports/journey-reports" },
       myProjectsNode,
     ],
   },
@@ -166,6 +168,9 @@ export const ADMIN_NODES = [
       { id: "audit_logs", name: "AUDIT LOGS", href: "/admin/security/audit-logs" },
       { id: "access_summary", name: "USER ACCESS", href: "/admin/security/access" },
       { id: "permissions", name: "PERMISSIONS", href: "/admin/security/permissions" },
+      { id: "notification_settings", name: "NOTIFICATIONS", href: "/admin/settings/notifications" },
+      { id: "recycle_bin", name: "RECYCLE BIN", href: "/admin/settings/recycle-bin" },
+      { id: "standardization", name: "DATA STANDARDIZATION", href: "/admin/settings/standardization" },
     ],
   },
 

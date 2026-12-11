@@ -70,11 +70,11 @@ export async function updateCampaignContactResponseStatus({ status, cid, formId 
 
 // ── src/app/api/knowledge/route.js ──────────────────────────────────────────
 
-/** Insert a knowledge note, returning its generated id. */
-export async function createKnowledgeNote({ title, description, url }) {
+/** Insert a knowledge note (document) into a folder, returning its id. */
+export async function createKnowledgeNote({ title, description, url, folderId }) {
   return db.execute({
-    sql: "INSERT INTO v2_knowledge_bank (title, description, url) VALUES (?, ?, ?) RETURNING id",
-    args: [title, description, url],
+    sql: "INSERT INTO v2_knowledge_bank (title, description, url, folder_id) VALUES (?, ?, ?, ?) RETURNING id",
+    args: [title, description, url, folderId],
   });
 }
 
@@ -86,9 +86,12 @@ export async function createKnowledgeAttachment(noteId, name, url) {
   });
 }
 
-/** All knowledge notes, newest first. */
+/** All knowledge notes (documents), newest first, with their folder's name. */
 export async function listKnowledgeNotes() {
-  return db.execute("SELECT * FROM v2_knowledge_bank ORDER BY created_at DESC");
+  return db.execute(`SELECT n.*, f.name AS folder_name
+                       FROM v2_knowledge_bank n
+                       LEFT JOIN v2_knowledge_folders f ON f.id = n.folder_id
+                      ORDER BY n.created_at DESC`);
 }
 
 /** All knowledge attachment rows. */
@@ -104,11 +107,11 @@ export async function archiveKnowledgeNote(id, is_archived) {
   });
 }
 
-/** Edit a knowledge note's title/description. */
-export async function updateKnowledgeNote(id, title, description) {
+/** Edit a knowledge note's title/description, and its folder when given. */
+export async function updateKnowledgeNote(id, title, description, folderId = null) {
   return db.execute({
-    sql: "UPDATE v2_knowledge_bank SET title = ?, description = ? WHERE id = ?",
-    args: [title, description, id],
+    sql: "UPDATE v2_knowledge_bank SET title = ?, description = ?, folder_id = COALESCE(?, folder_id) WHERE id = ?",
+    args: [title, description, folderId, id],
   });
 }
 

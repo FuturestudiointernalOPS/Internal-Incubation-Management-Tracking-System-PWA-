@@ -1,5 +1,10 @@
 {
   "venture": {
+    "timeline": {
+      "types": {"milestone": "Jalon", "task": "Tâche", "deliverable": "Livrable"},
+      "details": {"open": "Cliquer pour voir les détails", "type": "Type", "status": "Statut", "progress": "Avancement", "start": "Début", "due": "Échéance", "milestone": "Jalon", "notSet": "Non définie", "overdueHint": "En retard : l'échéance est passée et ce n'est pas terminé", "overdueTitle": "En retard", "overdueBody": "L'échéance ({date}) est passée et cet élément n'est terminé qu'à {progress} %. Le « ! » rouge apparaît sur chaque élément dans ce cas."},
+      "weekOfMonth": "Semaine {n}"
+    },
     "wizard": {
       "dismiss": "Masquer",
       "dismissHint": "Masquer définitivement cette liste — votre venture est configurée."
@@ -935,13 +940,15 @@
     },
     "schedule": {
       "title": "Rythme de réunions récurrentes",
-      "subtitle": "Planifiez le rythme. Rien n'est réservé ici — prévisualisez d'abord.",
+      "subtitle": "Planifiez le rythme et prévisualisez-le, puis activez-le : ses séances sont réservées et apparaissent dans les calendriers.",
       "empty": "Aucun rythme récurrent pour cette venture.",
       "new": "Nouveau rythme",
       "cancel": "Annuler",
       "previewButton": "Prévisualiser les occurrences",
       "save": "Enregistrer le rythme",
-      "saved": "Rythme enregistré en brouillon. Aucune séance n'a été réservée.",
+      "saved": "Planning enregistré comme brouillon. Activez-le pour réserver ses séances.",
+      "sessionsBooked": "{count} séances réservées pour les 60 prochains jours — elles apparaissent maintenant dans les calendriers.",
+      "sessionsCancelled": "{count} séances à venir annulées.",
       "previewOnly": "Prévisualisation seule — rien n'a été enregistré.",
       "window": "du {from} au {to}",
       "occurrenceCount": "{count} occurrences dans cette période",
@@ -994,6 +1001,10 @@
       },
       "version": "Version {n}",
       "action": {
+        "activate": "Activer",
+        "activateConfirm": "Activer ce planning ? Ses séances des 60 prochains jours sont réservées maintenant, apparaissent dans les calendriers de l'équipe de la venture, et sont maintenues 60 jours à l'avance chaque jour.",
+        "pauseConfirm": "Mettre ce planning en pause ? Ses séances à venir sont annulées ; la reprise les rétablit.",
+        "endConfirm": "Terminer ce planning ? Ses séances à venir sont annulées. Les séances passées restent dans l'historique.",
         "pause": "Mettre en pause",
         "resume": "Reprendre",
         "end": "Terminer le rythme",
@@ -1460,7 +1471,7 @@
       "errorBuiltIn": "Un document intégré ne peut pas être supprimé — désactivez-le plutôt.",
       "errorHasDocuments": "Des documents ont déjà été téléversés pour ce type — désactivez-le plutôt."
     },
-    "backlog": "Backlog",
+    "backlog": "À planifier",
     "todo": "À faire",
     "in_progress": "En cours",
     "done": "Terminé",
@@ -1930,6 +1941,8 @@
       "clear": "Effacer"
     },
     "projects": {
+      "typeAll": "Tous les types",
+      "typeTasks": "Tâches",
       "shouldStart": "Devraient avoir démarré",
       "followUp": {
         "title": "Les responsables sont-ils sur leurs tâches ? (tâches dont la date de début est arrivée)",
@@ -2157,7 +2170,7 @@
       "noMilestone": "Non lié à un jalon",
       "saveFailed": "Impossible d'enregistrer la modification.",
       "statuses": {
-        "backlog": "Backlog",
+        "backlog": "À planifier",
         "todo": "À faire",
         "in_progress": "En cours",
         "review": "En revue",

@@ -11,6 +11,7 @@ import {
   Shield,
   Trash2,
   User,
+  UserCheck,
 } from "lucide-react";
 import { PRIORITY_CONFIG, STATUS_OPTIONS, cn } from "../constants";
 
@@ -43,6 +44,15 @@ export default function TaskRowMain({
   moveTask,
   projects,
 }) {
+  const changeStatus = async (nextStatus) => {
+    const result = await updateStatus(task.id, nextStatus);
+    if (result?.blocked) {
+      notify("error", t("staff.opReport.blockerActive"));
+    } else if (result?.error) {
+      notify("error", t(result.error));
+    }
+  };
+
   return (
       <div
         className={`flex items-center gap-2 py-1.5 ${
@@ -73,8 +83,7 @@ export default function TaskRowMain({
             return (
               <button
                 onClick={() =>
-                  updateStatus(
-                    task.id,
+                  changeStatus(
                     task.status === "completed" ? "in_progress" : "completed",
                   )
                 }
@@ -164,6 +173,16 @@ export default function TaskRowMain({
                 {task.user_name}
               </span>
             )}
+            {task.assigned_by_name &&
+              String(task.assigned_by_cid || "") !== String(task.assigned_to || "") && (
+                <span
+                  className="text-[var(--brand-orange)] flex items-center gap-1"
+                  title={t("common.assignedBy", { name: task.assigned_by_name })}
+                >
+                  <UserCheck className="w-2.5 h-2.5" />
+                  {t("common.assignedBy", { name: task.assigned_by_name })}
+                </span>
+              )}
             {task.assignee_name && (
               <span
                 className="text-emerald-500 flex items-center gap-1"
@@ -200,7 +219,7 @@ export default function TaskRowMain({
         {!isSub && (
           <select
             value={task.status || "pending"}
-            onChange={(event) => updateStatus(task.id, event.target.value)}
+            onChange={(event) => changeStatus(event.target.value)}
             disabled={readOnly}
             className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full border-0 outline-none appearance-none shrink-0 ${readOnly ? "opacity-60 cursor-not-allowed" : "cursor-pointer"} ${statusConfig.bg} ${statusConfig.color}`}
           >

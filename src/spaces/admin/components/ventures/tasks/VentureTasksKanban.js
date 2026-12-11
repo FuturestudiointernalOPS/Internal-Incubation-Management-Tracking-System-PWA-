@@ -1,7 +1,7 @@
 "use client";
 
 import { Archive, Calendar, CopyPlus, Loader2, User } from "lucide-react";
-import { STATUS_ORDER, STATUS_CFG, PRIORITY_CFG } from "./taskConstants";
+import { STATUS_ORDER, STATUS_CFG, PRIORITY_CFG, statusLabel } from "./taskConstants";
 
 export default function VentureTasksKanban({
   t,
@@ -31,7 +31,7 @@ export default function VentureTasksKanban({
               <div className="flex items-center justify-between p-3 border-b border-[var(--border-primary)]">
                 <div className="flex items-center gap-2">
                   <span className={`w-2 h-2 rounded-full ${statusConfig.dot}`} />
-                  <span className="text-[9px] font-black uppercase tracking-wider text-slate-500">{statusConfig.label}</span>
+                  <span className="text-[9px] font-black uppercase tracking-wider text-slate-500">{statusLabel(t, status)}</span>
                 </div>
                 <span className="text-[8px] font-bold text-slate-500 bg-primary px-1.5 py-0.5 rounded">{items.length}</span>
               </div>

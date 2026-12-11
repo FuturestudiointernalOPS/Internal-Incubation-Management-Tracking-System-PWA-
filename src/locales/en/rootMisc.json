@@ -14,6 +14,12 @@
         "intro": "ImpactOS is the all-in-one operating platform for organizations that build entrepreneurs and ventures.",
         "talkToUs": "Talk to Us"
       },
+      "install": {
+        "button": "Download the app",
+        "installed": "ImpactOS is already installed on this device.",
+        "guideTitle": "Install ImpactOS",
+        "guide": "On iPhone or iPad: tap Share, then \"Add to Home Screen\". On Android or Chrome: open the browser menu and choose \"Install app\" or \"Add to Home screen\"."
+      },
       "problem": {
         "line1": "Your team runs stand-ups in one app. Your programs live in spreadsheets. Your courses sit on a separate platform.",
         "line2": "Your startups are tracked in documents, and your investor conversations happen over email.",

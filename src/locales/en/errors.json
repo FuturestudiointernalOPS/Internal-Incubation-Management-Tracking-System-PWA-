@@ -20,6 +20,7 @@
     "somethingWrong": "Something went wrong. Please try again.",
     "organizationContextChanged": "Your organisation workspace changed. Choose an available workspace to continue.",
     "taskCreateFailed": "Could not create the task.",
+    "startDateNotInCurrentWeek": "You can backdate a task only within the current week. Backdating closes after Saturday.",
     "authRequired": "Authentication required.",
     "investorProfileRequired": "An investor profile is required for this action.",
     "insufficientPermissions": "You do not have the required permissions for this action. Please contact an administrator to request access.",
@@ -150,6 +151,10 @@
     "journeyDeletePlatformOwnerOnly": "Only a platform administrator can permanently delete a journey. Archive it instead.",
     "ventureLifecycleDenied": "Only assigned venture staff can change a venture's lifecycle.",
     "startupProfileAccessDenied": "You are not allowed to access this startup profile.",
-    "featureRetired": "This feature has been retired and is no longer accessible."
+    "featureRetired": "This feature has been retired and is no longer accessible.",
+    "assignmentOutsideProject": "Only a member of this project can assign its tasks to someone else.",
+    "projectRequired": "Choose a project.",
+    "projectClosed": "This project is closed or archived.",
+    "declineReasonRequired": "Give a reason to decline this task."
   }
 }

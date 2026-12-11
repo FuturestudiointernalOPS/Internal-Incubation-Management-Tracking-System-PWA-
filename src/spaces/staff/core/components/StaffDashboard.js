@@ -1,32 +1,25 @@
 "use client";
 
 import PageHero from "@/components/ui/PageHero";
+import AppModal from "@/components/ui/AppModal";
 import { useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, BarChart3, FolderKanban, ListChecks, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/hooks/useApi";
 import { useSessionUser } from "@/lib/hooks/useSessionUser";
 import TaskDetailModal from "@/components/ui/TaskDetailModal";
 import { pickDashboard } from "@/components/shared/dashboard/pickDashboard";
 import StaffCalendar from "@/components/shared/calendar/StaffCalendar";
-import {
-  AreasSection,
-  AssignmentsCard,
-  BlockersCard,
-  MeetingsCard,
-  OperationsSection,
-  ProgramsSection,
-  ProjectsCard,
-  RegularitySection,
-  ShortcutsSection,
-  TodayTasksCard,
-  WeeklyReportsCard,
-} from "./DashboardCards";
+import { HistoryFold, NeedsYouCard, WeekCard } from "./DashboardCards";
+import NewMenu from "@/components/shared/create/NewMenu";
+import { useGoogleCalendar } from "@/components/shared/integrations/useGoogleCalendar";
+import StaffMiniCalendar from "@/components/shared/calendar/StaffMiniCalendar";
+import QuickCreateModal from "@/components/shared/calendar/QuickCreateModal";
 import { buildMeetingPayload, buildTaskPayload, dateKey, isoWeek, normalizeEvents } from "@/components/shared/calendar/calendarModel";
-import { operationTotals, recentWeeks, regularity, todayTasks, uniquePrograms, weekRecord } from "@/components/shared/dashboardModel";
+import { recentWeeks, todayTasks, uniquePrograms, weekRecord } from "@/components/shared/dashboardModel";
 import { notify } from "@/components/shared/notify";
-import CreateActions from "@/components/shared/create/CreateActions";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
 
 // Module scope: the data hook keys its read on these, so inline arrows would
 // refetch on every render.
@@ -67,7 +60,9 @@ async function send(url, method, body) {
  */
 export default function StaffDashboard() {
   const { t } = useI18n();
+  const { prompt: dialogPrompt } = useDialogs();
   const router = useRouter();
+  const googleCalendar = useGoogleCalendar({ t });
   const { user, cid } = useSessionUser();
   const role = user?.role || "staff";
 
@@ -78,7 +73,8 @@ export default function StaffDashboard() {
   const [busyTask, setBusyTask] = useState(null);
   const [resolving, setResolving] = useState(null);
   const [actionId, setActionId] = useState(null);
-  const [sectionOpen, setSectionOpen] = useState(true);
+  // null | { mode: "mini" | "full", key } — which calendar is open, and on which day.
+  const [calendar, setCalendar] = useState(null);
 
   // The month the calendar is on, and — when a week reaches into another month —
   // that month as well. Each answers the same question, so a screen with only
@@ -132,14 +128,11 @@ export default function StaffDashboard() {
 
   // ── Derived figures ──
   const todayKey = dateKey(now);
-  const summary = data?.summary || {};
   const quick = data?.quickAccess || {};
   const reports = reportsRead.data;
   const programs = useMemo(() => uniquePrograms(quick.programs, facilitatorRead.data), [quick.programs, facilitatorRead.data]);
   const record = useMemo(() => recentWeeks(now).map((week) => weekRecord(reports, week)), [reports, now]);
   const thisWeek = isoWeek(now);
-  const currentWeek = record[record.length - 1];
-  const standing = regularity(record, now);
   const tasks = useMemo(() => todayTasks(items, todayKey, data?.attention?.overdueTasks), [items, todayKey, data]);
   const meetings = useMemo(() => items.filter((item) => item.kind === "meeting" && item.key === todayKey), [items, todayKey]);
   const openCount = tasks.filter((task) => task.status !== "completed").length;
@@ -172,12 +165,19 @@ export default function StaffDashboard() {
   };
 
   const onAssignmentAction = async (taskId, action) => {
+    // Declining asks for the (required) reason; cancelling changes nothing.
+    let reason;
+    if (action === "declined") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setActionId(taskId);
     const result = await send("/api/tasks/assignment-action", "POST", {
       task_id: taskId,
       user_id: cid,
       user_name: user?.name,
       action,
+      reason,
     });
     setActionId(null);
     if (result.ok) refreshAll();
@@ -223,79 +223,67 @@ export default function StaffDashboard() {
         }
         subtitle={t("staffMisc.front.dashboard.heroSub", { programs: activePrograms, meetings: meetings.length })}
         action={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <CreateActions />
-            <button type="button" className="stf-btn pr" onClick={() => ask()}>
-              {t("staffMisc.front.dashboard.newItem")}
-            </button>
-          </div>
+          <NewMenu onTask={() => ask("task")} onMeeting={() => ask("meeting")} />
         }
       />
 
-      {/* Routine: the stand-up and the retro come first */}
-      <WeeklyReportsCard
-        week={thisWeek}
-        status={currentWeek}
-        regularity={standing}
-        loading={reportsRead.loading}
-        onOpen={(tab) => go(`/staff/op-report?tab=${tab}`)}
-      />
-
-      {/* Work of the day and blockers */}
-      <div className="stf-grid h2">
-        <TodayTasksCard tasks={tasks} busyId={busyTask} onToggle={onToggleTask} onAdd={() => ask("task")} onOpenAll={() => go("/staff/tasks")} />
-        <BlockersCard blockers={quick.blockers || EMPTY} resolvingId={resolving} onResolve={onResolveBlocker} onOpenAll={() => go("/staff/op-report?tab=summary")} />
+      {/* This week · what needs the person today */}
+      <div className="stf-grid wk">
+        <WeekCard now={now} items={items} week={thisWeek.week} googleCalendar={googleCalendar} onOpenCalendar={(key) => setCalendar({ mode: "mini", key })} />
+        <NeedsYouCard
+          tasks={tasks}
+          blockers={quick.blockers || EMPTY}
+          meetings={meetings}
+          assignments={data?.assignments || EMPTY}
+          busyTask={busyTask}
+          resolvingId={resolving}
+          actionId={actionId}
+          onToggleTask={onToggleTask}
+          onAddTask={() => ask("task")}
+          onAddMeeting={() => ask("meeting")}
+          onResolve={onResolveBlocker}
+          onAssignmentAction={onAssignmentAction}
+          onOpenTasks={() => go("/staff/tasks")}
+          onOpenBlockers={() => go("/staff/op-report?tab=summary")}
+        />
       </div>
 
-      <div className="stf-grid g3">
-        <MeetingsCard meetings={meetings} onAdd={() => ask("meeting")} />
-        {(data?.assignments || []).length > 0 ? (
-          <AssignmentsCard assignments={data.assignments} actionId={actionId} onAction={onAssignmentAction} onOpenAll={() => go("/staff/tasks")} />
-        ) : (
-          <div className="stf-card">
-            <h3>
-              <AlertTriangle size={16} />
-              {t("dashboard.assignedToMe")}
-            </h3>
-            <div className="stf-empty">{t("staffMisc.front.dashboard.noAssignments")}</div>
-          </div>
+      <HistoryFold activity={data?.activity || EMPTY} record={record} />
+
+      {/* The compact calendar, and the full one behind its "Full calendar" link */}
+      <AppModal isOpen={calendar?.mode === "mini"} onClose={() => setCalendar(null)} title={t("staffMisc.front.dashboard.myCalendar")} size="sm">
+        <StaffMiniCalendar
+          items={items}
+          now={now}
+          initialKey={calendar?.key}
+          onMonthChange={(month) => onRangeChange([month])}
+          onFull={() => setCalendar({ mode: "full" })}
+          onOpenItem={(item) => {
+            if (item.kind !== "task" || item.relatedId == null) return;
+            setCalendar(null);
+            onOpenTask(item);
+          }}
+        />
+      </AppModal>
+      <AppModal isOpen={calendar?.mode === "full"} onClose={() => setCalendar(null)} title={t("staffMisc.front.calendar.title")} size="xl">
+        {calendar?.mode === "full" && (
+          <StaffCalendar
+            events={events}
+            now={now}
+            loading={loading}
+            onRangeChange={onRangeChange}
+            onOpenTask={(item) => {
+              setCalendar(null);
+              onOpenTask(item);
+            }}
+            onSetStatus={(item, status) => setStatus(item.relatedId, status)}
+            onCreateTask={onCreateTask}
+            onCreateMeeting={onCreateMeeting}
+          />
         )}
-        <ProjectsCard projects={quick.projects || EMPTY} onOpen={(project) => go(`/staff/projects/${project.id}`)} onOpenAll={() => go("/staff/projects")} />
-      </div>
+      </AppModal>
 
-      {/* My areas */}
-      <AreasSection
-        areas={[
-          { key: "programs", tag: t("staffMisc.front.sectionA.active"), tone: "g", icon: FolderKanban, value: activePrograms, label: t("staffMisc.front.dashboard.areaPrograms"), line: t("staffMisc.front.sectionA.title"), loading, onClick: () => go("/pm/programs") },
-          { key: "projects", tag: t("staffMisc.front.dashboard.kpiProjects"), tone: "b", icon: Users, value: summary.projects || 0, label: t("staffMisc.front.dashboard.areaProjects"), line: t("staffMisc.front.dashboard.allProjects"), loading, onClick: () => go("/staff/projects") },
-          { key: "tasks", tag: t("staffMisc.front.dashboard.kpiTasks"), tone: "o", icon: ListChecks, value: summary.tasks?.open || 0, label: t("staffMisc.front.dashboard.areaTasks"), line: t("staffMisc.front.dashboard.allTasks"), loading, onClick: () => go("/staff/tasks") },
-          { key: "reports", tag: t("staffMisc.front.dashboard.kpiReports"), icon: BarChart3, value: `${(currentWeek.standup ? 1 : 0) + (currentWeek.retro ? 1 : 0)} / 2`, label: t("staffMisc.front.dashboard.areaReports"), line: t("staffMisc.front.dashboard.openWeeklyOps"), loading, onClick: () => go("/staff/op-report") },
-        ]}
-      />
-
-      {/* Calendar */}
-      <StaffCalendar
-        events={events}
-        now={now}
-        loading={loading}
-        onRangeChange={onRangeChange}
-        onOpenTask={onOpenTask}
-        onSetStatus={(item, status) => setStatus(item.relatedId, status)}
-        onCreateTask={onCreateTask}
-        onCreateMeeting={onCreateMeeting}
-        formRequest={formRequest}
-      />
-
-      {/* Sections A–D */}
-      <ProgramsSection
-        activity={data?.activity || EMPTY}
-        programs={programs}
-        onOpenProgram={(program) => go(`/staff/program-manager/programs/${program.id}`)}
-        onOpenAll={() => go("/staff/program-manager/programs")}
-      />
-      <OperationsSection totals={operationTotals(reports)} summary={summary} onGo={go} />
-      <RegularitySection record={record} regularity={standing} open={sectionOpen} onToggle={() => setSectionOpen(!sectionOpen)} />
-      <ShortcutsSection onGo={go} />
+      <QuickCreateModal request={formRequest} now={now} onCreateTask={onCreateTask} onCreateMeeting={onCreateMeeting} />
 
       {openTask && <TaskDetailModal task={openTask} onClose={() => setOpenTask(null)} />}
     </div>

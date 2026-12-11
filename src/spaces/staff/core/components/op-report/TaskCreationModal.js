@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { getCurrentWeekEarliestStart } from "@/lib/constants";
 
 export default function TaskCreationModal({
   assignedProjects,
@@ -10,6 +12,7 @@ export default function TaskCreationModal({
   onFieldChange,
 }) {
   const { t } = useI18n();
+  const [earliestStart] = useState(() => getCurrentWeekEarliestStart());
 
   return (
     <div
@@ -62,6 +65,7 @@ export default function TaskCreationModal({
               onChange={(event) =>
                 onFieldChange("start_date", event.target.value)
               }
+              min={earliestStart}
               className="bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] outline-none"
             />
             <input
@@ -70,6 +74,7 @@ export default function TaskCreationModal({
               onChange={(event) =>
                 onFieldChange("due_date", event.target.value)
               }
+              min={newTaskForm.start_date || earliestStart}
               className="bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[11px] font-bold text-[var(--text-primary)] outline-none"
             />
           </div>

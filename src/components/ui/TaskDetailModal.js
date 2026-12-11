@@ -2,8 +2,10 @@
 
 import React from "react";
 import { X, CheckCircle2, Link as LinkIcon, Shield, ListTodo } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 export default function TaskDetailModal({ task, onClose }) {
+  const { t } = useI18n();
   if (!task) return null;
 
   const statusLabel = (task.status || "pending").replace(/_/g, " ");
@@ -55,6 +57,14 @@ export default function TaskDetailModal({ task, onClose }) {
               <p className="font-bold text-[var(--text-primary)]">{task.assignee_name || task.assigned_to || task.user_name || "Unassigned"}</p>
             </div>
           </div>
+
+          {task.assigned_by_name &&
+            String(task.assigned_by_cid || "") !== String(task.assigned_to || "") && (
+              <div className="p-2 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--border-primary)]">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">{t("common.assignedByLabel")}</p>
+                <p className="font-bold text-[var(--text-primary)]">{task.assigned_by_name}</p>
+              </div>
+            )}
 
           <div className="grid grid-cols-2 gap-2">
             <div className="p-2 rounded-lg bg-[var(--bg-tertiary)] border border-[var(--border-primary)]">

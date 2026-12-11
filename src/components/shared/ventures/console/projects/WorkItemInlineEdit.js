@@ -166,3 +166,29 @@ export function AssigneeCell({ item, onChange, disabled }) {
     </div>
   );
 }
+
+/** A task's start and due dates, changed in place (the old Tasks tab's date fields). */
+export function DatesCell({ item, onChange, disabled }) {
+  const { t } = useI18n();
+  return (
+    <div className="whitespace-nowrap text-[13px] space-y-1" onClick={(event) => event.stopPropagation()}>
+      {[
+        ["start_date", "startShort", item.start],
+        ["due_date", "finishShort", item.finish],
+      ].map(([field, label, value]) => (
+        <label key={field} className="flex items-center gap-1">
+          <span className="text-[var(--text-tertiary)] w-9">{t(`venture.projects.${label}`)}</span>
+          <input
+            type="date"
+            className="stf-input"
+            style={{ padding: "2px 6px", fontSize: 12, width: 140 }}
+            value={value ? String(value).slice(0, 10) : ""}
+            disabled={disabled}
+            aria-label={t(`venture.projects.${label}`)}
+            onChange={(event) => onChange({ [field]: event.target.value || null })}
+          />
+        </label>
+      ))}
+    </div>
+  );
+}

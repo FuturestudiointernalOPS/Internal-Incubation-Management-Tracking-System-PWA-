@@ -14,8 +14,10 @@ import AppCard from "@/components/ui/AppCard";
 import PageHero from "@/components/ui/PageHero";
 import LinkCard from "@/components/ui/LinkCard";
 import ParticipantCommandCalendar from "@/components/ui/ParticipantCommandCalendar";
+import MemberWeekCalendar from "./components/MemberWeekCalendar";
 import { Skeleton } from "@/components/ui/Skeleton";
 import CreateActions from "@/components/shared/create/CreateActions";
+import NewMenu from "@/components/shared/create/NewMenu";
 import ProgramSection from "./components/ProgramSection";
 import FacilitatorSection from "./components/FacilitatorSection";
 import VenturesSection from "./components/VenturesSection";
@@ -68,6 +70,8 @@ export default function DashboardScreen() {
   const router = useRouter();
   const { role } = useSessionUser();
   const [addRequest, setAddRequest] = useState(0);
+  // The investor's "New" menu: which quick form to open ({ id, type }).
+  const [formRequest, setFormRequest] = useState(null);
   const { data, loading, error, refresh } = useApi("/api/member/dashboard", {
     defaultValue: null,
     transform: pickDashboard,
@@ -125,20 +129,33 @@ export default function DashboardScreen() {
         })}
         subtitle={subtitleFor(data, t)}
         action={
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <CreateActions />
-            <button
-              type="button"
-              className="stf-btn pr"
-              onClick={() => setAddRequest((previous) => previous + 1)}
-            >
-              <Plus size={15} /> {t("member.dashboard.newReminder")}
-            </button>
-          </div>
+          investor ? (
+            <NewMenu
+              onTask={() => setFormRequest({ id: Date.now(), type: "task" })}
+              onMeeting={() => setFormRequest({ id: Date.now(), type: "meeting" })}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <CreateActions />
+              <button
+                type="button"
+                className="stf-btn pr"
+                onClick={() => setAddRequest((previous) => previous + 1)}
+              >
+                <Plus size={15} /> {t("member.dashboard.newReminder")}
+              </button>
+            </div>
+          )
         }
       />
 
-      <ParticipantCommandCalendar events={data.agenda || []} addRequest={addRequest} />
+      {/* An investor's calendar reads like the staff dashboard's: the week
+          strip, then the compact month and the full calendar behind it. */}
+      {investor ? (
+        <MemberWeekCalendar agenda={data.agenda || []} formRequest={formRequest} />
+      ) : (
+        <ParticipantCommandCalendar events={data.agenda || []} addRequest={addRequest} />
+      )}
 
       {latestAnnouncements.length > 0 && (
         <AppCard>

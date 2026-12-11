@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
-import { ListTodo, Shield } from "lucide-react";
+import { ChevronDown, ListTodo, Shield } from "lucide-react";
 
 import ConfirmDialog from "@/components/shared/tasks/manager/ConfirmDialog";
 import NewTaskForm from "@/components/shared/tasks/manager/NewTaskForm";
 import SubTaskModal from "@/components/shared/tasks/manager/SubTaskModal";
 import EditTaskModal from "@/components/shared/tasks/manager/EditTaskModal";
 import BlockerModal from "@/components/shared/tasks/manager/BlockerModal";
+import StandupTaskCard from "@/components/shared/tasks/manager/StandupTaskCard";
 import TaskRow from "@/components/shared/tasks/manager/TaskRow";
 import useBoard from "@/components/shared/tasks/manager/hooks/useBoard";
 import useTaskForm from "@/components/shared/tasks/manager/hooks/useTaskForm";
@@ -44,9 +45,13 @@ export default function TaskManager({
   showCarryOver = true, // show carry-over tasks section
   readOnly = false, // past-week read-only mode
   requestNewTask = 0, // increments to auto-open the new-task form
+  newTaskModal = false, // render the new-task form as a popup
 }) {
   const { t } = useI18n();
   const uid = userId;
+
+  // The stand-up folds its carried-over group away on request.
+  const [carryOpen, setCarryOpen] = useState(true);
 
   // ── Confirmation dialog state ──
   const [confirmAction, setConfirmAction] = useState(null); // { message, onConfirm } or null
@@ -183,8 +188,9 @@ export default function TaskManager({
   // carry-over first, then active — and only in standup mode. The count lives
   // here rather than inside the row so the two lists share one sequence.
   let taskIndex = 0;
+  const RowComponent = mode === "standup" ? StandupTaskCard : TaskRow;
   const renderTaskRow = (task, isSub = false) => (
-    <TaskRow
+    <RowComponent
       key={task.id}
       task={task}
       isSub={isSub}
@@ -232,23 +238,52 @@ export default function TaskManager({
       {/* ─── Carry Over Tasks (standup mode) ─── */}
       {showCarryOver && carryOverTasks.length > 0 && (
         <div>
-          <h4 className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
-            <Shield className="w-3 h-3" /> Carryover Tasks (
-            {carryOverTasks.length})
-          </h4>
-          <div className="space-y-0.5">
-            {carryOverTasks.map((task) => renderTaskRow(task))}
-          </div>
+          {mode === "standup" ? (
+            <button
+              type="button"
+              className={`wk-group-head ind ${carryOpen ? "" : "closed"}`}
+              aria-expanded={carryOpen}
+              onClick={() => setCarryOpen((previous) => !previous)}
+            >
+              <ChevronDown className="wk-group-chev" aria-hidden="true" />
+              {t("staff.weekly.card.carriedTitle")}
+              <span className="wk-group-count">{carryOverTasks.length}</span>
+            </button>
+          ) : (
+            <h4 className="text-[10px] font-bold text-indigo-400 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <Shield className="w-3 h-3" /> Carryover Tasks (
+              {carryOverTasks.length})
+            </h4>
+          )}
+          {mode !== "standup" ? (
+            <div className="space-y-0.5">
+              {carryOverTasks.map((task) => renderTaskRow(task))}
+            </div>
+          ) : carryOpen ? (
+            <div className="wk-card-list carry">
+              {carryOverTasks.map((task) => renderTaskRow(task))}
+            </div>
+          ) : (
+            // Folded away, the cards still count: the numbers below carry on.
+            ((taskIndex += carryOverTasks.length), null)
+          )}
         </div>
       )}
 
       {/* ─── Active Tasks ─── */}
       {activeTasks.length > 0 && (
         <div>
-          <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
-            Tasks ({activeTasks.length})
-          </h4>
-          <div className="space-y-0.5">
+          {mode === "standup" ? (
+            <div className="wk-group-head">
+              {t("staff.weekly.card.tasksTitle")}
+              <span className="wk-group-count">{activeTasks.length}</span>
+            </div>
+          ) : (
+            <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+              Tasks ({activeTasks.length})
+            </h4>
+          )}
+          <div className={mode === "standup" ? "wk-card-list" : "space-y-0.5"}>
             {activeTasks.map((task) => renderTaskRow(task))}
           </div>
         </div>
@@ -281,6 +316,7 @@ export default function TaskManager({
         projectMembers={projectMembers}
         mode={mode}
         readOnly={readOnly}
+        asModal={newTaskModal}
         t={t}
         projectPicker={projectPicker}
       />
@@ -317,11 +353,13 @@ export default function TaskManager({
 
       {/* ─── EDIT TASK MODAL ─── */}
       <EditTaskModal
+        key={editTaskModal?.id || "closed"}
         editTaskModal={editTaskModal}
         editForm={editForm}
         setEditForm={setEditForm}
         onClose={() => setEditTaskModal(null)}
         projectMembers={projectMembers}
+        projects={projects}
         mode={mode}
         uid={uid}
         validateTaskDates={validateTaskDates}

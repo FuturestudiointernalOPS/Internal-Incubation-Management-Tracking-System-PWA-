@@ -204,8 +204,8 @@
       "clientWorkspaces": "Espaces clients",
       "accountProfileHint": "Les informations de votre compte. Les accès aux organisations sont gérés séparément.",
       "brand": "ImpactOS · Espace client",
-      "clientSpace":  "Espace client",
-      "navigation":  "Navigation de l’espace",
+      "clientSpace": "Espace client",
+      "navigation": "Navigation de l’espace",
       "home": "Accueil",
       "welcome": "Bienvenue chez {name}",
       "homeHint": "Les modules et services de votre organisation réunis dans un même espace.",
@@ -227,7 +227,7 @@
         "lmsContentManager": "Responsable du contenu LMS",
         "ventureMember": "Membre de Venture"
       },
-      "brandingSettings":  "Identité visuelle",
+      "brandingSettings": "Identité visuelle",
       "brandingTitle": "Personnaliser votre espace",
       "displayName": "Nom affiché de l’espace",
       "logoUrl": "URL du logo (HTTPS)",
@@ -417,6 +417,99 @@
           }
         }
       }
+    },
+    "taskEditor": {
+      "eyebrow": "Détails de la tâche",
+      "title": "Modifier la tâche",
+      "sections": {
+        "definition": "Définition de la tâche",
+        "progress": "Avancement",
+        "context": "Contexte et collaboration"
+      },
+      "fields": {
+        "name": "Nom de la tâche",
+        "namePlaceholder": "Que faut-il faire ?",
+        "description": "Description",
+        "descriptionPlaceholder": "Ajoutez une courte description (facultatif)",
+        "priority": "Priorité",
+        "status": "Statut",
+        "startDate": "Date de début",
+        "dueDate": "Échéance",
+        "resourceLink": "Lien de ressource",
+        "resourcePlaceholder": "https://…",
+        "project": "Projet",
+        "category": "Catégorie",
+        "assignee": "Assignée à",
+        "self": "Moi",
+        "createdBy": "Créée par",
+        "created": "Créée le",
+        "subtasks": "Sous-tâches",
+        "blockers": "Blocages",
+        "noSubtasks": "Aucune sous-tâche",
+        "noBlockers": "Aucun blocage",
+        "none": "Aucun"
+      },
+      "priority": {
+        "critical": "Critique",
+        "high": "Élevée",
+        "medium": "Moyenne",
+        "low": "Faible"
+      },
+      "blockerWarning": "{count} blocage(s) actif(s). Résolvez-les avant de marquer cette tâche comme terminée.",
+      "nameRequired": "Le nom de la tâche est requis.",
+      "dateOrder": "L'échéance ne peut pas précéder la date de début.",
+      "startInPast": "La date de début ne peut pas être dans le passé.",
+      "saveFailed": "Impossible d'enregistrer la tâche. Veuillez réessayer.",
+      "networkError": "Erreur réseau lors de l'enregistrement de la tâche."
+    },
+    "staffPicker": {
+      "placeholder": "Tapez un nom ou un e-mail…",
+      "assigneePlaceholder": "Rechercher un membre du staff par nom ou e-mail…",
+      "searching": "Recherche…",
+      "noMatch": "Aucun membre du staff ne correspond à « {term} ».",
+      "remove": "Retirer {name}",
+      "selfHint": "Laissez vide pour garder la tâche pour vous."
+    },
+    "projectPicker": {
+      "placeholder": "Tapez un nom ou choisissez un projet existant",
+      "favorites": "Vos projets les plus utilisés",
+      "allProjects": "Tous les projets ImpactOS",
+      "member": "Membre",
+      "createNew": "Créer un nouveau projet « {name} »",
+      "empty": "Aucun projet pour l'instant.",
+      "willJoin": "Ce projet existe déjà : vous allez le rejoindre au lieu d'en créer un doublon.",
+      "alreadyMember": "Vous êtes déjà membre de ce projet.",
+      "joinProject": "Rejoindre le projet",
+      "openProject": "Ouvrir le projet",
+      "joinedToast": "Vous avez rejoint le projet « {name} ».",
+      "leadHint": "Laissez vide pour piloter le projet vous-même.",
+      "newProject": "Nouveau projet"
+    },
+    "assignedBy": "Assignée par {name}",
+    "assignedByLabel": "Assignée par",
+    "inProject": "Projet : {name}",
+    "projectCreatedBy": "Créé par {name}",
+    "notifications": {
+      "taskDeclined": {
+        "title": "Tâche refusée",
+        "message": "{actor} a refusé la tâche « {task} ». Motif : {reason}"
+      }
+    },
+    "declineReason": {
+      "title": "Refuser cette tâche",
+      "message": "Pourquoi refusez-vous cette tâche ?\nLa personne qui vous l'a assignée verra votre motif.",
+      "placeholder": "ex. Je suis déjà complet cette semaine",
+      "confirm": "Refuser"
+    },
+    "reassignTask": {
+      "button": "Réassigner",
+      "title": "Réassigner la tâche",
+      "hint": "Choisissez qui doit prendre « {task} » à la place.",
+      "declinedBy": "Refusée par {actor} : « {reason} »",
+      "submit": "Envoyer l'assignation",
+      "done": "Assignation envoyée à {name}.",
+      "failed": "La tâche n'a pas pu être réassignée.",
+      "dismiss": "Ignorer"
     }
   },
   "dashboard": {

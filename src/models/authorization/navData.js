@@ -1,7 +1,7 @@
 /**
  * NAVIGATION CAPABILITY PROPOSAL — DATA ONLY.
  *
- * The 43 master-navigation destinations that still have no declared right.
+ * The 48 master-navigation destinations that still have no declared right.
  * Each value is either:
  *   "public"          — no right required (personal / home / own records);
  *   "<module>.<cap>"  — one catalogue capability;
@@ -30,6 +30,7 @@ export const NAV_CAPABILITY_PROPOSAL = {
 
   // Ventures
   all_ventures: "ventures.view",
+  venture_permissions: "permissions.view_matrix",
 
   // Investors
   investors_manage: "investor.view",
@@ -56,6 +57,7 @@ export const NAV_CAPABILITY_PROPOSAL = {
   program_reports: "reports.view",
   internal_reports: "reports.view",
   metrics: "reports.view",
+  journey_reports: "reports.portfolio",
 
   // Knowledge
   knowledge_base: "knowledge.view",
@@ -69,6 +71,9 @@ export const NAV_CAPABILITY_PROPOSAL = {
   audit_logs: "settings.view",
   access_summary: "permissions.view_matrix",
   permissions: "permissions.view_matrix",
+  notification_settings: "settings.view",
+  recycle_bin: "contacts.view",
+  standardization: "settings.view",
 
   // Personal surfaces
   my_programs: "public",

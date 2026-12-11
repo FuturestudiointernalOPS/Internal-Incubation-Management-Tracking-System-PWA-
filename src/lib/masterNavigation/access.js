@@ -37,13 +37,13 @@ export const ROLE_ACCESS = {
         "forms_import", "forms_identity_review", "forms_scores",
       ],
       programs: ["all_programs", "create_program", "progress"],
-      ventures: ["all_ventures"],
+      ventures: ["all_ventures", "venture_permissions"],
       investors: ["investors_manage", "investors_dashboard", "investors_review", "investors_campaigns", "investors_relationships", "investors_portfolio", "investors_deal_flow", "investors_introductions", "investors_metrics"],
       operations: ["internal_ops_board", "all_projects", "create_project", "tasks", "blockers", "standup", "retro"],
-      reports: ["program_reports", "internal_reports", "metrics"],
+      reports: ["program_reports", "internal_reports", "metrics", "journey_reports"],
       knowledge: ["knowledge_base"],
       lms: ["lms_courses", "lms_registrations"],
-      settings: ["system", "security", "audit_logs", "access_summary", "permissions"],
+      settings: ["system", "security", "audit_logs", "access_summary", "permissions", "notification_settings", "recycle_bin", "standardization"],
     },
     hrefs: {},
     icons: {},
@@ -56,7 +56,9 @@ export const ROLE_ACCESS = {
   // surfaces are relationship-driven, so an account not yet aligned still gets a
   // working sidebar instead of the neutral fallback.
   staff: {
-    top: ["dashboard", "weekly_ops", "programs", "my_projects", "communication"],
+    // "My projects" sits in the main operations, right after the weekly ops:
+    // every staff member creates, joins and follows projects from there.
+    top: ["dashboard", "weekly_ops", "my_projects", "programs", "communication"],
     children: {
       // The Forms workspace lives in the admin Communication section now, so a
       // staff mask keeps only the messages door.

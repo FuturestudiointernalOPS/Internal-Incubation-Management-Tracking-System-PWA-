@@ -2,8 +2,11 @@
 
 import { useCallback, useState } from "react";
 import { cacheGet, cacheSet } from "@/lib/hooks/useApi";
+import { useDialogs } from "@/components/ui/DialogProvider";
+import { askDeclineReason } from "@/components/shared/tasks/askDeclineReason";
 
 export function useAdminActions({ tasks, assignments, fetchWidgetData, t, lang, router }) {
+  const { prompt: dialogPrompt } = useDialogs();
   const [processingId, setProcessingId] = useState(null);
   const [resolvingBlocker, setResolvingBlocker] = useState(null);
 
@@ -28,6 +31,12 @@ export function useAdminActions({ tasks, assignments, fetchWidgetData, t, lang, 
   }, [fetchWidgetData]);
 
   const handleAssignmentAction = useCallback(async (task, action) => {
+    // Declining asks for the (required) reason; cancelling changes nothing.
+    let reason;
+    if (action === "declined") {
+      reason = await askDeclineReason(dialogPrompt, t);
+      if (!reason) return;
+    }
     setProcessingId(task.id);
     try {
       await fetch("/api/tasks/assignment-action", {
@@ -40,13 +49,14 @@ export function useAdminActions({ tasks, assignments, fetchWidgetData, t, lang, 
               localStorage.getItem("user") || "{}",
             ).cid || "sa",
           action,
+          reason,
         }),
       });
       fetchWidgetData();
     } finally {
       setProcessingId(null);
     }
-  }, [fetchWidgetData]);
+  }, [fetchWidgetData, dialogPrompt, t]);
 
   const handlePrevMonth = useCallback((calYear, calMonth, setCalYear, setCalMonth) => {
     if (calMonth === 0) {

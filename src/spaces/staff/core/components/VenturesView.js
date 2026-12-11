@@ -4,7 +4,6 @@ import KpiCard from "@/components/ui/KpiCard";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   Calendar,
   CheckCircle2,
   ChevronRight,
@@ -17,12 +16,14 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/hooks/useApi";
 import CreateActions from "@/components/shared/create/CreateActions";
+import VenturePortfolioTable from "@/components/shared/ventures/VenturePortfolioTable";
 
 const pickHome = (payload) => (payload?.success ? payload : null);
 const pickAssignments = (payload) => (payload?.success ? payload.assignments || [] : []);
+const pickPortfolio = (payload) => (payload?.success ? payload.ventures || [] : []);
 const EMPTY_LIST = [];
 // How many "To handle" items are listed before the reader asks for the rest.
-const QUEUE_PAGE = 5;
+const QUEUE_PAGE = 3;
 
 function formatShortDate(value) {
   if (!value) return "—";
@@ -31,11 +32,17 @@ function formatShortDate(value) {
   return date.toLocaleDateString();
 }
 
-/** Milestone titles that are empty or punctuation-only (e.g. ";!") → fallback label. */
-function deadlineTitleLabel(title, untitled) {
-  const raw = String(title || "").trim();
-  if (!raw || !/[A-Za-z0-9\u00C0-\u024F]/.test(raw)) return untitled;
-  return raw;
+function formatSessionTime(value, lang) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).slice(0, 16);
+  return date.toLocaleString(lang === "fr" ? "fr-FR" : "en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
 /**
@@ -46,13 +53,15 @@ function deadlineTitleLabel(title, untitled) {
  * the simpler assignment list (same source of truth: their own rows).
  */
 export default function VenturesView() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [phaseFilter, setPhaseFilter] = useState("all");
   // The urgency queue is capped at QUEUE_PAGE items; the buttons below it only
   // appear for what is actually left to show or to fold back away.
   const [queueLimit, setQueueLimit] = useState(QUEUE_PAGE);
+  // The "Scheduled sessions" card unfolds the week's sessions underneath it.
+  const [showSessions, setShowSessions] = useState(true);
 
   const homeRead = useApi("/api/ventures/lead-manager/home", {
     defaultValue: null,
@@ -70,11 +79,28 @@ export default function VenturesView() {
     () => (Array.isArray(home?.queue) ? home.queue : []),
     [home],
   );
+  const scheduledSessions = useMemo(
+    () => (Array.isArray(home?.scheduled_sessions) ? home.scheduled_sessions : []),
+    [home],
+  );
   const lmVentures = useMemo(
     () => (Array.isArray(home?.ventures) ? home.ventures : []),
     [home],
   );
   const assignments = assignmentsRead.data;
+
+  // The Ventures I lead come from the home read; their logo, creation date,
+  // members and Data Room readiness come from the Ventures list the staff member
+  // may already read (`GET /api/ventures`, scoped by the API). Only the lead
+  // rows are shown — the list never widens "My Ventures".
+  const portfolioRead = useApi(isLeadManager ? "/api/ventures" : null, {
+    defaultValue: EMPTY_LIST,
+    transform: pickPortfolio,
+  });
+  const portfolioByCode = useMemo(
+    () => new Map((portfolioRead.data || []).map((row) => [String(row.venture_id), row])),
+    [portfolioRead.data],
+  );
 
   const visibleQueue = useMemo(() => queue.slice(0, queueLimit), [queue, queueLimit]);
   const hasHiddenQueue = queue.length > visibleQueue.length;
@@ -99,6 +125,26 @@ export default function VenturesView() {
         .includes(needle);
     });
   }, [lmVentures, phaseFilter, query]);
+
+  const tableVentures = useMemo(
+    () =>
+      filteredVentures.map((row) => {
+        const extra = portfolioByCode.get(String(row.venture_id));
+        if (!extra) return { ...row, readiness_known: false };
+        return {
+          ...row,
+          company_name: extra.company_name || row.name,
+          logo_url: extra.logo_url || null,
+          created_at: extra.created_at || null,
+          founder_count: extra.founder_count,
+          member_count: extra.member_count,
+          readiness_percent: extra.readiness_percent ?? null,
+          is_ready: Boolean(extra.is_ready),
+          industry: row.industry || extra.industry || null,
+        };
+      }),
+    [filteredVentures, portfolioByCode],
+  );
 
   const assignmentName = (assignment) => assignment.company_name || assignment.name || assignment.venture_id;
   const assignmentNeedle = query.trim().toLowerCase();
@@ -135,7 +181,7 @@ export default function VenturesView() {
             {queue.length > 0 && <span className="stf-tag o">{queue.length}</span>}
           </h2>
 
-          <div className="stf-grid">
+          <div className="stf-grid c3">
             <KpiCard
               label={t("staff.leadHome.kpiVentures")}
               value={kpis?.ventures_total ?? 0}
@@ -148,11 +194,6 @@ export default function VenturesView() {
               icon={Flag}
             />
             <KpiCard
-              label={t("staff.leadHome.kpiBlocked")}
-              value={kpis?.blocked_milestones ?? 0}
-              icon={AlertTriangle}
-            />
-            <KpiCard
               label={t("staff.leadHome.kpiToReview")}
               value={kpis?.deliverables_to_review ?? 0}
               icon={Inbox}
@@ -163,9 +204,11 @@ export default function VenturesView() {
               icon={CheckCircle2}
             />
             <KpiCard
-              label={t("staff.leadHome.kpiSessionsWeek")}
+              label={t("staff.leadHome.kpiScheduledSessions")}
               value={kpis?.sessions_this_week ?? 0}
               icon={Calendar}
+              onClick={() => setShowSessions((open) => !open)}
+              active={showSessions}
             />
             <KpiCard
               label={t("staff.leadHome.kpiReports")}
@@ -174,15 +217,38 @@ export default function VenturesView() {
             />
           </div>
 
-          {kpis?.blocked_milestone_titles?.length > 0 && (
-            <p className="stf-small" style={{ marginTop: -8 }}>
-              {t("staff.leadHome.blockedHint", {
-                names: kpis.blocked_milestone_titles
-                  .slice(0, 3)
-                  .map((row) => row.title)
-                  .join(", "),
-              })}
-            </p>
+          {showSessions && (
+            <div className="stf-card" style={{ marginBottom: 16 }}>
+              <h3 className="stf-card-title">{t("staff.leadHome.scheduledSessionsTitle")}</h3>
+              {scheduledSessions.length === 0 ? (
+                <p className="stf-small">{t("staff.leadHome.scheduledSessionsEmpty")}</p>
+              ) : (
+                <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 8 }}>
+                  {scheduledSessions.map((session) => (
+                    <li key={session.id}>
+                      <button
+                        type="button"
+                        className="stf-pc"
+                        style={{ width: "100%", textAlign: "left" }}
+                        onClick={() => router.push(`/staff/lead-manager/ventures/${encodeURIComponent(session.venture_id)}?tab=sessions`)}
+                      >
+                        <h4>
+                          <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {session.title || t("staff.leadHome.untitledSession")}
+                          </span>
+                          <ChevronRight size={15} />
+                        </h4>
+                        <p className="stf-small">
+                          <span className="stf-tag">{formatSessionTime(session.start_time, lang)}</span>
+                          {" · "}
+                          {session.venture_name || session.venture_id}
+                        </p>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
           )}
 
           <div style={{ marginTop: 20 }}>
@@ -278,52 +344,12 @@ export default function VenturesView() {
           {filteredVentures.length === 0 ? (
             <div className="stf-card stf-empty">{t("common.noResults")}</div>
           ) : (
-            <div className="stf-grid g3">
-              {filteredVentures.map((venture) => (
-                <button
-                  key={venture.venture_id}
-                  type="button"
-                  className="stf-pc"
-                  onClick={() => router.push(venture.href || `/staff/lead-manager/ventures/${venture.venture_id}`)}
-                >
-                  <h4>
-                    <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{venture.name}</span>
-                    <ChevronRight size={15} />
-                  </h4>
-                  <p style={{ fontFamily: "monospace", fontSize: 11 }}>{venture.venture_id}</p>
-                  <div className="ft">
-                    {venture.business_stage ? <span className="stf-tag b">{venture.business_stage}</span> : null}
-                    <span className="stf-tag">
-                      {t("staff.leadHome.progress", {
-                        done: venture.milestones_done,
-                        total: venture.milestones_total,
-                      })}
-                    </span>
-                    {venture.milestones_blocked > 0 ? (
-                      <span className="stf-tag o">
-                        {t("staff.leadHome.blockedCount", { count: venture.milestones_blocked })}
-                      </span>
-                    ) : null}
-                  </div>
-                  <p className="stf-small" style={{ marginTop: 8 }}>
-                    {venture.next_deadline
-                      ? t("staff.leadHome.nextDeadline", {
-                          title: deadlineTitleLabel(
-                            venture.next_deadline.title,
-                            t("staff.leadHome.untitledMilestone"),
-                          ),
-                          date: formatShortDate(venture.next_deadline.target_date),
-                        })
-                      : t("staff.leadHome.noDeadline")}
-                  </p>
-                  <p className="stf-small">
-                    {t("staff.leadHome.lastActivity", {
-                      date: formatShortDate(venture.last_activity_at),
-                    })}
-                  </p>
-                </button>
-              ))}
-            </div>
+            <VenturePortfolioTable
+              ventures={tableVentures}
+              onOpen={(venture) =>
+                router.push(venture.href || `/staff/lead-manager/ventures/${venture.venture_id}`)
+              }
+            />
           )}
         </section>
       </div>

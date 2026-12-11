@@ -105,7 +105,20 @@
       "progress": "Progress",
       "youAreLead": "You are lead",
       "member": "Member",
-      "view": "View"
+      "view": "View",
+      "table": {
+        "myTasks": "My tasks",
+        "done": "Done",
+        "todo": "To do",
+        "myProgress": "My progress",
+        "kpiTodo": "My tasks to do"
+      },
+      "priority": {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      }
     },
     "projectDetail": {
       "loadFailed": "Failed to load project",
@@ -290,6 +303,24 @@
         "toDo": "To do",
         "regularity": "Regularity",
         "openWeeklyOps": "Open Weekly Ops",
+        "newMenu": "New",
+        "newTaskItem": "Task",
+        "newMeetingItem": "Meeting",
+        "needsYou": "Needs you today",
+        "thisWeek": "This week",
+        "weekShort": "Week {week}",
+        "lateCount": "{count} late",
+        "openCount": "{count} to do",
+        "allDone": "All done",
+        "seeAll": "See all ({count})",
+        "showLess": "Show less",
+        "openCalendar": "Open calendar",
+        "myCalendar": "My calendar",
+        "fullCalendar": "Full calendar",
+        "eventsCount": "{count} events",
+        "nothingThisDay": "Nothing planned this day.",
+        "historyTitle": "Recent activity and my numbers",
+        "reportHistory": "Report history",
         "blockers": "Blockers",
         "noBlockers": "No active blocker",
         "resolve": "Resolve",
@@ -341,6 +372,9 @@
       },
       "sectionD": {
         "title": "History & shortcuts",
+        "subtitleShort": "Find your work, past reports and conversations.",
+        "weeklyOps": "Weekly Ops",
+        "weeklyOpsText": "Open my stand-ups, retros and blockers",
         "subtitle": "Long-term operational visibility",
         "archive": "Full archive",
         "projects": "My projects",

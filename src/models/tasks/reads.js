@@ -1,3 +1,4 @@
+import { assignedBySelect } from "./assignedBy";
 import db from "@/lib/db";
 
 /**
@@ -51,7 +52,7 @@ export async function taskExists(id) {
  */
 export async function getTaskRowById(id) {
   return db.execute({
-    sql: "SELECT * FROM tasks WHERE 1=1 AND id = ?",
+    sql: `SELECT tasks.*${assignedBySelect("tasks")} FROM tasks WHERE 1=1 AND id = ?`,
     args: [parseInt(id)],
   });
 }

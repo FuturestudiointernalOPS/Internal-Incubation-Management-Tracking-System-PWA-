@@ -204,8 +204,8 @@
       "clientWorkspaces": "Client workspaces",
       "accountProfileHint": "Your account details. Organisation access is managed separately.",
       "brand": "ImpactOS · Client workspace",
-      "clientSpace":  "Client workspace",
-      "navigation":  "Workspace navigation",
+      "clientSpace": "Client workspace",
+      "navigation": "Workspace navigation",
       "home": "Home",
       "welcome": "Welcome to {name}",
       "homeHint": "Your organisation’s modules and services in one workspace.",
@@ -227,7 +227,7 @@
         "lmsContentManager": "LMS content manager",
         "ventureMember": "Venture member"
       },
-      "brandingSettings":  "Brand settings",
+      "brandingSettings": "Brand settings",
       "brandingTitle": "Customise your workspace",
       "displayName": "Workspace display name",
       "logoUrl": "Logo URL (HTTPS)",
@@ -417,6 +417,99 @@
           }
         }
       }
+    },
+    "taskEditor": {
+      "eyebrow": "Task details",
+      "title": "Edit task",
+      "sections": {
+        "definition": "Task definition",
+        "progress": "Progress",
+        "context": "Context & collaboration"
+      },
+      "fields": {
+        "name": "Task name",
+        "namePlaceholder": "What needs to be done?",
+        "description": "Description",
+        "descriptionPlaceholder": "Add a short description (optional)",
+        "priority": "Priority",
+        "status": "Status",
+        "startDate": "Start date",
+        "dueDate": "Due date",
+        "resourceLink": "Resource link",
+        "resourcePlaceholder": "https://…",
+        "project": "Project",
+        "category": "Category",
+        "assignee": "Assigned to",
+        "self": "Me",
+        "createdBy": "Created by",
+        "created": "Created",
+        "subtasks": "Sub-tasks",
+        "blockers": "Blockers",
+        "noSubtasks": "No sub-tasks",
+        "noBlockers": "No blockers",
+        "none": "None"
+      },
+      "priority": {
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "blockerWarning": "{count} active blocker(s). Resolve them before marking this task complete.",
+      "nameRequired": "A task name is required.",
+      "dateOrder": "The due date cannot be before the start date.",
+      "startInPast": "The start date cannot be in the past.",
+      "saveFailed": "Could not save the task. Please try again.",
+      "networkError": "Network error while saving the task."
+    },
+    "staffPicker": {
+      "placeholder": "Type a name or an email…",
+      "assigneePlaceholder": "Search a staff member by name or email…",
+      "searching": "Searching…",
+      "noMatch": "No staff member matches “{term}”.",
+      "remove": "Remove {name}",
+      "selfHint": "Leave empty to keep the task for yourself."
+    },
+    "projectPicker": {
+      "placeholder": "Type a name, or pick an existing project",
+      "favorites": "Your most used projects",
+      "allProjects": "All ImpactOS projects",
+      "member": "Member",
+      "createNew": "Create a new project “{name}”",
+      "empty": "No project yet.",
+      "willJoin": "This project already exists: you will join it instead of creating a duplicate.",
+      "alreadyMember": "You are already a member of this project.",
+      "joinProject": "Join the project",
+      "openProject": "Open the project",
+      "joinedToast": "You joined the project “{name}”.",
+      "leadHint": "Leave empty to lead the project yourself.",
+      "newProject": "New project"
+    },
+    "assignedBy": "Assigned by {name}",
+    "assignedByLabel": "Assigned by",
+    "inProject": "Project: {name}",
+    "projectCreatedBy": "Created by {name}",
+    "notifications": {
+      "taskDeclined": {
+        "title": "Task declined",
+        "message": "{actor} declined the task “{task}”. Reason: {reason}"
+      }
+    },
+    "declineReason": {
+      "title": "Decline this task",
+      "message": "Why are you declining this task?\nThe person who assigned it will see your reason.",
+      "placeholder": "e.g. I am already full this week",
+      "confirm": "Decline"
+    },
+    "reassignTask": {
+      "button": "Reassign",
+      "title": "Reassign the task",
+      "hint": "Choose who should take “{task}” instead.",
+      "declinedBy": "Declined by {actor}: “{reason}”",
+      "submit": "Send the assignment",
+      "done": "Assignment sent to {name}.",
+      "failed": "The task could not be reassigned.",
+      "dismiss": "Dismiss"
     }
   },
   "dashboard": {

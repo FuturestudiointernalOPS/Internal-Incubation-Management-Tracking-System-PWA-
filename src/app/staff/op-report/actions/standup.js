@@ -248,9 +248,11 @@ export function standupActions({
     setIsHistorical(false);
   };
 
-  const handleSaveStandupFromModal = () => {
-    handleSubmit("submitted");
-    setShowStandupModal(false);
+  const handleSaveStandupFromModal = async () => {
+    // Keep the panel open while the write is in flight, so the saving state is
+    // visible and a refusal (network, server) can be read and retried.
+    const saved = await handleSubmit("submitted");
+    if (saved) setShowStandupModal(false);
   };
 
   return {

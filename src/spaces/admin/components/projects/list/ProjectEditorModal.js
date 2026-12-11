@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import StaffPicker from "@/components/shared/people/StaffPicker";
 
 export default function ProjectEditorModal({
   projectId,
@@ -19,6 +20,17 @@ export default function ProjectEditorModal({
   onAddCollaborator,
 }) {
   const { t } = useI18n();
+  // A lead is stored as a cid; the picker shows the person, found among the staff
+  // list or the project's members (falls back to the cid itself).
+  const personFor = (cid) => {
+    const staffMember = allStaff.find((person) => String(person.cid || person.id) === String(cid));
+    const member = (projectMembers[projectId] || []).find((person) => String(person.user_cid) === String(cid));
+    return {
+      cid,
+      name: staffMember?.name || member?.name || cid,
+      email: staffMember?.email || member?.email || null,
+    };
+  };
   return (
     <div
       className="fixed inset-0 z-[500] flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm"
@@ -137,34 +149,16 @@ export default function ProjectEditorModal({
             <label className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] block mb-1">
               {t("adminMisc.projectsList.projectLeads")}
             </label>
-            <div className="max-h-32 overflow-y-auto space-y-1 border border-[var(--border-primary)] rounded-lg p-2">
-              {allStaff.map((staffMember) => {
-                const isSelected = editProject.leads.includes(
-                  staffMember.cid || staffMember.id,
-                );
-                return (
-                  <label
-                    key={staffMember.cid || staffMember.id}
-                    className="flex items-center gap-2 p-1.5 hover:bg-white/5 rounded cursor-pointer transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={(event) =>
-                        onToggleLead(
-                          staffMember.cid || staffMember.id,
-                          event.target.checked,
-                        )
-                      }
-                      className="rounded border-[var(--border-primary)] bg-transparent text-[var(--brand-orange)] focus:ring-brand-orange/50"
-                    />
-                    <span className="text-[10px] text-[var(--text-primary)]">
-                      {staffMember.name}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
+            <StaffPicker
+              multiple
+              value={editProject.leads.map((cid) => personFor(cid))}
+              onChange={(people) => {
+                const next = people.map((person) => String(person.cid));
+                const previous = editProject.leads.map(String);
+                next.filter((cid) => !previous.includes(cid)).forEach((cid) => onToggleLead(cid, true));
+                previous.filter((cid) => !next.includes(cid)).forEach((cid) => onToggleLead(cid, false));
+              }}
+            />
           </div>
         </div>
 
@@ -283,35 +277,12 @@ export default function ProjectEditorModal({
               ))
             )}
           </div>
-          <div className="flex gap-2">
-            <select
-              id="add-collab-select"
-              className="flex-1 bg-primary border border-[var(--border-primary)] rounded-lg px-3 py-2 text-[10px] font-bold outline-none text-[var(--text-primary)] appearance-none cursor-pointer"
-            >
-              <option value="">
-                {t("adminMisc.projectsList.addCollaboratorPlaceholder")}
-              </option>
-              {allStaff
-                .filter(
-                  (staffMember) =>
-                    !(projectMembers[projectId] || []).find(
-                      (member) =>
-                        member.user_cid === (staffMember.cid || staffMember.id),
-                    ),
-                )
-                .map((staffMember) => (
-                  <option key={staffMember.cid || staffMember.id} value={staffMember.cid || staffMember.id}>
-                    {staffMember.name}
-                  </option>
-                ))}
-            </select>
-            <button
-              onClick={onAddCollaborator}
-              className="px-4 py-2 bg-[var(--brand-orange)] text-black rounded-lg text-sm font-bold uppercase tracking-wide hover:brightness-110"
-            >
-              {t("adminMisc.projectsList.add")}
-            </button>
-          </div>
+          <StaffPicker
+            value={null}
+            onChange={(person) => person && onAddCollaborator(person.cid)}
+            excludeCids={(projectMembers[projectId] || []).map((member) => member.user_cid)}
+            placeholder={t("adminMisc.projectsList.addCollaboratorPlaceholder")}
+          />
         </div>
       </div>
     </div>

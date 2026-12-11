@@ -16,6 +16,7 @@ jest.mock("@/models/ventureSessionSchedulesStore", () => ({
   closeScheduleRow: jest.fn(),
   setScheduleStatusRow: jest.fn(),
   selectScheduleExceptions: jest.fn(),
+  cancelScheduleSessionsFrom: jest.fn(),
 }));
 
 const store = require("@/models/ventureSessionSchedulesStore");
@@ -69,6 +70,7 @@ beforeEach(() => {
     rows: [{ ...PREVIOUS, ...schedule, status, version, supersedes_id: supersedesId }],
   }));
   store.selectScheduleExceptions.mockResolvedValue({ rows: [] });
+  store.cancelScheduleSessionsFrom.mockResolvedValue({ rows: [] });
 });
 
 describe("creating a schedule", () => {
@@ -104,6 +106,9 @@ describe("modify from here on — a new version", () => {
       expect.objectContaining({ version: 2, supersedesId: 7, status: "draft" }),
     );
     expect(result.schedule.version).toBe(2);
+    // P2: the old version's meetings past the change are cancelled — the new
+    // version books its own once it is activated.
+    expect(store.cancelScheduleSessionsFrom).toHaveBeenCalledWith(7, expect.any(String));
   });
 
   test("a replacement cannot start on or before the version it replaces", async () => {
