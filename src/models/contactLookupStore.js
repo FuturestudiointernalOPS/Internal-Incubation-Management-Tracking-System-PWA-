@@ -56,7 +56,7 @@ export function selectContactsByTerm(term, limit = 8) {
  * of staff identities the caller passes; `limit` is a server-side integer.
  */
 export function selectStaffByTerm(term, roles, limit = 10) {
-  const take = Math.min(Math.max(Number(limit) || 10, 1), 25);
+  const take = Math.min(Math.max(Number(limit) || 10, 1), 500);
   // No identity list means nobody: the caller always names the staff identities.
   const roleList = Array.isArray(roles) ? roles.filter(Boolean) : [];
   if (roleList.length === 0) return Promise.resolve({ rows: [] });

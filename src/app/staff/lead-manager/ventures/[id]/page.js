@@ -26,7 +26,7 @@ import DocumentTypeManager from "@/components/shared/ventures/console/DocumentTy
 import VentureReportingCharts from "@/components/shared/ventures/console/reporting/VentureReportingCharts";
 import { useApi } from "@/lib/hooks/useApi";
 import { VentureWorkspace } from "@/components/shared/ventures/console/workspace/VentureContext";
-import { DataRoomReadinessCard, RoadmapReadinessCard } from "@/components/shared/ventures/console/workspace/tabs/GrowthTabs";
+import { RoadmapReadinessCard } from "@/components/shared/ventures/console/workspace/tabs/GrowthTabs";
 import { pickInvestmentReadiness } from "@/components/shared/ventures/workspace/ventureScreenModel";
 import { cardStyle } from "@/components/shared/ventures/workspace/ventureScreenHelpers";
 
@@ -68,6 +68,8 @@ const TABS = [
   { id: "profile", label: "vadmin.detail.profile", icon: Building2, leadManagerOnly: true },
 ];
 
+const SESSIONS_PER_PAGE = 10;
+
 export default function StaffVentureWorkspace() {
   const { id } = useParams();
   const router = useRouter();
@@ -80,6 +82,8 @@ export default function StaffVentureWorkspace() {
   const [myAccess, setMyAccess] = useState(null);
   const [members, setMembers] = useState([]);
   const [sessions, setSessions] = useState([]);
+  // The Sessions list grows one page at a time.
+  const [shownSessions, setShownSessions] = useState(SESSIONS_PER_PAGE);
   const [reviewQueue, setReviewQueue] = useState([]);
   const [queueLoading, setQueueLoading] = useState(true);
   // Coach tint: who is viewing, and title maps used to render each session's
@@ -124,10 +128,9 @@ export default function StaffVentureWorkspace() {
   const visibleTabs = TABS.filter((tab) => !tab.leadManagerOnly || isLeadManager);
   const activeTab = visibleTabs.some((tab) => tab.id === tabFromUrl) ? tabFromUrl : "overview";
 
-  // One read, two homes: Data Room readiness in the Data Room tab, roadmap
-  // progress in the Journey tab. `investment` is retired — an old ?tab=investment
-  // is not in TABS, so it falls back to Overview.
-  const readinessTabs = activeTab === "dataRoom" || activeTab === "journey";
+  // Roadmap progress, shown in the Journey tab. `investment` is retired — an old
+  // ?tab=investment is not in TABS, so it falls back to Overview.
+  const readinessTabs = activeTab === "journey";
   const { data: investmentReadiness } = useApi(
     readinessTabs ? `/api/ventures/${id}/investment-readiness` : null,
     { defaultValue: null, transform: pickInvestmentReadiness, deps: [id, activeTab] },
@@ -381,7 +384,7 @@ export default function StaffVentureWorkspace() {
             <p className="text-xs text-slate-500">{t("staff.ventureWorkspace.noSessions")}</p>
           ) : (
             <div className="space-y-2">
-              {sessions.map((session) => (
+              {sessions.slice(0, shownSessions).map((session) => (
                 <CoachSessionPanel
                   key={session.id}
                   session={session}
@@ -393,6 +396,13 @@ export default function StaffVentureWorkspace() {
                   taskTitleById={taskTitleById}
                 />
               ))}
+              {sessions.length > shownSessions && (
+                <div className="flex justify-center pt-2">
+                  <button type="button" className="stf-btn" onClick={() => setShownSessions((count) => count + SESSIONS_PER_PAGE)}>
+                    {t("common.showMore")}
+                  </button>
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -453,14 +463,7 @@ export default function StaffVentureWorkspace() {
       )}
 
 
-      {activeTab === "dataRoom" && (
-        <VentureWorkspace.Provider value={{ investmentReadiness, cardStyle }}>
-          <div className="space-y-4">
-            <DataRoomReadinessCard />
-            <VentureDataRoom ventureId={id} />
-          </div>
-        </VentureWorkspace.Provider>
-      )}
+      {activeTab === "dataRoom" && <VentureDataRoom ventureId={id} />}
 
       {activeTab === "document-types" && isLeadManager && (
         <DocumentTypeManager ventureId={id} backHref={`/staff/lead-manager/ventures/${id}`} />

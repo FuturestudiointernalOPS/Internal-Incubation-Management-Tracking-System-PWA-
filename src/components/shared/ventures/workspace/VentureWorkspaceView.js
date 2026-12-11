@@ -9,7 +9,6 @@ import { DashboardTab } from "@/components/shared/ventures/console/workspace/tab
 import { JourneyTab } from "@/components/shared/ventures/console/workspace/tabs/JourneyPlaybookTabs";
 import VentureDataRoom from "@/components/shared/ventures/console/data-room/VentureDataRoom";
 import {
-  DataRoomReadinessCard,
   RoadmapReadinessCard,
 } from "@/components/shared/ventures/console/workspace/tabs/GrowthTabs";
 import VentureReportingScreen from "@/components/shared/ventures/console/reporting/VentureReportingScreen";
@@ -95,7 +94,6 @@ export default function VentureWorkspaceView({
       )}
       {activeTab === "dataRoom" && (
         <div className="space-y-4">
-          <DataRoomReadinessCard />
           <VentureDataRoom ventureId={venture.venture_id || venture.id} />
         </div>
       )}

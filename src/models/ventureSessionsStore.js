@@ -24,7 +24,13 @@ import { resolveVentureInternalId } from "@/models/ventureIdentityStore";
 /** A Venture's sessions (optional filters), newest first. */
 export async function selectSessions(ventureRef, filters = {}) {
   const ventureId = await resolveVentureInternalId(ventureRef);
-  let sql = "SELECT * FROM venture_sessions WHERE venture_id = ?";
+  // The times are stored as UTC in `timestamp without time zone` columns, which the
+  // driver would read in the server's own zone: `start_utc` / `end_utc` say UTC.
+  let sql = `SELECT venture_sessions.*,
+      (SELECT contacts.name FROM contacts WHERE contacts.cid = venture_sessions.created_by) AS created_by_name,
+      to_char(start_time, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS start_utc,
+      to_char(end_time, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS end_utc
+    FROM venture_sessions WHERE venture_id = ?`;
   const args = [ventureId];
   if (filters.startDate) { sql += " AND start_time >= ?"; args.push(filters.startDate); }
   if (filters.endDate) { sql += " AND end_time <= ?"; args.push(filters.endDate); }

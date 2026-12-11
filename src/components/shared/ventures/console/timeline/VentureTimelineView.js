@@ -22,9 +22,7 @@ const pickJourneyReport = (payload) =>
   payload?.success ? payload.journey_report || null : null;
 import { useI18n } from "@/lib/i18n";
 import {
-  MILESTONE_STATUSES,
   stageStatusWord,
-  milestoneStatusWord,
   statusLabel,
   statusChipClass,
 } from "@/lib/ventureStatuses";
@@ -48,6 +46,8 @@ const STATUS_COLORS = {
  * Project page: `embedded` drops the page header (back link + title), which that
  * page already carries, and keeps the view switch and refresh.
  */
+const ROWS_PER_PAGE = 10;
+
 export default function VentureTimelineView({ id: idProp = null, embedded = false }) {
   const params = useParams();
   const id = idProp || params?.id;
@@ -59,6 +59,8 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
   const [shift, setShift] = useState(0);
   // The Gantt row whose details are open (a click on the row opens them).
   const [openRow, setOpenRow] = useState(null);
+  // The Progress list grows one page at a time.
+  const [shownRows, setShownRows] = useState(ROWS_PER_PAGE);
   // Snapshot the clock once per render — reading it mid-render is impure.
   const [now] = useState(() => Date.now());
 
@@ -131,8 +133,6 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
   const journeyStatusLabel = (status) => statusLabel(stageStatusWord(status), t);
 
   const journeyStatusPill = (status) => statusChipClass(stageStatusWord(status));
-
-  const milestoneStatusLabel = (status) => statusLabel(milestoneStatusWord(status), t);
 
   return (
     <>
@@ -301,7 +301,7 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
               <p className="text-sm text-slate-500 text-center py-8">No items tracked</p>
             ) : (
               <div className="space-y-3">
-                {rows.map((row) => {
+                {rows.slice(0, shownRows).map((row) => {
                   const colors = ROW_COLORS[row.type] || ROW_COLORS.task;
                   const isOverdue = overdue.some((overdueItem) => overdueItem.id === row.id);
                   return (
@@ -326,6 +326,13 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
                     </div>
                   );
                 })}
+                {rows.length > shownRows && (
+                  <div className="flex justify-center pt-2">
+                    <button type="button" className="stf-btn" onClick={() => setShownRows((count) => count + ROWS_PER_PAGE)}>
+                      {t("common.showMore")}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -423,13 +430,11 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
               const jp = journeyReport.journey_progression || {};
               const stages = journeyReport.stages || [];
               const taskCompletion = journeyReport.task_completion || {};
-              const milestonesByStatus = journeyReport.milestones_by_status || {};
               const milestonesDone = stages.reduce((sum, stage) => sum + (stage.milestones?.completed || 0), 0);
               const milestonesTotal = stages.reduce((sum, stage) => sum + (stage.milestones?.total || 0), 0);
               const awaitingDeliverables = journeyReport.deliverables_awaiting_review || 0;
               const upcomingSessions = journeyReport.sessions?.upcoming || 0;
               const responsibilities = journeyReport.support?.responsibilities || [];
-              const shownStatuses = MILESTONE_STATUSES.filter((milestoneStatus) => milestonesByStatus[milestoneStatus] > 0);
               return (
                 <>
                   {/* Summary — what the operating report already computes */}
@@ -482,18 +487,6 @@ export default function VentureTimelineView({ id: idProp = null, embedded = fals
                       ))}
                     </div>
                   </div>
-
-                  {/* Milestone states — the roadmap's milestone breakdown */}
-                  {shownStatuses.length > 0 && (
-                    <div className="card">
-                      <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4">{t("venture.manager.irMilestones")}</h3>
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-                        {shownStatuses.map((milestoneStatus) => (
-                          <React.Fragment key={milestoneStatus}>{overview(milestoneStatusLabel(milestoneStatus), milestonesByStatus[milestoneStatus])}</React.Fragment>
-                        ))}
-                      </div>
-                    </div>
-                  )}
                 </>
               );
             })()}

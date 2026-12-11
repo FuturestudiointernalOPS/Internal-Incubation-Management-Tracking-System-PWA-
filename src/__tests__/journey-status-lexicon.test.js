@@ -225,6 +225,6 @@ describe("every surface reads the one source", () => {
       expect(src).not.toContain("vadmin.journey.statusActive");
       expect(src).not.toContain("vadmin.journey.statusLocked");
     }
-    expect(read(ADMIN_TIMELINE)).toContain("milestoneStatusWord");
+    expect(read(ADMIN_TIMELINE)).toContain("stageStatusWord");
   });
 });

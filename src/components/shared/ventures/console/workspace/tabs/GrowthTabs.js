@@ -1,27 +1,7 @@
 "use client";
 
-import { FileCheck2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useVenture } from "../VentureContext";
-
-/**
- * TWO INDICATORS, TWO QUESTIONS, NEVER ONE NUMBER — each painted beside the
- * thing that changes it:
- *
- *   Roadmap progress      (RoadmapReadinessCard) — journey / milestones / tasks /
- *                          deliverables. Shown inside the JOURNEY tab.
- *   Data Room readiness   (DataRoomReadinessCard) — how many of the Venture's
- *                          REQUIRED Data Room categories are filed and verified.
- *                          Shown inside the DATA ROOM tab.
- *
- * Both come from `/api/ventures/[id]/investment-readiness`, which computes them
- * from two different engines. They used to share an "Investment readiness" tab,
- * which put a roadmap figure next to a document figure and the documents on the
- * next tab. The old eight-document checklist that once lived here is gone: it
- * matched document categories by substring against a vocabulary the Data Room
- * does not use, so a Venture that filed everything correctly could never clear
- * it.
- */
 
 /** Roadmap progress — what the Venture is evaluated on, week to week. */
 export function RoadmapReadinessCard() {
@@ -83,64 +63,6 @@ export function RoadmapReadinessCard() {
             {t("venture.manager.irTasksDone")}
           </div>
         </div>
-      )}
-    </div>
-  );
-}
-
-/**
- * Data Room readiness — the Data Room's own completeness figure.
- *
- * `null` means INDETERMINATE (the Venture has nothing marked `required`), and it
- * is shown as « — »: not 0%, which would read as a Venture that failed, and not
- * 100%, which would read as one that is ready.
- */
-export function DataRoomReadinessCard() {
-  const { t } = useI18n();
-  const { investmentReadiness, cardStyle } = useVenture();
-  const readiness = investmentReadiness?.data_room_readiness;
-  if (!readiness) return null;
-
-  const percent = readiness.readiness_percent;
-  const indeterminate = percent === null || percent === undefined;
-
-  return (
-    <div className="rounded-xl p-5 border" style={cardStyle}>
-      <div className="flex items-center justify-between mb-1">
-        <h3 className="font-semibold flex items-center gap-2">
-          <FileCheck2 size={16} style={{ color: "var(--brand-orange)" }} />
-          {t("venture.dataRoomReadiness.title")}
-        </h3>
-        <span
-          className="text-2xl font-black"
-          style={{ color: readiness.is_ready ? "var(--chart-success)" : "var(--brand-orange)" }}
-        >
-          {indeterminate ? "—" : `${percent}%`}
-        </span>
-      </div>
-      <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-        {indeterminate
-          ? t("venture.dataRoomReadiness.indeterminate")
-          : t("venture.dataRoomReadiness.desc")}
-      </p>
-      {!indeterminate && (
-        <>
-          <div className="w-full h-1.5 rounded-full" style={{ backgroundColor: "var(--surface-3)" }}>
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.min(percent, 100)}%`,
-                backgroundColor: readiness.is_ready ? "var(--chart-success)" : "var(--brand-orange)",
-              }}
-            />
-          </div>
-          <p className="text-xs mt-2" style={{ color: "var(--text-secondary)" }}>
-            {t("venture.dataRoomReadiness.counts", {
-              verified: readiness.verified_count,
-              total: readiness.total_required,
-            })}
-          </p>
-        </>
       )}
     </div>
   );

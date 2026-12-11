@@ -1326,12 +1326,6 @@
       "title": "Avancement du parcours",
       "desc": "Part du travail prévu au parcours qui est terminée — parcours, jalons, tâches et livrables."
     },
-    "dataRoomReadiness": {
-      "title": "Complétude du Data Room",
-      "desc": "Part des catégories obligatoires de la Data Room qui sont déposées et vérifiées.",
-      "indeterminate": "Pas encore mesurable — aucune catégorie de la Data Room n'est marquée obligatoire pour cette Venture.",
-      "counts": "{verified} catégories obligatoires sur {total} vérifiées"
-    },
     "standardJourney": "Parcours Standard",
     "journeyDesc": "Votre parcours Venture est défini par l’équipe Future Studio qui vous accompagne. Les étapes se débloquent au fur et à mesure que l’équipe les valide.",
     "journeyMap": {
@@ -1813,6 +1807,12 @@
     },
     "coach": {
       "mySessionsBadge": "Animé par vous",
+      "recurring": "Récurrente",
+      "oneOff": "Ponctuelle",
+      "createdBy": "Créée par {name}",
+      "noNotes": "Aucune note",
+      "noteCount": "Notes : {count}",
+      "when": {"upcoming": "À venir", "today": "Aujourd'hui", "past": "Passée", "cancelled": "Annulée"},
       "reportAction": "Compte rendu de séance",
       "reportNotes": "Notes de séance",
       "reportEmpty": "Aucune note de séance pour l'instant.",
@@ -1935,6 +1935,10 @@
       "nextStep": "La relecture et l'application d'une proposition sont l'étape suivante."
     },
     "personField": {
+      "staffGroup": "Équipe (staff)",
+      "otherGroup": "Autres membres de la plateforme",
+      "loading": "Chargement…",
+      "noMatch": "Aucun résultat — le nom saisi est gardé comme externe.",
       "member": "Membre de la plateforme",
       "external": "Externe",
       "placeholder": "Nom ou membre de la plateforme…",
