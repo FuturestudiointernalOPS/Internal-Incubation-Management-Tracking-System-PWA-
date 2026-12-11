@@ -64,7 +64,6 @@ jest.mock("@/components/shared/ventures/console/data-room/VentureDataRoom", () =
 });
 jest.mock("@/components/shared/ventures/console/workspace/tabs/GrowthTabs", () => {
   return {
-    DataRoomReadinessCard: () => null,
     RoadmapReadinessCard: () => null,
   };
 });

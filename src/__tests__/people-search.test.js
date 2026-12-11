@@ -160,3 +160,21 @@ describe("GET /api/people/search?scope=staff — the staff picker", () => {
     expect(executed).toHaveLength(0);
   });
 });
+
+describe("GET /api/people/search?scope=staff&all=1 — the assignee dropdown", () => {
+  beforeEach(() => {
+    executed.length = 0;
+  });
+
+  test("an empty term lists the staff, well beyond the picker's ten", async () => {
+    await call("?scope=staff&all=1");
+    expect(executed).toHaveLength(1);
+    expect(executed[0].sql).toMatch(/LIMIT 500/);
+    expect(executed[0].args.slice(0, 2)).toEqual(["staff", "program_manager"]);
+  });
+
+  test("all=1 does not open the general directory", async () => {
+    await call("?all=1");
+    expect(executed).toHaveLength(0);
+  });
+});

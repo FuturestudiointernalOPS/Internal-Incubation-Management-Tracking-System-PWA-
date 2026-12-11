@@ -22,7 +22,8 @@ export const dynamic = "force-dynamic";
  *
  * `scope=staff` narrows the read to active internal staff (the staff picker used
  * for project leads, collaborators and task assignees): one typed letter is
- * enough there, and it matches anywhere in the name or the address.
+ * enough there, and it matches anywhere in the name or the address. With `all=1`
+ * it also answers an empty term with the whole staff list (the assignee dropdown).
  *
  * Thin controller: no SQL (see @/models/contactLookupStore), no decisions
  * beyond reading the query and shaping the answer.
@@ -37,6 +38,8 @@ const LIMIT = 8;
 /** The staff directory is small: one letter already narrows it usefully. */
 const STAFF_MIN_TERM_LENGTH = 1;
 const STAFF_LIMIT = 10;
+/** The dropdown lists everybody on staff; this only bounds the read. */
+const STAFF_ALL_LIMIT = 500;
 /** Who counts as ImpactOS staff for the picker (the legacy PM label included). */
 const STAFF_ROLES = [INTERNAL_STAFF_ROLE, PROGRAM_MANAGER_ROLE];
 
@@ -52,17 +55,18 @@ export async function GET(req) {
     // them so a term can never widen the search into the whole table.
     const searchParams = new URL(req.url).searchParams;
     const staffOnly = searchParams.get("scope") === "staff";
+    const listAll = staffOnly && searchParams.get("all") === "1";
     const term = String(searchParams.get("q") || "")
       .trim()
       .toLowerCase()
       .replace(/[%_\\]/g, "");
 
-    if (term.length < (staffOnly ? STAFF_MIN_TERM_LENGTH : MIN_TERM_LENGTH)) {
+    if (!listAll && term.length < (staffOnly ? STAFF_MIN_TERM_LENGTH : MIN_TERM_LENGTH)) {
       return NextResponse.json({ success: true, people: [] });
     }
 
     const { rows } = staffOnly
-      ? await selectStaffByTerm(term, STAFF_ROLES, STAFF_LIMIT)
+      ? await selectStaffByTerm(term, STAFF_ROLES, listAll ? STAFF_ALL_LIMIT : STAFF_LIMIT)
       : await selectContactsByTerm(term, LIMIT);
 
     return NextResponse.json({

@@ -133,7 +133,7 @@ export function PriorityCell({ item, onChange, disabled }) {
   );
 }
 
-/** Typed, so it is written when focus leaves (and at once when cleared). */
+/** Written at once when picked or cleared; a typed name when focus leaves. */
 export function AssigneeCell({ item, onChange, disabled }) {
   const [draft, setDraft] = React.useState(null);
   const current = { cid: item.owner?.cid || "", name: item.owner?.name || "" };
@@ -153,6 +153,11 @@ export function AssigneeCell({ item, onChange, disabled }) {
           value={shown}
           disabled={disabled}
           listId={`work-assignee-${item.id}`}
+          onPick={({ cid, name }) => {
+            setDraft(null);
+            if (cid === current.cid && name === current.name) return;
+            onChange({ assigned_cid: cid, assigned_name: name });
+          }}
           onChange={({ cid, name }) => {
             const next = { cid: cid || "", name: name || "" };
             setDraft(next);

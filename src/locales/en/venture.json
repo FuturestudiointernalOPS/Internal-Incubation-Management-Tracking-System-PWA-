@@ -1326,12 +1326,6 @@
       "title": "Roadmap progress",
       "desc": "How much of the planned Journey work is done — journeys, milestones, tasks and deliverables."
     },
-    "dataRoomReadiness": {
-      "title": "Data Room readiness",
-      "desc": "Share of the required Data Room categories that are filed and verified.",
-      "indeterminate": "Not measurable yet — no Data Room category is marked required for this Venture.",
-      "counts": "{verified} of {total} required categories verified"
-    },
     "standardJourney": "Standard Venture Journey",
     "journeyDesc": "Your Venture journey is defined by the Future Studio team supporting you. Stages unlock as the team marks each one complete.",
     "journeyMap": {
@@ -1813,6 +1807,12 @@
     },
     "coach": {
       "mySessionsBadge": "Coached by you",
+      "recurring": "Recurring",
+      "oneOff": "One-off",
+      "createdBy": "Created by {name}",
+      "noNotes": "No note",
+      "noteCount": "Notes: {count}",
+      "when": {"upcoming": "Upcoming", "today": "Today", "past": "Past", "cancelled": "Cancelled"},
       "reportAction": "Session report",
       "reportNotes": "Session notes",
       "reportEmpty": "No session notes yet.",
@@ -1935,6 +1935,10 @@
       "nextStep": "Reviewing and applying a proposal is the next step."
     },
     "personField": {
+      "staffGroup": "Staff",
+      "otherGroup": "Other platform members",
+      "loading": "Loading…",
+      "noMatch": "No match — the typed name is kept as external.",
       "member": "Platform member",
       "external": "External",
       "placeholder": "Name or platform member…",

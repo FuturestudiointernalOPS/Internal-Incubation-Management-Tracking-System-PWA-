@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import { useI18n } from "@/lib/i18n";
-import QuickNote from "@/components/shared/ventures/console/journey/QuickNote";
 
 /**
  * Staff Venture workspace — coach-tinted session row (Vinance 3, item 1).
@@ -40,6 +39,31 @@ function isCoachedByViewer(session, myCid, myName) {
   return !!(myName && coach && coach === String(myName).trim().toLowerCase());
 }
 
+/** When the session is, written in the session's own time zone. */
+function sessionWhen(session, lang, now) {
+  const start = new Date(session.start_utc || session.start_time || "");
+  if (Number.isNaN(start.getTime())) return null;
+  const end = new Date(session.end_utc || session.end_time || "");
+  const locale = lang || "en";
+  const format = (date, options) => {
+    try {
+      return new Intl.DateTimeFormat(locale, { ...options, timeZone: session.timezone || undefined }).format(date);
+    } catch (_) {
+      return new Intl.DateTimeFormat(locale, options).format(date);
+    }
+  };
+  const day = format(start, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  const clock = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+  const time = Number.isNaN(end.getTime())
+    ? format(start, clock)
+    : `${format(start, clock)}–${format(end, clock)}`;
+  const sameDay = { year: "numeric", month: "numeric", day: "numeric" };
+  let state = start.getTime() > now ? "upcoming" : "past";
+  if (format(start, sameDay) === format(new Date(now), sameDay)) state = "today";
+  if (session.status === "cancelled") state = "cancelled";
+  return { label: `${day.charAt(0).toUpperCase()}${day.slice(1)} · ${time}`, state };
+}
+
 export default function CoachSessionPanel({
   session,
   ventureId,
@@ -49,7 +73,8 @@ export default function CoachSessionPanel({
   milestoneTitleById = {},
   taskTitleById = {},
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const [now] = useState(() => Date.now());
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -139,31 +164,31 @@ export default function CoachSessionPanel({
   const contextLine = contextParts.length ? contextParts.join(" · ") : null;
 
   const notes = detail?.notes || [];
+  const noteCount = (detail?.notes || session.notes || []).length;
+  const when = sessionWhen(session, lang, now);
+  const facts = [
+    session.advisor_name || session.title || "Session",
+    t(session.schedule_id ? "venture.coach.recurring" : "venture.coach.oneOff"),
+    session.created_by_name ? t("venture.coach.createdBy", { name: session.created_by_name }) : null,
+  ].filter(Boolean);
 
   return (
     <div className="p-2.5 rounded-lg border border-[var(--border-primary)]">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <p className="text-xs font-medium text-[var(--text-primary)]">
-            {session.advisor_name || session.title || "Session"}
-          </p>
+          {when && (
+            <p className="text-xs text-[var(--text-secondary)]">
+              <span className="font-bold text-[var(--text-primary)]">{when.label}</span>
+              {` · ${t(`venture.coach.when.${when.state}`)}`}
+            </p>
+          )}
           {mine && (
             <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 text-[8px] font-black uppercase tracking-widest">
               {t("venture.coach.mySessionsBadge")}
             </span>
           )}
         </div>
-        {session.session_date && (
-          <p className="text-[10px] text-slate-500">
-            {new Date(session.session_date).toLocaleDateString()}
-            {session.start_time ? ` at ${session.start_time}` : ""}
-          </p>
-        )}
-        {session.milestone_ref != null && session.milestone_ref !== "" ? (
-          <div className="mt-1.5">
-            <QuickNote ventureId={ventureId} milestoneId={session.milestone_ref} subject={session.advisor_name || session.title || ""} />
-          </div>
-        ) : null}
+        <p className="text-[11px] text-[var(--text-secondary)]">{facts.join(" · ")}</p>
         {contextLine && (
           <p className="text-[9px] text-slate-500 mt-1 truncate" title={contextLine}>
             {contextLine}
@@ -180,9 +205,13 @@ export default function CoachSessionPanel({
             event.preventDefault();
             toggle();
           }}
-          className="cursor-pointer list-none select-none text-[9px] font-black uppercase tracking-widest text-slate-500 hover:text-[var(--text-primary)] transition-colors"
+          className="cursor-pointer list-none select-none text-[11px] text-[var(--text-secondary)]"
         >
-          {t("venture.coach.reportAction")}
+          {noteCount === 0 ? t("venture.coach.noNotes") : t("venture.coach.noteCount", { count: noteCount })}
+          {" · "}
+          <span className="text-[9px] font-black uppercase tracking-widest hover:text-[var(--text-primary)] transition-colors">
+            {t("venture.coach.reportAction")}
+          </span>
         </summary>
 
         <div className="mt-2 pt-2 border-t border-[var(--border-primary)] space-y-2">
