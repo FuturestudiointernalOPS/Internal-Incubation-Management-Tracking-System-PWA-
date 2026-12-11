@@ -547,3 +547,38 @@ html .text-\[12px\] { font-size: 13.5px; }
 html .text-\[12\.5px\] { font-size: 14px; }
 html .text-\[13px\] { font-size: 14.5px; }
 html .text-\[13\.5px\] { font-size: 15px; }
+
+/*
+ * Pop-ups (`fixed inset-0 flex`, centred over the page) cover the WHOLE screen,
+ * wherever they are written. Without these, a parent's `space-y-*` margin pushed
+ * the dimmed layer down (a bright strip stayed at the top), and `z-50` left the
+ * sidebar (z-100) lit and clickable above the pop-up.
+ */
+.fixed.inset-0.flex {
+    margin: 0 !important;
+}
+.fixed.inset-0.flex.z-50 {
+    z-index: 450;
+}
+/* The page behind an open pop-up does not scroll. */
+html:has(.fixed.inset-0.flex) {
+    overflow: hidden;
+}
+
+/*
+ * One look for every pop-up, the one of the shared dialog (AppModal): the same
+ * dimmed, unblurred page behind, and a card of the page's lightest surface that
+ * stands out from it. Full-screen viewers (bg-black/90 and above) are not touched.
+ */
+.fixed.inset-0.flex:is([class~="bg-black/40"], [class~="bg-black/50"], [class~="bg-black/60"], [class~="bg-black/70"], [class~="bg-black/80"]) {
+    background-color: rgb(0 0 0 / 0.7) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+.fixed.inset-0.flex:is([class~="bg-black/40"], [class~="bg-black/50"], [class~="bg-black/60"], [class~="bg-black/70"], [class~="bg-black/80"])
+    > :is(.card, .bg-primary, .bg-secondary, .bg-tertiary, [class*="bg-[var(--"]) {
+    background: var(--surface-1) !important;
+    border: 1px solid var(--border-primary);
+    border-radius: 14px;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.35);
+}

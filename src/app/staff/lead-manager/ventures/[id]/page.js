@@ -11,6 +11,7 @@ import VenturePageHeader from "@/components/shared/ventures/console/VenturePageH
 import VentureNotesPanel from "@/components/shared/ventures/console/VentureNotesPanel";
 import JourneyManagerPanel from "@/components/shared/ventures/console/JourneyManagerPanel";
 import CoachSessionPanel from "@/components/shared/ventures/console/CoachSessionPanel";
+import AppTabs from "@/components/ui/AppTabs";
 import RecurringSchedulePanel from "@/components/ventures/sessions/RecurringSchedulePanel";
 import HandbookButton from "@/components/ventures/handbook/HandbookModal";
 import VentureDataRoom from "@/components/shared/ventures/console/data-room/VentureDataRoom";
@@ -82,8 +83,11 @@ export default function StaffVentureWorkspace() {
   const [myAccess, setMyAccess] = useState(null);
   const [members, setMembers] = useState([]);
   const [sessions, setSessions] = useState([]);
-  // The Sessions list grows one page at a time.
+  // Sessions are read in two tabs — still to come, and already over — and each
+  // list grows one page at a time.
+  const [sessionsView, setSessionsView] = useState("upcoming");
   const [shownSessions, setShownSessions] = useState(SESSIONS_PER_PAGE);
+  const [now] = useState(() => Date.now());
   const [reviewQueue, setReviewQueue] = useState([]);
   const [queueLoading, setQueueLoading] = useState(true);
   // Coach tint: who is viewing, and title maps used to render each session's
@@ -279,6 +283,16 @@ export default function StaffVentureWorkspace() {
 
   const displayName = venture.company_name || venture.name || t("venture.label");
 
+  // A session stays "to come" until it ENDS. The next one leads that list; the
+  // most recent one leads the past.
+  const startOf = (session) => new Date(session.start_utc || session.start_time || 0).getTime();
+  const endOf = (session) => new Date(session.end_utc || session.end_time || 0).getTime() || startOf(session);
+  const sessionLists = {
+    upcoming: sessions.filter((session) => endOf(session) >= now).sort((a, b) => startOf(a) - startOf(b)),
+    past: sessions.filter((session) => endOf(session) < now).sort((a, b) => startOf(b) - startOf(a)),
+  };
+  const listedSessions = sessionLists[sessionsView];
+
   return (
     <div className="p-6 space-y-6 w-full max-w-none">
       <VenturePageHeader
@@ -380,11 +394,25 @@ export default function StaffVentureWorkspace() {
           <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3 flex items-center gap-2">
             <Calendar className="w-3.5 h-3.5 text-[var(--brand-orange)]" /> {t("venture.sessions")} ({sessions.length})
           </h3>
-          {sessions.length === 0 ? (
+          <div className="mb-3">
+            <AppTabs
+              tabs={["upcoming", "past"].map((view) => ({
+                id: view,
+                label: t(`venture.coach.tabs.${view}`),
+                count: sessionLists[view].length,
+              }))}
+              activeTab={sessionsView}
+              onTabChange={(view) => {
+                setSessionsView(view);
+                setShownSessions(SESSIONS_PER_PAGE);
+              }}
+            />
+          </div>
+          {listedSessions.length === 0 ? (
             <p className="text-xs text-slate-500">{t("staff.ventureWorkspace.noSessions")}</p>
           ) : (
             <div className="space-y-2">
-              {sessions.slice(0, shownSessions).map((session) => (
+              {listedSessions.slice(0, shownSessions).map((session) => (
                 <CoachSessionPanel
                   key={session.id}
                   session={session}
@@ -396,7 +424,7 @@ export default function StaffVentureWorkspace() {
                   taskTitleById={taskTitleById}
                 />
               ))}
-              {sessions.length > shownSessions && (
+              {listedSessions.length > shownSessions && (
                 <div className="flex justify-center pt-2">
                   <button type="button" className="stf-btn" onClick={() => setShownSessions((count) => count + SESSIONS_PER_PAGE)}>
                     {t("common.showMore")}

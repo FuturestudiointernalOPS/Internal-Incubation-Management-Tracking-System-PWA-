@@ -1812,6 +1812,7 @@
       "createdBy": "Created by {name}",
       "noNotes": "No note",
       "noteCount": "Notes: {count}",
+      "tabs": {"upcoming": "Upcoming", "past": "Past"},
       "when": {"upcoming": "Upcoming", "today": "Today", "past": "Past", "cancelled": "Cancelled"},
       "reportAction": "Session report",
       "reportNotes": "Session notes",
