@@ -45,6 +45,7 @@ const pickPublicRun = (slug) => (payload) => {
   const form = {
     name: payload.run.form_name || payload.run.name,
     description: payload.run.form_description || payload.run.description,
+    disclaimer: payload.run.form_disclaimer || "",
   };
   const sections = payload.sections || [];
   const fields = payload.fields || [];
@@ -87,6 +88,7 @@ const pickPublicRun = (slug) => (payload) => {
     originalLang: detectFormLanguage([
       form.name,
       form.description,
+      form.disclaimer,
       ...sections.map((section) => section.title || ""),
       ...fields.flatMap((field) => [field.label, field.help_text, field.placeholder].filter(Boolean)),
     ]),
@@ -319,7 +321,7 @@ export default function PublicSubmitPage() {
       const srcLang = raw.originalLang || "en";
       try {
         const [tForm, tSections, tLabels, tHelp, tPlaceholders] = await Promise.all([
-          translateBatch([raw.form?.name || "", raw.form?.description || ""], srcLang, lang),
+          translateBatch([raw.form?.name || "", raw.form?.description || "", raw.form?.disclaimer || ""], srcLang, lang),
           translateBatch(raw.sections.map(section => section.title || ""), srcLang, lang),
           translateBatch(raw.fields.map(field => field.label || ""), srcLang, lang),
           translateBatch(raw.fields.map(field => field.help_text || ""), srcLang, lang),
@@ -328,7 +330,7 @@ export default function PublicSubmitPage() {
         if (cancelled) return;
         setTranslated({
           lang,
-          form: { name: tForm[0], description: tForm[1] },
+          form: { name: tForm[0], description: tForm[1], disclaimer: tForm[2] },
           sections: raw.sections.map((section, i) => ({ ...section, title: tSections[i] || section.title })),
           fields: raw.fields.map((field, i) => ({
             ...field,

@@ -4,6 +4,7 @@ import LanguageSelector from "@/components/shared/public/run-submit/LanguageSele
 import SectionsStepper from "@/components/shared/public/run-submit/SectionsStepper";
 import ConsentCard from "@/components/shared/public/run-submit/ConsentCard";
 import ContactFooter from "@/components/shared/public/run-submit/ContactFooter";
+import { renderLinkedText } from "@/lib/platform/linkedText";
 
 /**
  * The public run's form layout. The screen owns the state, the reads and the
@@ -59,14 +60,22 @@ export default function PublicSubmitView({
         {/* Header */}
         <div>
           <h1 className="text-2xl font-black uppercase text-slate-100">{form?.name || run?.name}</h1>
-          {form?.description && <p className="text-sm text-slate-400 mt-2">{form.description}</p>}
+          {form?.description && (
+            <p
+              className="text-sm text-slate-400 mt-2 [&_a]:text-slate-200 [&_a]:underline [&_a]:underline-offset-2"
+              dangerouslySetInnerHTML={{ __html: renderLinkedText(form.description) }}
+            />
+          )}
           {run?.closes_at && <p className="text-xs text-slate-400 mt-2 flex items-center gap-1"><Clock className="w-3 h-3" /> {t("forms.closes")} {new Date(run.closes_at).toLocaleDateString()}</p>}
         </div>
 
         {/* The run's own instructions — the same text the internal form shows. */}
         {run?.settings?.instructions && (
           <div className="p-4 rounded-2xl border border-orange-500/20 bg-orange-500/5">
-            <p className="text-xs font-medium text-slate-200 whitespace-pre-wrap">{run.settings.instructions}</p>
+            <p
+              className="text-xs font-medium text-slate-200 [&_a]:underline [&_a]:underline-offset-2"
+              dangerouslySetInnerHTML={{ __html: renderLinkedText(run.settings.instructions) }}
+            />
           </div>
         )}
 
@@ -111,6 +120,14 @@ export default function PublicSubmitView({
               <Send className="w-4 h-4" /> {saving ? t("forms.submitting") : t("forms.submit")}
             </button>
           </div>
+        )}
+
+        {/* The form's own disclaimer — written in the builder, editable any time */}
+        {form?.disclaimer && (
+          <p
+            className="text-center text-[11px] leading-relaxed text-slate-500 [&_a]:text-slate-200 [&_a]:underline [&_a]:underline-offset-2"
+            dangerouslySetInnerHTML={{ __html: renderLinkedText(form.disclaimer) }}
+          />
         )}
 
         {/* Footer */}

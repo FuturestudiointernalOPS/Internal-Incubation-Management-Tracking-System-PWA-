@@ -239,7 +239,7 @@ export async function getRunRecordById(run_id) {
 /** Active public run joined with its form (slug-only lookup). */
 export async function getPublicRunBySlug(slug) {
   return db.execute({
-    sql: "SELECT r.id, r.name, r.description, r.status, r.closes_at, r.public_slug, r.form_id, r.form_version, f.name as form_name, f.description as form_description FROM platform_form_runs r JOIN platform_forms f ON r.form_id = f.id WHERE r.public_slug = ? AND r.status = 'active'",
+    sql: "SELECT r.id, r.name, r.description, r.status, r.closes_at, r.public_slug, r.form_id, r.form_version, f.name as form_name, f.description as form_description, f.settings->'automation'->>'disclaimer' as form_disclaimer FROM platform_form_runs r JOIN platform_forms f ON r.form_id = f.id WHERE r.public_slug = ? AND r.status = 'active'",
     args: [slug],
   });
 }

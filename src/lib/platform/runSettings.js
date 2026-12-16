@@ -66,6 +66,11 @@ export const RUN_SETTINGS_MAP = {
   output_instruction: { level: "run", rule: "string, trimmed; drives the result document / report.", default: "" },
 
   // ── Form only ──
+  disclaimer: {
+    level: "form",
+    rule: "form automation.disclaimer — plain text shown under the submit button on the public run; `[words](https://…)` becomes a link (renderLinkedText).",
+    default: "",
+  },
   ai_evaluation: { level: "form", rule: "=== true AND an evaluation framework exists for the form (formHasAiEvaluation).", default: false },
   investor_application: { level: "form", rule: "true (or \"true\") marks the Investor Application form.", default: false },
   workflow: { level: "form", rule: "merged over the review page's DEFAULT_WORKFLOW.", default: "DEFAULT_WORKFLOW" },
