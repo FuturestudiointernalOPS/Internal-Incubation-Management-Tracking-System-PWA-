@@ -36,6 +36,7 @@ export default function PublicSubmitView({
   setConsent,
   whatsappConsent,
   setWhatsappConsent,
+  embedded = false,
 }) {
   // The sections that actually carry fields: an empty section is never a step.
   const validSections = sections.filter((sec) =>
@@ -43,19 +44,21 @@ export default function PublicSubmitView({
   );
 
   return (
-    <div className="min-h-screen bg-slate-950">
+    <div id="impactos-embed-root" className={embedded ? "bg-slate-950" : "min-h-screen bg-slate-950"}>
       {notification && <div className="fixed bottom-6 right-6 z-[500] px-5 py-3 rounded-xl bg-orange-500 text-white text-xs font-black uppercase">{notification}</div>}
       <div className="max-w-2xl mx-auto p-6 space-y-8">
-        {/* Branding */}
-        <BrandingLogo className="h-12 w-auto object-contain mb-0" />
+        {/* Branding — the host page owns the chrome when the form is embedded */}
+        {!embedded && <BrandingLogo className="h-12 w-auto object-contain mb-0" />}
 
-        {/* Language Selector */}
-        <LanguageSelector
-          t={t}
-          lang={lang}
-          translating={translating}
-          onLangChange={switchLang}
-        />
+        {/* Language Selector — embedded pages follow their ?lang= parameter */}
+        {!embedded && (
+          <LanguageSelector
+            t={t}
+            lang={lang}
+            translating={translating}
+            onLangChange={switchLang}
+          />
+        )}
 
         {/* Header */}
         <div>
@@ -98,6 +101,7 @@ export default function PublicSubmitView({
             })
           }
           onSubmit={handleSubmit}
+          submitLabel={form?.submitLabel}
           t={t}
         />
 
@@ -117,7 +121,7 @@ export default function PublicSubmitView({
         {!success && run?.status === "active" && validSections.length <= 1 && (
           <div className="pt-4">
             <button onClick={handleSubmit} disabled={saving} className="w-full px-6 py-4 rounded-xl bg-orange-500 text-white text-sm font-black uppercase hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center justify-center gap-2">
-              <Send className="w-4 h-4" /> {saving ? t("forms.submitting") : t("forms.submit")}
+              <Send className="w-4 h-4" /> {saving ? t("forms.submitting") : (form?.submitLabel || t("forms.submit"))}
             </button>
           </div>
         )}
@@ -130,8 +134,10 @@ export default function PublicSubmitView({
           />
         )}
 
-        {/* Footer */}
-        <ContactFooter className="text-center pt-4 border-t border-slate-800" />
+        {/* Footer — the host page owns its own footer when embedded */}
+        {!embedded && (
+          <ContactFooter className="text-center pt-4 border-t border-slate-800" text={form?.footer} />
+        )}
       </div>
     </div>
   );

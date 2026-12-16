@@ -20,6 +20,7 @@ export default function SectionsStepper({
   onFieldChange,
   onStep,
   onSubmit,
+  submitLabel,
   t,
 }) {
   if (validSections.length <= 1) {
@@ -118,7 +119,7 @@ export default function SectionsStepper({
             disabled={saving}
             className="ml-auto px-8 py-3 rounded-xl bg-orange-500 text-white text-sm font-black uppercase hover:bg-orange-600 disabled:opacity-50 transition-all flex items-center gap-2"
           >
-            <Send className="w-4 h-4" /> {saving ? t("forms.submitting") : t("forms.submit")}
+            <Send className="w-4 h-4" /> {saving ? t("forms.submitting") : (submitLabel || t("forms.submit"))}
           </button>
         )}
       </div>

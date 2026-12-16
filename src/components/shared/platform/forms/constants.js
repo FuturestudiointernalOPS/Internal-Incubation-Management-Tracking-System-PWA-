@@ -80,6 +80,8 @@ export const DEFAULT_AUTOMATION = {
   redirect_after_submit: "",
   success_message: "",
   disclaimer: "",
+  footer: "",
+  submit_label: "",
 };
 
 export { cn } from "@/lib/cn";

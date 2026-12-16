@@ -71,6 +71,16 @@ export const RUN_SETTINGS_MAP = {
     rule: "form automation.disclaimer — plain text shown under the submit button on the public run; `[words](https://…)` becomes a link (renderLinkedText).",
     default: "",
   },
+  footer: {
+    level: "form",
+    rule: "form automation.footer — plain text at the bottom of the public run and confirmation screen; `[words](https://…)` becomes a link. Empty → the default contact line (info@futurestudio.bj).",
+    default: "",
+  },
+  submit_label: {
+    level: "form",
+    rule: "form automation.submit_label — the public submit button's text. Empty → the translated default (\"Submit\" / \"Envoyer\").",
+    default: "",
+  },
   ai_evaluation: { level: "form", rule: "=== true AND an evaluation framework exists for the form (formHasAiEvaluation).", default: false },
   investor_application: { level: "form", rule: "true (or \"true\") marks the Investor Application form.", default: false },
   workflow: { level: "form", rule: "merged over the review page's DEFAULT_WORKFLOW.", default: "DEFAULT_WORKFLOW" },
