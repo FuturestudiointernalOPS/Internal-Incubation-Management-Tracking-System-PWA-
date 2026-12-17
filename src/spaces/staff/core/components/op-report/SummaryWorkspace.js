@@ -4,7 +4,6 @@ import { BarChart3 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import SummaryAssignmentsCard from "@/spaces/staff/core/components/op-report/SummaryAssignmentsCard";
 import SummaryBlockersCard from "@/spaces/staff/core/components/op-report/SummaryBlockersCard";
-import SummaryCarryoverCard from "@/spaces/staff/core/components/op-report/SummaryCarryoverCard";
 import SummaryCollaborationCard from "@/spaces/staff/core/components/op-report/SummaryCollaborationCard";
 import SummaryOwnerCard from "@/spaces/staff/core/components/op-report/SummaryOwnerCard";
 import SummaryProjectsCard from "@/spaces/staff/core/components/op-report/SummaryProjectsCard";
@@ -29,11 +28,9 @@ export default function SummaryWorkspace({
   summaryLoading,
   summaryCollapsed,
   summaryProjectExpanded,
-  taskReasons,
   user,
   onToggleProject,
   onToggleSummaryCollapsed,
-  onSetTaskReason,
 }) {
   const { t } = useI18n();
   const empty =
@@ -74,6 +71,14 @@ export default function SummaryWorkspace({
           </section>
 
           <section className="wk-summary-block wide">
+            <SummaryTimelineCard
+              lang={lang}
+              summaryBlockers={summaryBlockers}
+              summaryTasks={summaryTasks}
+            />
+          </section>
+
+          <section className="wk-summary-block">
             <SummaryTasksTable
               summaryProjects={summaryProjects}
               summaryTasks={summaryTasks}
@@ -114,26 +119,9 @@ export default function SummaryWorkspace({
             />
           </section>
 
-          <section className="wk-summary-block">
-            <SummaryCarryoverCard
-              onSetTaskReason={onSetTaskReason}
-              summaryProjects={summaryProjects}
-              summaryTasks={summaryTasks}
-              taskReasons={taskReasons}
-            />
-          </section>
-
           <section className="wk-summary-block wide">
             <SummaryOwnerCard
               summaryProjects={summaryProjects}
-              summaryTasks={summaryTasks}
-            />
-          </section>
-
-          <section className="wk-summary-block wide">
-            <SummaryTimelineCard
-              lang={lang}
-              summaryBlockers={summaryBlockers}
               summaryTasks={summaryTasks}
             />
           </section>

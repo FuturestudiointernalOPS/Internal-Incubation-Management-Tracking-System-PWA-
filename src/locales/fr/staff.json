@@ -262,7 +262,17 @@
         "chipBlockers": "{count} blocage(s) actif(s)",
         "progressLabel": "{done} sur {total} terminées",
         "carriedTitle": "Reportées",
-        "tasksTitle": "Tâches"
+        "tasksTitle": "Tâches",
+        "resourceName": "Nom (facultatif)",
+        "resourceUrl": "Coller un lien (https://…)",
+        "chooseFile": "Choisir un fichier",
+        "noFileChosen": "ou joindre un fichier (PDF, Word, image)",
+        "saveResource": "Ajouter",
+        "copyUrl": "Copier le lien",
+        "urlCopied": "Lien copié",
+        "removeResource": "Retirer",
+        "noComments": "Aucun commentaire pour le moment.",
+        "writeComment": "Écrire un commentaire…"
       }
     },
     "categories": {
