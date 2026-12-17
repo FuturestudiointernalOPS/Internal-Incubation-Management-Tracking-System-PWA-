@@ -1,65 +1,16 @@
 "use client";
 
-import { ChevronRight, Layers, Rocket, Sparkles, Zap } from "lucide-react";
+import { ChevronRight, Layers, Rocket } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/Skeleton";
-import AppEmptyState from "@/components/ui/AppEmptyState";
 import { useI18n } from "@/lib/i18n";
 import { programStatusLabel } from "./constants";
 
 /**
- * The recent-activity feed: the six latest log lines, or its empty state.
- * Extracted verbatim from app/admin/page.js.
- */
-export function ActivityFeed({ activity, loading, lang }) {
-  const { t } = useI18n();
-  return (
-    <div className="lg:col-span-2 card">
-      <div className="flex items-center justify-between mb-6">
-        <h4 className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[var(--brand-orange)]" />{" "}
-          {t("reports.recentReports")}
-        </h4>
-      </div>
-      <div className="space-y-3">
-        {loading ? (
-          <TableSkeleton rows={4} />
-        ) : activity.length > 0 ? (
-          activity.slice(0, 6).map((log, index) => (
-            <div
-              key={index}
-              className="flex items-center gap-4 p-3 rounded-lg hover:bg-tertiary transition-colors group"
-            >
-              <div className="w-10 h-10 rounded-xl bg-primary border border-[var(--border-primary)] flex items-center justify-center text-[var(--brand-orange)] group-hover:border-[var(--brand-orange)]">
-                <Zap className="w-4 h-4" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wide">
-                  {log.action}
-                </p>
-                <p className="text-[10px] text-[var(--text-secondary)] font-medium mt-0.5">
-                  {log.user || t("adminMisc.dashboard.system")} ·{" "}
-                  {new Date(log.timestamp).toLocaleTimeString(lang)}
-                </p>
-              </div>
-              <ChevronRight className="w-4 h-4 text-[var(--border-primary)]" />
-            </div>
-          ))
-        ) : (
-          <AppEmptyState
-            size="sm"
-            icon={Sparkles}
-            title={t("reports.noActivity")}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-/**
  * The active-programmes list: each row opening the programme, or its empty
  * state.
- * Extracted verbatim from app/admin/page.js.
+ *
+ * It holds the whole row on its own since the recent-activity feed was removed:
+ * the rows are wider, so a programme's name is no longer truncated.
  */
 export function ActiveProgramsCard({ programs, loading, lang, onOpen, onViewAll }) {
   const { t } = useI18n();
@@ -77,7 +28,7 @@ export function ActiveProgramsCard({ programs, loading, lang, onOpen, onViewAll 
           {t("common.viewAll")}
         </button>
       </div>
-      <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
         {loading ? (
           <TableSkeleton rows={3} />
         ) : programs.length > 0 ? (
@@ -107,7 +58,7 @@ export function ActiveProgramsCard({ programs, loading, lang, onOpen, onViewAll 
             </div>
           ))
         ) : (
-          <p className="text-sm text-[var(--text-secondary)] py-8 text-center">
+          <p className="col-span-full text-sm text-[var(--text-secondary)] py-8 text-center">
             {t("common.noResults")}
           </p>
         )}

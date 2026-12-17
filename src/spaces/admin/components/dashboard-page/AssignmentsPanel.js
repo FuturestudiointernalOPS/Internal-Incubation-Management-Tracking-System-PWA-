@@ -21,6 +21,8 @@ export default function AssignmentsPanel({
   const { t } = useI18n();
   const open = assignments.filter((assignment) => assignment.status !== "completed");
   const pageCount = Math.ceil(open.length / perPage);
+  // Once an answered assignment leaves the list, the last page may be gone.
+  const current = Math.min(page, Math.max(1, pageCount));
   if (open.length === 0 || assignmentsLoading) return null;
 
   return (
@@ -38,7 +40,7 @@ export default function AssignmentsPanel({
       </div>
       <div className="space-y-1.5">
         {open
-          .slice((page - 1) * perPage, page * perPage)
+          .slice((current - 1) * perPage, current * perPage)
           .map((task) => {
             const isPending = task.status === "pending";
             return (
@@ -107,19 +109,19 @@ export default function AssignmentsPanel({
       {open.length > perPage && (
         <div className="flex items-center justify-between mt-4 pt-3 border-t border-[var(--border-primary)]">
           <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">
-            {t("common.page")} {page} {t("common.of")} {pageCount}
+            {t("common.page")} {current} {t("common.of")} {pageCount}
           </span>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => onPageChange(Math.max(1, page - 1))}
-              disabled={page === 1}
+              onClick={() => onPageChange(Math.max(1, current - 1))}
+              disabled={current === 1}
               className="p-1.5 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
-              onClick={() => onPageChange(Math.min(pageCount, page + 1))}
-              disabled={page === pageCount}
+              onClick={() => onPageChange(Math.min(pageCount, current + 1))}
+              disabled={current === pageCount}
               className="p-1.5 rounded-lg border border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-tertiary transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               <ChevronRight className="w-4 h-4" />

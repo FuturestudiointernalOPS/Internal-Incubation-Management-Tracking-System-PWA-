@@ -12,7 +12,6 @@ export function useAdminDashboardData({ router, t, lang }) {
     participants: 0,
     totalStaff: 0,
   });
-  const [activity, setActivity] = useState([]);
   const [activePrograms, setActivePrograms] = useState([]);
   const [accountability, setAccountability] = useState(() =>
     teamAccountability({ reports: [], roster: [], blockers: [], now: new Date() }),
@@ -33,7 +32,6 @@ export function useAdminDashboardData({ router, t, lang }) {
     const apply = (stateData, opData, blockerData, kpiData) => {
       if (stateData.success) {
         setStats(stateData.stats || {});
-        setActivity(stateData.activity || []);
         setActivePrograms(stateData.activePrograms || []);
       }
       if (stateData.success && opData.success && blockerData.success) {
@@ -103,7 +101,6 @@ export function useAdminDashboardData({ router, t, lang }) {
   return {
     loading,
     stats,
-    activity,
     activePrograms,
     accountability,
     kpiSummary,

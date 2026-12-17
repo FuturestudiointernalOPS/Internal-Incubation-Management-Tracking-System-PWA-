@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CheckCircle2, Eye } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { levelLabel } from "./constants";
 
@@ -68,44 +68,6 @@ export function LatestBlockersCard({ blockers, lang, onOpenAll }) {
           </p>
         </div>
       )}
-    </div>
-  );
-}
-
-/**
- * The two shortcuts of the risks section: the blocker list and the reports
- * that mention blockers.
- * Extracted verbatim from app/admin/page.js.
- */
-export function QuickActionsCard({ onNavigate }) {
-  const { t } = useI18n();
-  return (
-    <div className="space-y-4">
-      <div className="card">
-        <h4 className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wide mb-3">
-          {t("admin.quickActions")}
-        </h4>
-        <div className="space-y-2">
-          <button
-            onClick={() => onNavigate("/admin/operations/blockers")}
-            className="w-full flex items-center justify-between p-3 rounded-lg bg-primary border border-[var(--border-primary)] hover:border-rose-500/30 transition-all"
-          >
-            <span className="text-[10px] font-bold uppercase tracking-wide">
-              {t("admin.viewAllBlockers")}
-            </span>
-            <Eye className="w-3.5 h-3.5 text-rose-500" />
-          </button>
-          <button
-            onClick={() => onNavigate("/admin/reports/op-reports")}
-            className="w-full flex items-center justify-between p-3 rounded-lg bg-primary border border-[var(--border-primary)] hover:border-amber-500/30 transition-all"
-          >
-            <span className="text-[10px] font-bold uppercase tracking-wide">
-              {t("admin.blockerReports")}
-            </span>
-            <BarChart3 className="w-3.5 h-3.5 text-amber-500" />
-          </button>
-        </div>
-      </div>
     </div>
   );
 }

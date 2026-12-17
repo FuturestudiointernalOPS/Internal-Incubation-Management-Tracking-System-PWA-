@@ -145,6 +145,7 @@
       "ofStandups": "des points du lundi, 4 dernières semaines",
       "thisWeek": "Cette semaine · S{week}",
       "dueFriday": "Attendu vendredi"
-    }
+    },
+    "dashboardSubtitle": "Programmes, opérations et équipe en un coup d’œil"
   }
 }
