@@ -37,7 +37,8 @@
       "missing": "{count} manquants",
       "stillToProvide": "Reste à fournir",
       "documents": "Documents",
-      "actions": "Actions"
+      "actions": "Actions",
+      "asked": "Demandé par lien"
     },
     "folders": {
       "pitch": {
@@ -229,7 +230,9 @@
       "levelInvalid": "Choisissez un niveau d'exigence valide.",
       "loadFailed": "Le Data Room n'a pas pu être chargé.",
       "uploadFailed": "Le fichier n'a pas pu être téléversé.",
-      "decisionFinal": "Une décision a déjà été prise sur cette version. Elle ne peut pas être inversée ; déposez une nouvelle version pour la relire."
+      "decisionFinal": "Une décision a déjà été prise sur cette version. Elle ne peut pas être inversée ; déposez une nouvelle version pour la relire.",
+      "linkRequired": "Un lien est obligatoire.",
+      "linkInvalid": "Saisissez un lien complet, commençant par http:// ou https://."
     },
     "preview": {
       "title": "Aperçu du document",
@@ -254,6 +257,27 @@
       "button": "Planifier une session",
       "planPrompt": "Planifier une session pour discuter de ce document ?",
       "decided": "Décision déjà prise sur cette version"
+    },
+    "addLink": "Ajouter un lien",
+    "addLinkHint": "Pour un document qui n'est pas un fichier : une page de registre, un disque partagé, un tableau de bord en ligne.",
+    "linkRequest": {
+      "ask": "Demander un lien",
+      "requested": "Lien demandé",
+      "answer": "Ajouter le lien",
+      "prompt": "Quel lien demandez-vous ?",
+      "promptHint": "Facultatif. La venture le voit à côté de la demande.",
+      "bannerTitle": "Un lien a été demandé ({count})"
+    },
+    "external": {
+      "add": "Ajouter le lien",
+      "change": "Modifier le lien",
+      "remove": "Retirer",
+      "open": "Ouvrir les informations de la venture",
+      "empty": "Aucun lien pour l'instant",
+      "emptyHint": "Une adresse où sont conservées les informations de cette venture — un disque partagé, un espace de travail, une page de registre.",
+      "prompt": "Lien vers les informations de cette venture",
+      "promptHint": "Une adresse complète, commençant par http:// ou https://. Elle s'ouvre dans un nouvel onglet.",
+      "removeConfirm": "Retirer le lien vers les informations de cette venture ?"
     }
   }
 }

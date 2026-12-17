@@ -11,6 +11,7 @@ import {
   Share2,
   FolderOpen,
   FolderLock,
+  Link2,
 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useApi } from "@/lib/hooks/useApi";
@@ -37,7 +38,7 @@ const LEGACY_FILTER = "__legacy__";
 
 export default function VentureDataRoom({ ventureId, className = "" }) {
   const { t } = useI18n();
-  const { confirm } = useDialogs();
+  const { confirm, prompt } = useDialogs();
   const { data, loading, error, status, refresh } = useApi(
     ventureId ? `/api/ventures/${ventureId}/data-room` : null,
     { defaultValue: null, transform: pickDataRoom, deps: [ventureId] },
@@ -63,7 +64,7 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
     can_configure_requirements: false,
     type: "member",
   };
-  const requirements = data?.requirements || [];
+  const requirements = useMemo(() => data?.requirements || [], [data]);
   const grants = data?.grants || [];
   const history = data?.history || [];
   const accessHistory = data?.access_history || [];
@@ -72,6 +73,14 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
 
   // The coverage table is the navigation: clicking a requirement row filters the
   // list below to that category.
+
+  // The categories a LINK was asked for and nothing answers yet. `completeness`
+  // carries the per-category counts, so a request that has been answered leaves
+  // the banner on its own.
+  const linkRequests = useMemo(() => {
+    const rows = data?.completeness?.requirements || requirements;
+    return rows.filter((row) => row.link_requested && !(row.documents_count > 0));
+  }, [data, requirements]);
 
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -124,6 +133,28 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "delete", document_id: documentEntry.id }),
+    });
+    refresh();
+  };
+
+  /**
+   * "A link to it is enough." The note is what the manager is asking for in
+   * words; withdrawing the ask needs no note.
+   */
+  const requestLink = async (categoryCode, requested) => {
+    let note = null;
+    if (requested) {
+      note = await prompt({
+        message: t("dataRoom.linkRequest.prompt"),
+        hint: t("dataRoom.linkRequest.promptHint"),
+        required: false,
+      });
+      if (note === null) return; // cancelled
+    }
+    await fetch(`/api/ventures/${ventureId}/data-room`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "request_link", category: categoryCode, requested, note }),
     });
     refresh();
   };
@@ -189,10 +220,31 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
             </button>
           )}
 
-          {/* The header "Upload document" button was removed on purpose: files
-              are filed per CATEGORY (click a coverage row, or the empty room),
-              so an upload always lands in a folder with a requirement behind it
-              instead of in an unclassified pile. */}
+          {/* Filing, from anywhere in the room: a file, or — when the document
+              is not a file at all (a registry page, a shared drive) — a link.
+              The category is chosen in the form, and a coverage row still
+              pre-selects it, so neither way lands in an unclassified pile. */}
+          {canUpload && (
+            <>
+              <button
+                type="button"
+                onClick={() => setUploadState({ mode: "create", linkOnly: true, category: selectedCategory })}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[var(--border-primary)] bg-surface-2 hover:bg-surface-3 text-[var(--text-primary)] text-xs font-bold transition-all shadow-sm"
+              >
+                <Link2 size={14} className="text-[var(--brand-orange)]" />
+                <span>{t("dataRoom.addLink")}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setUploadState({ mode: "create", category: selectedCategory })}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[var(--brand-orange)] text-black text-xs font-extrabold transition-all shadow-sm"
+              >
+                <Upload size={14} />
+                <span>{t("dataRoom.upload")}</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
 
@@ -202,6 +254,42 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
         </p>
       ) : null}
 
+      {/* What was asked for BY LINK: the person who files reads it as a to-do,
+          one click from the form that answers it. */}
+      {!isInvestor && linkRequests.length > 0 && (
+        <div className="rounded-xl border border-[var(--brand-orange)]/30 bg-brand-orange/5 px-4 py-3 space-y-2">
+          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--brand-orange)] flex items-center gap-1.5">
+            <Link2 size={13} /> {t("dataRoom.linkRequest.bannerTitle", { count: linkRequests.length })}
+          </p>
+          <ul className="space-y-1.5">
+            {linkRequests.map((row) => {
+              const entry = dataRoomCategory(row.category);
+              return (
+                <li key={row.category} className="flex flex-wrap items-center gap-2">
+                  <span className="text-[12px] text-[var(--text-primary)]">
+                    {entry ? t(entry.labelKey) : row.category}
+                  </span>
+                  {row.link_request_note ? (
+                    <span className="text-[11px] text-[var(--text-secondary)] break-words">
+                      — {row.link_request_note}
+                    </span>
+                  ) : null}
+                  {canUpload ? (
+                    <button
+                      type="button"
+                      onClick={() => setUploadState({ mode: "create", linkOnly: true, category: row.category })}
+                      className="stf-btn sm"
+                    >
+                      {t("dataRoom.linkRequest.answer")}
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
       {/* ── What we ask for · what has been submitted · what is left ── */}
       {!isInvestor && (
         <DataRoomCoverage
@@ -209,6 +297,7 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
           requirements={requirements}
           canReview={viewer.can_configure_requirements}
           onChange={setRequirement}
+          onRequestLink={viewer.can_configure_requirements ? requestLink : null}
           onSelectCategory={(code) => setCategoryDetailCode(code)}
           selectedCategory={category}
         />
@@ -338,6 +427,7 @@ export default function VentureDataRoom({ ventureId, className = "" }) {
           mode={uploadState.mode}
           documentEntry={uploadState.document}
           defaultCategory={uploadState.category}
+          linkOnly={Boolean(uploadState.linkOnly)}
           ventureId={ventureId}
           maxFileMb={data.max_file_mb}
           t={t}

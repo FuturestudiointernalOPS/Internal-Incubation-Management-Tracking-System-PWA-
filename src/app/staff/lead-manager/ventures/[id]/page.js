@@ -6,7 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { useSessionUser } from "@/lib/hooks/useSessionUser";
 import { useDialogs } from "@/components/ui/DialogProvider";
 import { notify } from "@/lib/notify";
-import { Loader2, Rocket, Calendar, Route, StickyNote, FolderKanban, FolderOpen, Building2, FileText } from "lucide-react";
+import { Loader2, Rocket, Calendar, Route, StickyNote, FolderKanban, FolderOpen, Building2 } from "lucide-react";
 import VenturePageHeader from "@/components/shared/ventures/console/VenturePageHeader";
 import VentureNotesPanel from "@/components/shared/ventures/console/VentureNotesPanel";
 import JourneyManagerPanel from "@/components/shared/ventures/console/JourneyManagerPanel";
@@ -14,7 +14,7 @@ import CoachSessionPanel from "@/components/shared/ventures/console/CoachSession
 import AppTabs from "@/components/ui/AppTabs";
 import RecurringSchedulePanel from "@/components/ventures/sessions/RecurringSchedulePanel";
 import HandbookButton from "@/components/ventures/handbook/HandbookModal";
-import VentureDataRoom from "@/components/shared/ventures/console/data-room/VentureDataRoom";
+import VentureDataRoomLink from "@/components/shared/ventures/console/data-room/VentureDataRoomLink";
 import VentureProfileReadOnly from "@/components/shared/ventures/console/VentureProfileReadOnly";
 import CockpitMetrics from "@/components/shared/ventures/console/cockpit/CockpitMetrics";
 import CockpitDecisions from "@/components/shared/ventures/console/cockpit/CockpitDecisions";
@@ -23,7 +23,6 @@ import ProjectsWorkItemsView from "@/components/shared/ventures/console/projects
 import VentureTimelineView from "@/components/shared/ventures/console/timeline/VentureTimelineView";
 import VenturePeoplePanel from "@/components/shared/ventures/console/projects/VenturePeoplePanel";
 import ProjectReminderEmailsView from "@/components/shared/ventures/console/projects/ProjectReminderEmailsView";
-import DocumentTypeManager from "@/components/shared/ventures/console/DocumentTypeManager";
 import VentureReportingCharts from "@/components/shared/ventures/console/reporting/VentureReportingCharts";
 import { useApi } from "@/lib/hooks/useApi";
 import { VentureWorkspace } from "@/components/shared/ventures/console/workspace/VentureContext";
@@ -58,12 +57,10 @@ const TABS = [
   { id: "projects", label: "venture.projects.pageTitle", icon: FolderKanban },
   { id: "sessions", label: "venture.sessions", icon: Calendar },
   { id: "notes", label: "venture.notes", icon: StickyNote },
-  // The Data Room is the venture's confidential fundraising / due-diligence
-  // document set (including the material shared with granted investors).
+  // The Data Room: its name, and the one link to where this Venture's
+  // information actually lives. The documents themselves are filed, reviewed and
+  // granted in the founder workspace, the admin hub and investor diligence.
   { id: "dataRoom", label: "dataRoom.title", icon: FolderOpen },
-  // The documents this Venture's bank asks for. It used to answer to its own
-  // address; it is a view of the Venture now (docs/ADDRESS_CONTRACT.md, W3).
-  { id: "document-types", label: "vadmin.detail.documentTypes", icon: FileText, leadManagerOnly: true },
   // The profile the founders fill in, read-only: the Venture Manager follows the
   // Venture without owning its record.
   { id: "profile", label: "vadmin.detail.profile", icon: Building2, leadManagerOnly: true },
@@ -491,11 +488,11 @@ export default function StaffVentureWorkspace() {
       )}
 
 
-      {activeTab === "dataRoom" && <VentureDataRoom ventureId={id} />}
-
-      {activeTab === "document-types" && isLeadManager && (
-        <DocumentTypeManager ventureId={id} backHref={`/staff/lead-manager/ventures/${id}`} />
-      )}
+      {/* The Data Room, here, is the room's name and ONE door: the link to where
+          this Venture's information is kept. The catalogue itself (filing,
+          review, investor grants) stays in the founder workspace, the admin hub
+          and the investor's diligence view. */}
+      {activeTab === "dataRoom" && <VentureDataRoomLink ventureId={id} />}
 
       {activeTab === "notes" && <VentureNotesPanel ventureId={id} />}
 

@@ -67,6 +67,16 @@ export async function ensureDataRoomSchema(database = db) {
        ON venture_data_room_requirements(venture_id)`,
     `ALTER TABLE venture_data_room_requirements
        ADD COLUMN IF NOT EXISTS stage_bucket TEXT`,
+    // A category whose answer is a LINK, not a file: the manager asks for it and
+    // the note carries what exactly they are asking for.
+    `ALTER TABLE venture_data_room_requirements
+       ADD COLUMN IF NOT EXISTS link_requested BOOLEAN NOT NULL DEFAULT FALSE`,
+    `ALTER TABLE venture_data_room_requirements
+       ADD COLUMN IF NOT EXISTS link_request_note TEXT`,
+    `ALTER TABLE venture_data_room_requirements
+       ADD COLUMN IF NOT EXISTS link_requested_by TEXT`,
+    `ALTER TABLE venture_data_room_requirements
+       ADD COLUMN IF NOT EXISTS link_requested_at TIMESTAMP`,
     `ALTER TABLE venture_documents
        ADD COLUMN IF NOT EXISTS review_status TEXT NOT NULL DEFAULT 'uploaded'`,
     `ALTER TABLE venture_documents ADD COLUMN IF NOT EXISTS reviewer_id TEXT`,
@@ -84,6 +94,15 @@ export async function ensureDataRoomSchema(database = db) {
     `ALTER TABLE venture_document_versions ADD COLUMN IF NOT EXISTS file_type TEXT`,
     `CREATE INDEX IF NOT EXISTS idx_venture_documents_room
        ON venture_documents(venture_id, is_deleted, category)`,
+    // ONE address where everything about the Venture is kept, outside the
+    // platform. Not a document and not a category: the room itself points there.
+    `CREATE TABLE IF NOT EXISTS venture_data_room_external (
+       venture_id UUID PRIMARY KEY REFERENCES ventures(id) ON DELETE CASCADE,
+       url TEXT NOT NULL,
+       label TEXT,
+       set_by TEXT,
+       updated_at TIMESTAMP DEFAULT NOW()
+     )`,
     `CREATE TABLE IF NOT EXISTS venture_data_room_share_links (
        id SERIAL PRIMARY KEY,
        venture_id UUID NOT NULL REFERENCES ventures(id) ON DELETE CASCADE,
@@ -488,7 +507,8 @@ export function selectInvestorProfileByUserId(userCid, database = db) {
 export async function selectDataRoomRequirements(ventureRef, database = db) {
   const ventureId = await resolveVentureInternalId(ventureRef, database);
   return database.execute({
-    sql: `SELECT id, venture_id, category, level, stage_bucket, note, customized, updated_by, updated_at
+    sql: `SELECT id, venture_id, category, level, stage_bucket, note, customized, updated_by, updated_at,
+                 link_requested, link_request_note, link_requested_by, link_requested_at
           FROM venture_data_room_requirements
           WHERE venture_id = ?
           ORDER BY category ASC`,
@@ -550,6 +570,70 @@ export async function updateDataRoomRequirement({
           SET level = ?, note = ?, customized = TRUE, updated_by = ?, updated_at = NOW()
           WHERE venture_id = ? AND category = ?`,
     args: [level, note, updatedBy, ventureId, category],
+  });
+}
+
+/**
+ * Ask the Venture for a LINK in one category, or withdraw the ask.
+ *
+ * It is NOT a level change: a category can be required and answered by a file,
+ * required and answered by a link, or recommended and still asked for. So the
+ * level column is left exactly as it is.
+ */
+export async function updateDataRoomLinkRequest({
+  ventureRef,
+  category,
+  requested,
+  note,
+  actorCid,
+}, database = db) {
+  const ventureId = await resolveVentureInternalId(ventureRef, database);
+  return database.execute({
+    sql: `UPDATE venture_data_room_requirements
+          SET link_requested = ?,
+              link_request_note = ?,
+              link_requested_by = ?,
+              link_requested_at = ${requested ? "NOW()" : "NULL"},
+              updated_at = NOW()
+          WHERE venture_id = ? AND category = ?`,
+    args: [Boolean(requested), requested ? note || null : null, requested ? actorCid || null : null, ventureId, category],
+  });
+}
+
+// ── The Venture's external address ──────────────────────────────────────────
+
+/** The one external address of a Venture's information, or no row at all. */
+export async function selectDataRoomExternalLink(ventureRef, database = db) {
+  const ventureId = await resolveVentureInternalId(ventureRef, database);
+  return database.execute({
+    sql: `SELECT url, label, set_by, updated_at
+          FROM venture_data_room_external
+          WHERE venture_id = ?`,
+    args: [ventureId],
+  });
+}
+
+/** Set it, or replace the one that is there. */
+export async function upsertDataRoomExternalLink({ ventureRef, url, label, actorCid }, database = db) {
+  const ventureId = await resolveVentureInternalId(ventureRef, database);
+  return database.execute({
+    sql: `INSERT INTO venture_data_room_external (venture_id, url, label, set_by, updated_at)
+          VALUES (?, ?, ?, ?, NOW())
+          ON CONFLICT (venture_id) DO UPDATE
+            SET url = EXCLUDED.url,
+                label = EXCLUDED.label,
+                set_by = EXCLUDED.set_by,
+                updated_at = NOW()`,
+    args: [ventureId, url, label || null, actorCid || null],
+  });
+}
+
+/** Take it away. */
+export async function deleteDataRoomExternalLink(ventureRef, database = db) {
+  const ventureId = await resolveVentureInternalId(ventureRef, database);
+  return database.execute({
+    sql: "DELETE FROM venture_data_room_external WHERE venture_id = ?",
+    args: [ventureId],
   });
 }
 

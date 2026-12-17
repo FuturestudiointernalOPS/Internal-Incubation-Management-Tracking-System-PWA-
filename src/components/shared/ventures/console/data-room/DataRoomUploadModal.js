@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Loader2, Upload, X } from "lucide-react";
+import { FileText, Link2, Loader2, Upload, X } from "lucide-react";
 import { DATA_ROOM_CATEGORIES } from "@/lib/dataRoom";
 import { documentTitle } from "./dataRoomUi";
 
@@ -13,6 +13,10 @@ import { documentTitle } from "./dataRoomUi";
  * bucket, the action records the path). If the second step fails the first is
  * rolled back by the server where it can be; here the modal simply keeps the
  * form so the person can retry.
+ *
+ * `linkOnly` is the same form answering with a URL instead of a file: some
+ * documents simply are not files (a registry page, a shared drive, a dashboard),
+ * and the Data Room asks for those by link.
  */
 export default function DataRoomUploadModal({
   mode = "create",
@@ -20,6 +24,8 @@ export default function DataRoomUploadModal({
   ventureId,
   maxFileMb = 10,
   defaultCategory,
+  defaultUrl = "",
+  linkOnly = false,
   inline = false,
   t,
   onClose,
@@ -35,7 +41,7 @@ export default function DataRoomUploadModal({
     documentEntry?.expires_at ? String(documentEntry.expires_at).slice(0, 10) : "",
   );
   const [notes, setNotes] = useState("");
-  const [externalUrl, setExternalUrl] = useState("");
+  const [externalUrl, setExternalUrl] = useState(defaultUrl);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -60,7 +66,11 @@ export default function DataRoomUploadModal({
       return;
     }
     if (!editing && !file && !externalUrl.trim()) {
-      setError(t("dataRoom.errors.fileRequired"));
+      setError(t(linkOnly ? "dataRoom.errors.linkRequired" : "dataRoom.errors.fileRequired"));
+      return;
+    }
+    if (linkOnly && !/^https?:\/\/\S+$/i.test(externalUrl.trim())) {
+      setError(t("dataRoom.errors.linkInvalid"));
       return;
     }
 
@@ -137,13 +147,20 @@ export default function DataRoomUploadModal({
     ? t("dataRoom.editDetails")
     : replacing
       ? t("dataRoom.replaceVersion")
-      : t("dataRoom.uploadDocument");
+      : linkOnly
+        ? t("dataRoom.addLink")
+        : t("dataRoom.uploadDocument");
 
   const form = (
       <form onSubmit={submit} className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-black text-[var(--text-primary)] flex items-center gap-2">
-            <FileText size={15} className="text-[var(--brand-orange)]" /> {heading}
+            {linkOnly ? (
+              <Link2 size={15} className="text-[var(--brand-orange)]" />
+            ) : (
+              <FileText size={15} className="text-[var(--brand-orange)]" />
+            )}
+            {heading}
           </h2>
           {inline ? null : (
             <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:bg-[var(--surface-2)]">
@@ -214,6 +231,7 @@ export default function DataRoomUploadModal({
 
         {!editing ? (
           <>
+            {linkOnly ? null : (
             <Field label={t("dataRoom.fields.file")}>
               <input
                 type="file"
@@ -225,6 +243,7 @@ export default function DataRoomUploadModal({
                 {t("dataRoom.uploadHint", { size: maxFileMb })}
               </p>
             </Field>
+            )}
 
             {!replacing ? (
               <Field label={t("dataRoom.fields.externalLink")}>
@@ -232,8 +251,13 @@ export default function DataRoomUploadModal({
                   value={externalUrl}
                   onChange={(event) => setExternalUrl(event.target.value)}
                   placeholder="https://…"
+                  inputMode="url"
+                  autoFocus={linkOnly}
                   className="w-full bg-[var(--bg-primary)] border border-[var(--border-primary)] rounded-xl px-3 py-2 text-[11px] text-[var(--text-primary)] outline-none"
                 />
+                {linkOnly ? (
+                  <p className="text-[9px] text-[var(--text-secondary)] mt-1">{t("dataRoom.addLinkHint")}</p>
+                ) : null}
               </Field>
             ) : null}
 
@@ -261,7 +285,7 @@ export default function DataRoomUploadModal({
             disabled={busy}
             className="flex-1 py-2.5 rounded-xl bg-[var(--brand-orange)] text-black text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 inline-flex items-center justify-center gap-2"
           >
-            {busy ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+            {busy ? <Loader2 size={13} className="animate-spin" /> : linkOnly ? <Link2 size={13} /> : <Upload size={13} />}
             {t("dataRoom.save")}
           </button>
         </div>
