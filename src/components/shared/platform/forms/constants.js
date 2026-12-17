@@ -79,6 +79,9 @@ export const DEFAULT_AUTOMATION = {
   auto_approve_cutoff: 80,
   redirect_after_submit: "",
   success_message: "",
+  disclaimer: "",
+  footer: "",
+  submit_label: "",
 };
 
 export { cn } from "@/lib/cn";

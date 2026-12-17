@@ -155,6 +155,35 @@ export default function WorkflowPanel({ workflowConfig, setWorkflowConfig, autom
         </div>
         <p className="text-[10px] font-medium text-[var(--text-secondary)]">{t("platformMisc.forms.workflowPlaceholdersHint")}</p>
 
+        <h4 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] pt-4">{t("platformMisc.forms.workflowDisclaimerTitle")}</h4>
+        <p className="text-[10px] font-medium text-[var(--text-secondary)] mb-3">{t("platformMisc.forms.workflowDisclaimerHint")}</p>
+        <textarea
+          value={automationConfig?.disclaimer ?? DEFAULT_AUTOMATION.disclaimer ?? ""}
+          onChange={(event) => setAutomationConfig({ ...(automationConfig || DEFAULT_AUTOMATION), disclaimer: event.target.value })}
+          rows={3}
+          placeholder={t("platformMisc.forms.disclaimerPlaceholder")}
+          className="w-full px-3 py-2 rounded-lg bg-primary border border-[var(--border-primary)] text-[10px] font-medium text-[var(--text-primary)] outline-none focus:border-amber-500 resize-y font-mono"
+        />
+
+        <h4 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] pt-4">{t("platformMisc.forms.workflowFooterTitle")}</h4>
+        <p className="text-[10px] font-medium text-[var(--text-secondary)] mb-3">{t("platformMisc.forms.workflowFooterHint")}</p>
+        <textarea
+          value={automationConfig?.footer ?? DEFAULT_AUTOMATION.footer ?? ""}
+          onChange={(event) => setAutomationConfig({ ...(automationConfig || DEFAULT_AUTOMATION), footer: event.target.value })}
+          rows={2}
+          placeholder={t("platformMisc.forms.footerPlaceholder")}
+          className="w-full px-3 py-2 rounded-lg bg-primary border border-[var(--border-primary)] text-[10px] font-medium text-[var(--text-primary)] outline-none focus:border-amber-500 resize-y font-mono"
+        />
+
+        <h4 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] pt-4">{t("platformMisc.forms.workflowSubmitLabelTitle")}</h4>
+        <p className="text-[10px] font-medium text-[var(--text-secondary)] mb-3">{t("platformMisc.forms.workflowSubmitLabelHint")}</p>
+        <input
+          value={automationConfig?.submit_label ?? DEFAULT_AUTOMATION.submit_label ?? ""}
+          onChange={(event) => setAutomationConfig({ ...(automationConfig || DEFAULT_AUTOMATION), submit_label: event.target.value })}
+          placeholder={t("platformMisc.forms.submitLabelPlaceholder")}
+          className="w-full px-3 py-2 rounded-lg bg-primary border border-[var(--border-primary)] text-[10px] font-bold text-[var(--text-primary)] outline-none focus:border-amber-500"
+        />
+
         <button
           onClick={() => setWorkflowConfig(null)}
           className="text-[10px] font-bold text-rose-500 hover:text-rose-400 uppercase tracking-wide"

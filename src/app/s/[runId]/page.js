@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, useSyncExternalStore } from "react";
 import { useParams } from "next/navigation";
 import { Loader2, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
@@ -14,8 +14,13 @@ import {
 import PublicSubmitView from "@/components/shared/platform/s/PublicSubmitView";
 import PublicSubmitPayment from "@/components/shared/platform/s/PublicSubmitPayment";
 import PublicSubmitSuccess from "@/components/shared/platform/s/PublicSubmitSuccess";
+import { isEmbedded, postToEmbedParent, watchEmbedHeight } from "@/lib/platform/embedBridge";
 
 // ─── What the screen starts from (module scope: built once per run) ──────────
+
+const subscribeEmbed = () => () => {};
+const getEmbeddedSnapshot = () => isEmbedded();
+const getEmbeddedServerSnapshot = () => false;
 
 const EMPTY_RUN = {
   run: null,
@@ -45,6 +50,9 @@ const pickPublicRun = (slug) => (payload) => {
   const form = {
     name: payload.run.form_name || payload.run.name,
     description: payload.run.form_description || payload.run.description,
+    disclaimer: payload.run.form_disclaimer || "",
+    footer: payload.run.form_footer || "",
+    submitLabel: payload.run.form_submit_label || "",
   };
   const sections = payload.sections || [];
   const fields = payload.fields || [];
@@ -87,6 +95,9 @@ const pickPublicRun = (slug) => (payload) => {
     originalLang: detectFormLanguage([
       form.name,
       form.description,
+      form.disclaimer,
+      form.footer,
+      form.submitLabel,
       ...sections.map((section) => section.title || ""),
       ...fields.flatMap((field) => [field.label, field.help_text, field.placeholder].filter(Boolean)),
     ]),
@@ -300,6 +311,32 @@ export default function PublicSubmitPage() {
 
   const notify = (msg) => { setNotification(msg); setTimeout(() => setNotification(null), 3000); };
 
+  // ─── Embedded in another site (the public form inside an iframe) ───────────
+  //
+  // The server cannot know about the parent window, so the browser is the only
+  // source: `isEmbedded()` is read through a store whose server snapshot is
+  // false, keeping the hydration render identical. The bridge reports the
+  // height on every change and the submission tells the parent it was accepted.
+  const embedded = useSyncExternalStore(
+    subscribeEmbed,
+    getEmbeddedSnapshot,
+    getEmbeddedServerSnapshot,
+  );
+  const urlLangApplied = useRef(false);
+
+  useEffect(() => watchEmbedHeight(), []);
+
+  // A `?lang=fr|en` in the address (the embedding site asks for its language)
+  // is applied ONCE, so the visitor can still switch by hand afterwards.
+  useEffect(() => {
+    if (urlLangApplied.current) return;
+    urlLangApplied.current = true;
+    let requested = null;
+    try { requested = new URLSearchParams(window.location.search).get("lang"); } catch { requested = null; }
+    const code = requested ? String(requested).toLowerCase() : "";
+    if ((code === "en" || code === "fr") && code !== lang) switchLang(code);
+  }, [lang, switchLang]);
+
   // The form's OWN language decides the interface for a visitor who has not chosen
   // one: someone opening a French form should read it in French. It writes the
   // LANGUAGE store rather than state, so no render is cascaded from here.
@@ -319,7 +356,7 @@ export default function PublicSubmitPage() {
       const srcLang = raw.originalLang || "en";
       try {
         const [tForm, tSections, tLabels, tHelp, tPlaceholders] = await Promise.all([
-          translateBatch([raw.form?.name || "", raw.form?.description || ""], srcLang, lang),
+          translateBatch([raw.form?.name || "", raw.form?.description || "", raw.form?.disclaimer || "", raw.form?.footer || "", raw.form?.submitLabel || ""], srcLang, lang),
           translateBatch(raw.sections.map(section => section.title || ""), srcLang, lang),
           translateBatch(raw.fields.map(field => field.label || ""), srcLang, lang),
           translateBatch(raw.fields.map(field => field.help_text || ""), srcLang, lang),
@@ -328,7 +365,7 @@ export default function PublicSubmitPage() {
         if (cancelled) return;
         setTranslated({
           lang,
-          form: { name: tForm[0], description: tForm[1] },
+          form: { name: tForm[0], description: tForm[1], disclaimer: tForm[2], footer: tForm[3], submitLabel: tForm[4] },
           sections: raw.sections.map((section, i) => ({ ...section, title: tSections[i] || section.title })),
           fields: raw.fields.map((field, i) => ({
             ...field,
@@ -424,6 +461,9 @@ export default function PublicSubmitPage() {
         if (payload.success_message) {
           setSuccessConfig({ message: payload.success_message, redirect_url: payload.redirect_url });
         }
+        // Embedded: the host page reacts (it removes the frame and plays the
+        // video). The ID is the only detail it receives.
+        postToEmbedParent("impactos:submitted", { submissionId: payload.id ?? null });
         notify(t("forms.submissionReceived"));
       } else {
         notify(t((payload.error || t("forms.submitFailed")) || "") || (payload.error || t("forms.submitFailed")));
@@ -460,6 +500,11 @@ export default function PublicSubmitPage() {
   }
 
   if (success) {
+    // Embedded: the host page owns the reveal — the confirmation screen is not
+    // shown, and nothing the visitor typed is echoed back.
+    if (embedded) {
+      return <div id="impactos-embed-root" className="bg-slate-950" aria-hidden="true" />;
+    }
     return (
       <PublicSubmitSuccess
         t={t}
@@ -498,6 +543,7 @@ export default function PublicSubmitPage() {
       setConsent={setConsent}
       whatsappConsent={whatsappConsent}
       setWhatsappConsent={setWhatsappConsent}
+      embedded={embedded}
     />
   );
 }

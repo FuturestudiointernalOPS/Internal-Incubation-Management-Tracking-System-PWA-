@@ -59,6 +59,7 @@ export default function PublicSubmitSuccess({
       t={t}
       successMessage={successMessage}
       redirectUrl={successConfig?.redirect_url}
+      footer={form?.footer}
     />
   );
 }
