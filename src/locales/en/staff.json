@@ -262,7 +262,17 @@
         "chipBlockers": "{count} active blocker(s)",
         "progressLabel": "{done} of {total} completed",
         "carriedTitle": "Carried over",
-        "tasksTitle": "Tasks"
+        "tasksTitle": "Tasks",
+        "resourceName": "Name (optional)",
+        "resourceUrl": "Paste a link (https://…)",
+        "chooseFile": "Choose a file",
+        "noFileChosen": "or attach a file (PDF, Word, image)",
+        "saveResource": "Add",
+        "copyUrl": "Copy link",
+        "urlCopied": "Link copied",
+        "removeResource": "Remove",
+        "noComments": "No comments yet.",
+        "writeComment": "Write a comment…"
       }
     },
     "categories": {

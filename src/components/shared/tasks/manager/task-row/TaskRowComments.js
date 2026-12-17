@@ -1,5 +1,7 @@
 "use client";
 
+import AppModal from "@/components/ui/AppModal";
+
 /**
  * The comments thread shown under one task, with its inline composer.
  *
@@ -7,7 +9,6 @@
  */
 export default function TaskRowComments({
   task,
-  isSub,
   readOnly,
   loadingComments,
   commentsByTask,
@@ -15,52 +16,56 @@ export default function TaskRowComments({
   setNewComment,
   postComment,
   postingComment,
+  onClose,
+  t,
 }) {
+  const comments = commentsByTask[task.id] || [];
   return (
-        <div
-          className={`mt-1 p-2 rounded-lg bg-tertiary border border-[var(--border-primary)] flex flex-col gap-2 ${isSub ? "ml-10" : "ml-8"} max-w-md`}
-        >
-          {loadingComments ? (
-            <p className="text-[10px] font-medium text-slate-500">Loading...</p>
-          ) : (commentsByTask[task.id] || []).length === 0 ? (
-            <p className="text-[10px] font-medium text-slate-500">
-              No comments yet.
-            </p>
-          ) : (
-            <div className="flex flex-col gap-1.5 max-h-40 overflow-y-auto">
-              {(commentsByTask[task.id] || []).map((comment) => (
-                <div key={comment.id} className="text-[10px]">
-                  <span className="font-black text-[var(--text-primary)]">
-                    {comment.sender_name || comment.sender_id}:{" "}
-                  </span>
-                  <span className="text-[var(--text-secondary)]">
-                    {comment.body}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-          {!readOnly && (
-            <div className="flex gap-2">
-              <input
-                type="text"
-                value={newComment}
-                onChange={(event) => setNewComment(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") postComment(task.id);
-                }}
-                placeholder="Write a comment..."
-                className="flex-1 bg-primary border border-[var(--border-primary)] rounded px-2 py-1 text-[10px] outline-none"
-              />
-              <button
-                onClick={() => postComment(task.id)}
-                disabled={!newComment.trim() || postingComment}
-                className="px-2 py-1 bg-[var(--brand-orange)] text-black rounded text-[10px] font-bold uppercase disabled:opacity-40"
-              >
-                Send
-              </button>
-            </div>
-          )}
+    <AppModal
+      isOpen
+      onClose={onClose}
+      title={`${t("staff.weekly.card.comments")} · ${task.title}`}
+      size="md"
+    >
+    <div className="tk-panel">
+      {loadingComments ? (
+        <p className="tk-empty">{t("common.loading")}</p>
+      ) : comments.length === 0 ? (
+        <p className="tk-empty">{t("staff.weekly.card.noComments")}</p>
+      ) : (
+        <ul className="tk-comments">
+          {comments.map((comment) => (
+            <li key={comment.id}>
+              <b>{comment.sender_name || comment.sender_id}</b>
+              <span>{comment.body}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!readOnly && (
+        <div className="tk-composer">
+          <input
+            type="text"
+            value={newComment}
+            onChange={(event) => setNewComment(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") postComment(task.id);
+            }}
+            placeholder={t("staff.weekly.card.writeComment")}
+            aria-label={t("staff.weekly.card.writeComment")}
+            className="tk-input"
+          />
+          <button
+            type="button"
+            className="stf-btn sm pr"
+            onClick={() => postComment(task.id)}
+            disabled={!newComment.trim() || postingComment}
+          >
+            {t("common.send")}
+          </button>
         </div>
+      )}
+    </div>
+    </AppModal>
   );
 }

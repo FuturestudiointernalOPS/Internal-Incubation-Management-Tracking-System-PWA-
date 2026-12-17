@@ -11,7 +11,7 @@ export default function SummaryProjectsCard({
   const { t } = useI18n();
 
   return (
-    <div className="space-y-3">
+    <div className="card p-5 space-y-3 h-full">
       <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-tight flex items-center gap-2">
         <Briefcase className="w-4 h-4 text-[var(--brand-orange)]" />
         {t("staff.section.projectContributions")}
@@ -56,7 +56,10 @@ export default function SummaryProjectsCard({
           );
           const expanded = summaryProjectExpanded[key];
           return (
-            <div key={key} className="card p-4 space-y-3">
+            <div
+              key={key}
+              className="rounded-xl border border-[var(--border-primary)] p-4 space-y-3"
+            >
               <div
                 className="flex items-center justify-between cursor-pointer"
                 onClick={() => onToggleProject(key)}

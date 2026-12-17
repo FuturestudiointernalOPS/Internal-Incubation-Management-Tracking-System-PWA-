@@ -11,65 +11,63 @@ export default function OverviewTab({ project, tasks }) {
   const { t } = useI18n();
   return (
     <div className="space-y-6">
-      <div className="card space-y-3">
-        <h3 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
-          {t("staffMisc.projectDetail.overallProgress")}
-        </h3>
-        <div className="flex items-center gap-4">
-          <div className="flex-1 h-3 bg-[var(--bg-primary)] rounded-full overflow-hidden">
-            <div
-              className="h-full bg-[var(--progress-fill)] rounded-full transition-all duration-500"
-              style={{ width: `${project.completionRate || 0}%` }}
-            />
-          </div>
+      <div className="card space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+            {t("staffMisc.projectDetail.overallProgress")}
+          </h3>
           <span className="text-sm font-black text-emerald-500">
             {project.completionRate || 0}%
           </span>
         </div>
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        {[
-          {
-            label: t("staffMisc.projectDetail.taskStatusActive"),
-            key: "in_progress",
-            color: "text-blue-500",
-            bg: "bg-blue-500/10",
-          },
-          {
-            label: t("staffMisc.projectDetail.taskStatusBlocked"),
-            key: "blocked",
-            color: "text-rose-500",
-            bg: "bg-rose-500/10",
-          },
-          {
-            label: t("staffMisc.projectDetail.taskStatusPending"),
-            key: "pending",
-            color: "text-slate-500",
-            bg: "bg-slate-500/10",
-          },
-          {
-            label: t("staffMisc.projectDetail.taskStatusDone"),
-            key: "completed",
-            color: "text-emerald-500",
-            bg: "bg-emerald-500/10",
-          },
-          {
-            label: t("staffMisc.projectDetail.taskStatusCarryover"),
-            key: "carried_over",
-            color: "text-amber-500",
-            bg: "bg-amber-500/10",
-          },
-        ].map(({ label, key, color, bg }) => {
-          const count = tasks.filter((task) => task.status === key).length;
-          return (
-            <div key={key} className={`card p-4 ${bg}`}>
-              <p className={`text-2xl font-black ${color}`}>{count}</p>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] mt-1">
-                {label}
-              </p>
-            </div>
-          );
-        })}
+        <div className="h-2.5 bg-[var(--bg-primary)] rounded-full overflow-hidden">
+          <div
+            className="h-full bg-[var(--progress-fill)] rounded-full transition-all duration-500"
+            style={{ width: `${project.completionRate || 0}%` }}
+          />
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-y-3 sm:gap-y-0 sm:divide-x sm:divide-[var(--border-primary)] pt-1">
+          {[
+            {
+              label: t("staffMisc.projectDetail.taskStatusActive"),
+              key: "in_progress",
+              dot: "bg-blue-500",
+            },
+            {
+              label: t("staffMisc.projectDetail.taskStatusBlocked"),
+              key: "blocked",
+              dot: "bg-rose-500",
+            },
+            {
+              label: t("staffMisc.projectDetail.taskStatusPending"),
+              key: "pending",
+              dot: "bg-slate-500",
+            },
+            {
+              label: t("staffMisc.projectDetail.taskStatusDone"),
+              key: "completed",
+              dot: "bg-emerald-500",
+            },
+            {
+              label: t("staffMisc.projectDetail.taskStatusCarryover"),
+              key: "carried_over",
+              dot: "bg-amber-500",
+            },
+          ].map(({ label, key, dot }) => {
+            const count = tasks.filter((task) => task.status === key).length;
+            return (
+              <div key={key} className="px-4 first:pl-0 last:pr-0">
+                <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+                  <span className={`w-2 h-2 rounded-full ${dot}`} />
+                  {label}
+                </p>
+                <p className="text-2xl font-black text-[var(--text-primary)] mt-1 tabular-nums">
+                  {count}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
       {tasks.length > 0 && (
         <div className="card">

@@ -256,7 +256,7 @@ export default function TaskManager({
             </h4>
           )}
           {mode !== "standup" ? (
-            <div className="space-y-0.5">
+            <div className="wk-row-list">
               {carryOverTasks.map((task) => renderTaskRow(task))}
             </div>
           ) : carryOpen ? (
@@ -279,11 +279,11 @@ export default function TaskManager({
               <span className="wk-group-count">{activeTasks.length}</span>
             </div>
           ) : (
-            <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+            <h4 className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-3">
               Tasks ({activeTasks.length})
             </h4>
           )}
-          <div className={mode === "standup" ? "wk-card-list" : "space-y-0.5"}>
+          <div className={mode === "standup" ? "wk-card-list" : "wk-row-list"}>
             {activeTasks.map((task) => renderTaskRow(task))}
           </div>
         </div>
