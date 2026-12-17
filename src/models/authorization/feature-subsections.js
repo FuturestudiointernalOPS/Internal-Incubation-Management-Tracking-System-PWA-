@@ -58,8 +58,8 @@ export const FEATURE_SUBSECTIONS = {
     { id: "all_ventures", labelKey: "navigation.allVentures", module: "ventures" },
   ],
   investors: [
-    { id: "investors_manage", labelKey: "navigation.investorsManage", module: "investor" },
     { id: "investors_dashboard", labelKey: "navigation.investorsDashboard" },
+    { id: "investors_manage", labelKey: "navigation.investorsManage", module: "investor" },
     { id: "investors_review", labelKey: "navigation.investorsReview" },
     { id: "investors_campaigns", labelKey: "navigation.investorsCampaigns" },
     { id: "investors_relationships", labelKey: "navigation.investorsRelationships" },
