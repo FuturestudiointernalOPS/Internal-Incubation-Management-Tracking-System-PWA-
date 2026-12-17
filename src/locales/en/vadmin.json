@@ -394,7 +394,9 @@
       "founderInformation": "Founder Information",
       "fundraising": "Fundraising",
       "investors": "Investors",
-      "journey": "Project",      "journeyTab": "Journey",      "notes": "Notes",
+      "journey": "Project",
+      "journeyTab": "Journey",
+      "notes": "Notes",
       "operatingPlan": "Operating Plan",
       "permissions": "Permissions",
       "permissionsTitle": "Global permission profiles (applies to all Ventures)",
@@ -413,7 +415,13 @@
       "stepName": "Step {step}: {name}",
       "supportingDocuments": "Supporting Documents",
       "team": "Team",
-      "teamInformation": "Team Information"
+      "teamInformation": "Team Information",
+      "groupWork": "Work",
+      "groupDocuments": "Documents",
+      "groupFunding": "Funding",
+      "groupReporting": "Reporting",
+      "groupPeople": "People",
+      "groupRecord": "Record"
     },
     "coaches": {
       "selectCoach": "Select a coach",
@@ -1137,7 +1145,6 @@
       "dependencyBlocked": "Blocked by {names}",
       "dependencyRefused": "This task is held by a dependency and cannot move forward yet.",
       "edit": "Edit task",
-      "titleRequired": "Title required",
       "saveFailed": "Could not save the task",
       "updated": "Task updated",
       "created": "Task created"
