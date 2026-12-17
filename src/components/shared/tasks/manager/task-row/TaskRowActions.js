@@ -13,36 +13,39 @@ export default function TaskRowActions({
   setAddResourceTaskId,
   toggleComments,
   openSubTask,
+  t,
 }) {
   return (
-      <div
-        className={`mt-1 flex items-center gap-3 ${isSub ? "ml-10" : "ml-8"}`}
-      >
-        {!readOnly && (
-          <button
-            onClick={() => setAddResourceTaskId(task.id)}
-            className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-400 hover:text-emerald-400 transition-colors"
-          >
-            <Plus className="w-2.5 h-2.5" /> Resource
-          </button>
-        )}
+    <div className="tk-acts">
+      {!readOnly && (
         <button
-          onClick={() => toggleComments(task.id)}
-          className="flex items-center gap-1 text-[10px] font-bold uppercase text-slate-400 hover:text-blue-400 transition-colors"
+          type="button"
+          className="tk-act"
+          onClick={() => setAddResourceTaskId(task.id)}
         >
-          <MessageSquare className="w-2.5 h-2.5" />
-          Comments{task.commentCount > 0 ? ` (${task.commentCount})` : ""}
+          <Plus aria-hidden="true" /> {t("staff.weekly.card.resource")}
         </button>
-        {!readOnly && !isSub && (
-          <button
-            onClick={() =>
-              openSubTask(task.id, task.project_id, task.category, task.title)
-            }
-            className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-indigo-400 hover:text-indigo-300 transition-all"
-          >
-            <Plus className="w-2.5 h-2.5" /> Sub-task
-          </button>
-        )}
-      </div>
+      )}
+      <button
+        type="button"
+        className="tk-act"
+        onClick={() => toggleComments(task.id)}
+      >
+        <MessageSquare aria-hidden="true" />
+        {t("staff.weekly.card.comments")}
+        {task.commentCount > 0 ? ` (${task.commentCount})` : ""}
+      </button>
+      {!readOnly && !isSub && (
+        <button
+          type="button"
+          className="tk-act"
+          onClick={() =>
+            openSubTask(task.id, task.project_id, task.category, task.title)
+          }
+        >
+          <Plus aria-hidden="true" /> {t("staff.weekly.card.subtask")}
+        </button>
+      )}
+    </div>
   );
 }

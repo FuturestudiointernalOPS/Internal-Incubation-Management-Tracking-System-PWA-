@@ -91,54 +91,58 @@ export default function TaskRow(props) {
         projects={projects}
       />
 
-      <TaskRowResources
-        task={task}
-        isSub={isSub}
-        notify={notify}
-        readOnly={readOnly}
-        handleDeleteResource={handleDeleteResource}
-      />
-
-      {addResourceTaskId === task.id && (
-        <TaskRowResourceForm
+      <div className={`tk-detail ${isSub ? "sub" : ""}`}>
+        <TaskRowResources
           task={task}
-          isSub={isSub}
-          resourceForm={resourceForm}
-          setResourceForm={setResourceForm}
-          resourceFile={resourceFile}
-          setResourceFile={setResourceFile}
-          resourceAdding={resourceAdding}
-          handleSaveResource={handleSaveResource}
-          setAddResourceTaskId={setAddResourceTaskId}
+          notify={notify}
+          readOnly={readOnly}
+          handleDeleteResource={handleDeleteResource}
+          t={t}
         />
-      )}
 
-      <TaskRowActions
-        task={task}
-        isSub={isSub}
-        readOnly={readOnly}
-        setAddResourceTaskId={setAddResourceTaskId}
-        toggleComments={toggleComments}
-        openSubTask={openSubTask}
-      />
-
-      {openComments === task.id && (
-        <TaskRowComments
+        <TaskRowActions
           task={task}
           isSub={isSub}
           readOnly={readOnly}
-          loadingComments={loadingComments}
-          commentsByTask={commentsByTask}
-          newComment={newComment}
-          setNewComment={setNewComment}
-          postComment={postComment}
-          postingComment={postingComment}
+          setAddResourceTaskId={setAddResourceTaskId}
+          toggleComments={toggleComments}
+          openSubTask={openSubTask}
+          t={t}
         />
-      )}
+
+        {addResourceTaskId === task.id && (
+          <TaskRowResourceForm
+            task={task}
+            resourceForm={resourceForm}
+            setResourceForm={setResourceForm}
+            resourceFile={resourceFile}
+            setResourceFile={setResourceFile}
+            resourceAdding={resourceAdding}
+            handleSaveResource={handleSaveResource}
+            setAddResourceTaskId={setAddResourceTaskId}
+            t={t}
+          />
+        )}
+
+        {openComments === task.id && (
+          <TaskRowComments
+            task={task}
+            readOnly={readOnly}
+            loadingComments={loadingComments}
+            commentsByTask={commentsByTask}
+            newComment={newComment}
+            setNewComment={setNewComment}
+            postComment={postComment}
+            postingComment={postingComment}
+            onClose={() => toggleComments(task.id)}
+            t={t}
+          />
+        )}
+      </div>
 
       {/* Sub-tasks — always visible under parent */}
       {!isSub && task.subtasks?.length > 0 && (
-        <div className="mt-1 ml-4 pl-3 border-l-2 border-indigo-500/20 space-y-0.5">
+        <div className="tk-subs">
           {task.subtasks.map((subtask) => (
               <TaskRow
                 key={subtask.id}
