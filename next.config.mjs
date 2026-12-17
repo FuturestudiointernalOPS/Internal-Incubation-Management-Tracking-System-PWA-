@@ -3,6 +3,7 @@ import {
   retiredDashboardRedirects,
   screenRedirectsForNext,
 } from "./src/spaces/redirects.js";
+import { FRAME_ANCESTORS_CSP } from "./src/lib/platform/embedParents.js";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -38,6 +39,14 @@ const nextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Content-Security-Policy-Report-Only", value: cspReportOnly },
         ],
+      },
+      {
+        // A PUBLIC FORM may be FRAMED by the marketing site (embedded lead gate).
+        // An enforcing frame-ancestors policy makes browsers ignore the global
+        // X-Frame-Options: SAMEORIGIN on these paths only; every other route
+        // keeps the SAMEORIGIN rule from the catch-all above.
+        source: "/s/:path*",
+        headers: [{ key: "Content-Security-Policy", value: FRAME_ANCESTORS_CSP }],
       },
     ];
   },

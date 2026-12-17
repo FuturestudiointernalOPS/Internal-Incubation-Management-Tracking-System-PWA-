@@ -10,7 +10,7 @@ import ContactFooter from "@/components/shared/public/run-submit/ContactFooter";
  * Extracted from the public submit page. The message it renders is the one the
  * screen already resolved (placeholders filled, values escaped).
  */
-export default function SubmissionSuccess({ t, successMessage, redirectUrl }) {
+export default function SubmissionSuccess({ t, successMessage, redirectUrl, footer }) {
   return (
     <div className="min-h-screen bg-slate-950">
       <div className="max-w-2xl mx-auto p-6 space-y-8">
@@ -55,7 +55,7 @@ export default function SubmissionSuccess({ t, successMessage, redirectUrl }) {
         </div>
 
         {/* Footer */}
-        <ContactFooter />
+        <ContactFooter text={footer} />
       </div>
     </div>
   );
