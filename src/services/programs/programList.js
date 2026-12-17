@@ -44,11 +44,40 @@ function shapeFacilitator(facilitator) {
 }
 
 /**
+ * A program that is OVER. Its progress is 100: a checkbox nobody got round to
+ * ticking is not unfinished work once the program has ended, and a bar that
+ * reads 35% under a "Completed" badge says the opposite of the badge.
+ */
+const FINISHED_STATUSES = new Set(["completed", "archived", "closed"]);
+
+/** A program that has NOT STARTED. Nothing has happened, so nothing is done. */
+const NOT_STARTED_STATUSES = new Set(["planned", "pending", "template", "draft"]);
+
+/**
+ * The progress a program REPORTS, which follows its state first and its
+ * paperwork only while the state leaves something to do:
+ *
+ *   completed · archived · closed (or the archive flag) → 100
+ *   planned · pending · template · draft                → 0
+ *   anything else (active, in_progress, no status)      → the weighted index
+ *
+ * The weighted index itself stays available as `activity_index`, so a screen
+ * that wants "how much was actually filed" can still read it.
+ */
+function reportedCompletion({ status, isArchived, activityIndex }) {
+  const state = String(status || "").trim().toLowerCase();
+  if (FINISHED_STATUSES.has(state) || isArchived) return 100;
+  if (NOT_STARTED_STATUSES.has(state)) return 0;
+  return activityIndex;
+}
+
+/**
  * The program list a caller may see, with its aggregate metrics folded onto each
  * row. Returns `{ status, body }` where `body.programs` is the enriched list.
  *
  * The completion index is computed in JavaScript (not the database) from four
- * weighted blocks; a program can never be reported above 100%.
+ * weighted blocks; a program can never be reported above 100%. The program's
+ * STATUS has the last word over that figure — see `reportedCompletion`.
  */
 export async function listProgramRecords({
   showAll,
@@ -138,7 +167,14 @@ export async function listProgramRecords({
           : 0;
       // A program cannot be more than 100% done (e.g. more report weeks than the
       // planned duration would otherwise overshoot).
-      const completion_index = Math.max(0, Math.min(100, rawCompletion));
+      const activityIndex = Math.round(Math.max(0, Math.min(100, rawCompletion)));
+      // What the bar shows: the state first, the paperwork only while the state
+      // leaves something to do.
+      const completion_index = reportedCompletion({
+        status: program.status,
+        isArchived: program.is_archived === true || program.is_archived === 1,
+        activityIndex,
+      });
 
       // Program facilitators (external personnel, role='facilitator').
       let facilitators = [];
@@ -159,7 +195,10 @@ export async function listProgramRecords({
         docs_total: docMetrics.count,
         docs_completed: docMetrics.completed,
         reports_count: reportWeeks,
-        completion_index: Math.round(completion_index),
+        completion_index,
+        // The raw weighted figure, kept for anyone measuring what was filed
+        // rather than what state the program is in.
+        activity_index: activityIndex,
         assigned_segments: metrics.segments[program.id] || [],
         submissions_total: submissionMetrics.total,
         submissions_approved: submissionMetrics.approved,
