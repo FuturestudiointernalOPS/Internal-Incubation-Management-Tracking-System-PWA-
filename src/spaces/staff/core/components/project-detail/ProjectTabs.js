@@ -3,6 +3,7 @@
 import {
   Activity,
   Clock,
+  Contact,
   FileText,
   ListTodo,
   MessageSquare,
@@ -71,6 +72,11 @@ export default function ProjectTabs({
               id: "timeline",
               label: t("staffMisc.projectDetail.tabTimeline"),
               icon: Clock,
+            },
+            {
+              id: "contacts",
+              label: t("staffMisc.projectDetail.tabContacts"),
+              icon: Contact,
             },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
