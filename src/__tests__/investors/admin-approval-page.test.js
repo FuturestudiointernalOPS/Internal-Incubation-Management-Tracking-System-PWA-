@@ -4,10 +4,11 @@
  * Admin → Investors: tab counts stay right on every tab, approve / reject /
  * suspend ask first (they e-mail the investor), and a failure is announced.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const mockConfirm = jest.fn(async () => true);
-jest.mock("@/components/ui/DialogProvider", () => ({ useDialogs: () => ({ confirm: mockConfirm }) }));
+const mockPrompt = jest.fn(async () => "Not a fit");
+jest.mock("@/components/ui/DialogProvider", () => ({ useDialogs: () => ({ confirm: mockConfirm, prompt: mockPrompt }) }));
 jest.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams("") }));
 jest.mock("@/lib/hooks/useSessionUser", () => ({ useSessionUser: () => ({ role: "admin" }) }));
 
@@ -30,6 +31,8 @@ beforeEach(() => {
   clearResponseCache();
   mockConfirm.mockReset();
   mockConfirm.mockResolvedValue(true);
+  mockPrompt.mockReset();
+  mockPrompt.mockResolvedValue("Not a fit");
   posts = [];
   notices = [];
   postReply = { success: true };
@@ -50,37 +53,53 @@ const renderPage = () => render(<I18nProvider><Page /></I18nProvider>);
 
 test("tab counts do not collapse when a tab is selected", async () => {
   renderPage();
-  await screen.findByText("Awa Capital");
-  fireEvent.click(screen.getByRole("button", { name: /Approved|Approuvé/ }));
-  await waitFor(() => expect(screen.queryByText("Awa Capital")).toBeNull());
-  const all_ = screen.getByRole("button", { name: /^(All|Tous)/ });
-  expect(all_.textContent).toMatch(/3$/);
-  expect(screen.getByRole("button", { name: /Pending|Attente/ }).textContent).toMatch(/1$/);
+  await screen.findAllByText("Awa Capital");
+  const tabs = within(screen.getByRole("group"));
+  fireEvent.click(tabs.getByRole("button", { name: /Approved|Approuvé/ }));
+  await waitFor(() => expect(screen.getAllByText("Kofi Fund").length).toBeGreaterThan(0));
+  expect(tabs.getByRole("button", { name: /^(All|Tous)/ }).textContent).toMatch(/3$/);
+  expect(tabs.getByRole("button", { name: /Pending|Attente/ }).textContent).toMatch(/1$/);
 });
 
 test("approving asks first, posts once and confirms with a toast", async () => {
   renderPage();
-  await screen.findByText("Awa Capital");
+  await screen.findAllByText("Awa Capital");
   fireEvent.click(screen.getByRole("button", { name: /^(Approve|Approuver)$/ }));
   await waitFor(() => expect(posts).toEqual([{ profile_id: "p1", action: "approve" }]));
   expect(mockConfirm).toHaveBeenCalledTimes(1);
   await waitFor(() => expect(notices.some((n) => n.type === "success")).toBe(true));
 });
 
-test("declining the confirmation sends nothing", async () => {
+test("rejecting asks for a reason and sends it", async () => {
+  renderPage();
+  await screen.findAllByText("Awa Capital");
+  fireEvent.click(screen.getByRole("button", { name: /^(Reject|Rejeter)$/ }));
+  await waitFor(() => expect(posts).toEqual([{ profile_id: "p1", action: "reject", reason: "Not a fit" }]));
+  expect(mockPrompt.mock.calls[0][0].required).toBe(true);
+});
+
+test("cancelling the reason sends nothing", async () => {
+  mockPrompt.mockResolvedValue(null);
+  renderPage();
+  await screen.findAllByText("Awa Capital");
+  fireEvent.click(screen.getByRole("button", { name: /^(Reject|Rejeter)$/ }));
+  await waitFor(() => expect(mockPrompt).toHaveBeenCalled());
+  expect(posts).toEqual([]);
+});
+
+test("declining the approval confirmation sends nothing", async () => {
   mockConfirm.mockResolvedValue(false);
   renderPage();
-  await screen.findByText("Awa Capital");
-  fireEvent.click(screen.getByRole("button", { name: /^(Reject|Rejeter)$/ }));
+  await screen.findAllByText("Awa Capital");
+  fireEvent.click(screen.getByRole("button", { name: /^(Approve|Approuver)$/ }));
   await waitFor(() => expect(mockConfirm).toHaveBeenCalled());
-  expect(mockConfirm.mock.calls[0][0].tone).toBe("danger");
   expect(posts).toEqual([]);
 });
 
 test("a refused action and a network failure are both announced", async () => {
   postReply = { success: false, error: "" };
   renderPage();
-  await screen.findByText("Awa Capital");
+  await screen.findAllByText("Awa Capital");
   fireEvent.click(screen.getByRole("button", { name: /^(Approve|Approuver)$/ }));
   await waitFor(() => expect(notices.some((n) => n.type === "error")).toBe(true));
 

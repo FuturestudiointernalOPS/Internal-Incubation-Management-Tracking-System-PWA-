@@ -29,7 +29,7 @@ const STATUS_LABELS = {
 
 // The filter tabs. `?status=` in the address (e.g. from the executive
 // dashboard's "Verified Investors" card) preselects one of them.
-const STATUS_FILTERS = ["all", "pending_review", "approved"];
+const STATUS_FILTERS = ["all", "pending_review", "approved", "suspended", "rejected"];
 
 const CONFIRM_KEYS = {
   approve: "investorAdmin.list.confirmApprove",
@@ -59,7 +59,7 @@ export default function AdminInvestorsPage() {
   const [detail, setDetail] = useState(null);
   const { t } = useI18n();
   const { can } = usePermissions();
-  const { confirm } = useDialogs();
+  const { confirm, prompt } = useDialogs();
   // The API behind the "add investor" link requires investor.create or
   // settings.edit; the button opens on exactly those rights.
   const canCreateInvestor = can("investor", "create") || can("settings", "edit");
@@ -86,23 +86,57 @@ export default function AdminInvestorsPage() {
     transform: pickInvestors,
   });
 
-  const handleAction = async (profileId, action) => {
+  const handleAction = async (profileId, action, notes) => {
     // Approve / reject / suspend e-mail the investor: never fire on a stray click.
-    const ok = await confirm({
-      message: t(CONFIRM_KEYS[action]),
-      tone: action === "approve" ? undefined : "danger",
-    });
-    if (!ok) return;
+    // Reject and suspend ask for a reason, which is what the investor is told.
+    let reason;
+    if (action === "approve") {
+      if (!(await confirm({ message: t(CONFIRM_KEYS.approve) }))) return;
+    } else {
+      reason = await prompt({
+        message: t(action === "reject" ? "investorAdmin.list.reasonRejectPrompt" : "investorAdmin.list.reasonSuspendPrompt"),
+        inputLabel: t("investorAdmin.list.reasonLabel"),
+        placeholder: t("investorAdmin.list.reasonHint"),
+        tone: "danger",
+        required: true,
+      });
+      if (!reason) return;
+    }
     setActing(profileId);
     try {
       const res = await fetch("/api/investor/approval", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ profile_id: profileId, action }),
+        body: JSON.stringify({ profile_id: profileId, action, ...(reason ? { reason } : {}), ...(notes ? { notes } : {}) }),
       });
       const data = await res.json();
       if (data.success) {
         notify("success", t("investorAdmin.list.actionDone", { action: t(ACTION_LABELS[action]) }));
+        setDetail(null);
+        refresh();
+        refreshAll();
+      } else {
+        notify("error", (data.error && t(data.error)) || t("investorAdmin.list.actionFailed"));
+      }
+    } catch (_) {
+      notify("error", t("errors.networkError"));
+    }
+    setActing(null);
+  };
+
+  // Internal opinion only: no status change, nothing e-mailed.
+  const handleRecommend = async (profileId, notes) => {
+    setActing(profileId);
+    try {
+      const res = await fetch("/api/investor/approval", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile_id: profileId, action: "recommend", notes }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        notify("success", t("investorAdmin.list.recommendedSaved"));
+        setDetail(null);
         refresh();
         refreshAll();
       } else {
@@ -118,7 +152,22 @@ export default function AdminInvestorsPage() {
     all: allInvestors.length,
     pending_review: allInvestors.filter(i => i.approval_status === "pending_review").length,
     approved: allInvestors.filter(i => i.approval_status === "approved").length,
+    suspended: allInvestors.filter(i => i.approval_status === "suspended").length,
+    rejected: allInvestors.filter(i => i.approval_status === "rejected").length,
   };
+  const toReview = allInvestors.filter(i => i.approval_status === "pending_review");
+  const recentDecisions = allInvestors
+    .filter(i => i.reviewed_at && i.approval_status !== "pending_review")
+    .sort((x, y) => new Date(y.reviewed_at) - new Date(x.reviewed_at))
+    .slice(0, 5);
+  const [detailNotes, setDetailNotes] = useState("");
+  const openDetail = (inv) => { setDetail(inv); setDetailNotes(inv.review_notes || ""); };
+  const TILES = [
+    ["pending_review", Clock, "text-amber-400"],
+    ["approved", CheckCircle2, "text-emerald-400"],
+    ["suspended", Ban, "text-slate-400"],
+    ["rejected", XCircle, "text-rose-400"],
+  ];
 
   const openInvestorLink = async () => {
     setCopied(false);
@@ -172,13 +221,12 @@ export default function AdminInvestorsPage() {
       <div className="max-w-7xl mx-auto p-4 sm:p-6 space-y-6">
         {/* HEADER */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-black text-[var(--text-primary)] uppercase tracking-tighter">
-              {t("investorAdmin.list.title")}
-            </h1>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
-              {t("investorAdmin.list.subtitle")}
-            </p>
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-xl bg-[var(--brand-orange)]/10 text-[var(--brand-orange)] flex items-center justify-center text-sm font-black">I</span>
+            <div>
+              <h1 className="text-xl font-black text-[var(--text-primary)] uppercase tracking-tight">{t("investorAdmin.list.sectionTitle")}</h1>
+              <p className="text-sm text-[var(--text-secondary)]">{t("investorAdmin.list.sectionSubtitle")}</p>
+            </div>
           </div>
           {canCreateInvestor && (
             <AppButton variant="primary" size="sm" icon={UserPlus} onClick={openInvestorLink}>
@@ -187,14 +235,72 @@ export default function AdminInvestorsPage() {
           )}
         </div>
 
+        {/* TILES */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {TILES.map(([key, Icon, color]) => (
+            <button key={key} onClick={() => setStatusFilter(key)}
+              className={`text-left p-4 rounded-2xl border bg-[var(--surface-2)] transition-all hover:border-[var(--brand-orange)]/50 ${statusFilter === key ? "border-[var(--brand-orange)]" : "border-[var(--border-primary)]"}`}>
+              <p className="text-sm font-bold text-[var(--text-secondary)] flex items-center gap-2"><Icon className={`w-4 h-4 ${color}`} />{t(STATUS_LABELS[key])}</p>
+              <p className="text-3xl font-black text-[var(--text-primary)] mt-1">{counts[key] || 0}</p>
+            </button>
+          ))}
+        </div>
+
+        {/* CARDS */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2 p-5 rounded-2xl border border-[var(--border-primary)] bg-[var(--surface-2)]">
+            <h2 className="text-sm font-black uppercase tracking-wide text-[var(--text-primary)] mb-3">{t("investorAdmin.list.toReview")}</h2>
+            {toReview.length === 0 ? (
+              <p className="text-sm text-[var(--text-secondary)]">{t("investorAdmin.list.nothingToReview")}</p>
+            ) : (
+              <ul className="space-y-2">
+                {toReview.slice(0, 5).map(inv => (
+                  <li key={inv.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[var(--surface-3)]">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[var(--text-primary)] truncate">{inv.organization_name || inv.name}</p>
+                      <p className="text-xs text-[var(--text-secondary)] truncate">{inv.email} · {inv.profile_completion || 0}%
+                        {inv.qualification_status === "recommended" ? ` · ${t("investorAdmin.list.qualRecommended")}` : ""}</p>
+                    </div>
+                    <AppButton variant="secondary" size="sm" onClick={() => openDetail(inv)}>{t("investorAdmin.list.review")}</AppButton>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="space-y-4">
+            <div className="p-5 rounded-2xl border border-[var(--border-primary)] bg-[var(--surface-2)]">
+              <h2 className="text-sm font-black uppercase tracking-wide text-[var(--text-primary)] mb-1">{t("investorAdmin.list.applicationLink")}</h2>
+              <p className="text-sm text-[var(--text-secondary)] mb-3">{t("investorAdmin.list.applicationLinkHint")}</p>
+              {canCreateInvestor && (
+                <AppButton variant="secondary" size="sm" icon={Copy} onClick={openInvestorLink}>{t("investorAdmin.list.getLink")}</AppButton>
+              )}
+            </div>
+            <div className="p-5 rounded-2xl border border-[var(--border-primary)] bg-[var(--surface-2)]">
+              <h2 className="text-sm font-black uppercase tracking-wide text-[var(--text-primary)] mb-3">{t("investorAdmin.list.recentDecisions")}</h2>
+              {recentDecisions.length === 0 ? (
+                <p className="text-sm text-[var(--text-secondary)]">{t("investorAdmin.list.noDecisions")}</p>
+              ) : (
+                <ul className="space-y-2">
+                  {recentDecisions.map(inv => (
+                    <li key={inv.id} className="text-sm">
+                      <p className="font-bold text-[var(--text-primary)] truncate">{inv.organization_name || inv.name}</p>
+                      <p className="text-xs text-[var(--text-secondary)]">{t("investorAdmin.list.decisionBy", { status: t(STATUS_LABELS[inv.approval_status]), name: inv.reviewed_by || "—" })}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+
         {/* FILTERS */}
         <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("investorAdmin.list.filterLabel")}>
             {STATUS_FILTERS.map(statusOption => (
               <button
                 key={statusOption}
                 onClick={() => setStatusFilter(statusOption)}
-                className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all ${
+                className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all ${
                   statusFilter === statusOption
                     ? "bg-[var(--brand-orange)] text-white"
                     : "bg-[var(--surface-3)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
@@ -211,7 +317,6 @@ export default function AdminInvestorsPage() {
               type="text"
               value={search}
               onChange={e => setSearch(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && refresh()}
               placeholder={t("investorAdmin.list.searchPlaceholder")}
               className="w-full pl-10 pr-4 py-2.5 bg-[var(--surface-2)] border border-[var(--border-primary)] rounded-xl text-xs font-bold text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none focus:border-brand-orange/60"
             />
@@ -233,7 +338,7 @@ export default function AdminInvestorsPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[var(--border-primary)] text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)]">
+                  <tr className="border-b border-[var(--border-primary)] text-xs font-bold uppercase tracking-widest text-[var(--text-secondary)]">
                     <th className="text-left px-5 py-3">{t("investorAdmin.list.name")}</th>
                     <th className="text-left px-5 py-3">{t("investorAdmin.list.email")}</th>
                     <th className="text-left px-5 py-3">{t("investorAdmin.list.status")}</th>
@@ -249,7 +354,7 @@ export default function AdminInvestorsPage() {
                     return (
                       <tr
                         key={inv.id}
-                        onClick={() => setDetail(inv)}
+                        onClick={() => openDetail(inv)}
                         className="border-b border-[var(--border-primary)]/50 cursor-pointer hover:bg-[var(--surface-3)]/50 transition-all group"
                       >
                         <td className="px-5 py-3">
@@ -262,26 +367,26 @@ export default function AdminInvestorsPage() {
                                 {inv.organization_name || inv.name}
                               </p>
                               {inv.review_notes && (
-                                <p className="text-[10px] text-amber-400 font-medium">{t("investorAdmin.list.hasReviewNotes")}</p>
+                                <p className="text-xs text-amber-400 font-medium">{t("investorAdmin.list.hasReviewNotes")}</p>
                               )}
                             </div>
                           </div>
                         </td>
-                        <td className="px-5 py-3 text-[11px] text-[var(--text-secondary)] font-medium">
+                        <td className="px-5 py-3 text-xs text-[var(--text-secondary)] font-medium">
                           {inv.email}
                         </td>
                         <td className="px-5 py-3">
-                          <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase px-2 py-1 rounded ${statusColor} bg-opacity-10`}>
+                          <span className={`inline-flex items-center gap-1.5 text-xs font-bold px-2 py-1 rounded ${statusColor} bg-opacity-10`}>
                             <StatusIcon className="w-3 h-3" />
                             {t(STATUS_LABELS[inv.approval_status])}
                           </span>
                         </td>
                         <td className="px-5 py-3">
-                          <span className="text-[9px] font-black uppercase px-2 py-1 rounded bg-[var(--surface-2)] text-[var(--text-secondary)]">
-                            {inv.qualification_status || "—"}
+                          <span className="text-xs font-bold px-2 py-1 rounded bg-[var(--surface-2)] text-[var(--text-secondary)]">
+                            {inv.qualification_status === "recommended" ? t("investorAdmin.list.qualRecommended") : (inv.qualification_status || "—")}
                           </span>
                         </td>
-                        <td className="px-5 py-3 text-[11px] text-[var(--text-secondary)] font-medium">
+                        <td className="px-5 py-3 text-xs text-[var(--text-secondary)] font-medium">
                           {inv.profile_completion || 0}%
                         </td>
                         <td className="px-5 py-3 text-right whitespace-nowrap" onClick={e => e.stopPropagation()}>
@@ -355,7 +460,7 @@ export default function AdminInvestorsPage() {
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     [t("investorAdmin.list.name"), detail.name], [t("investorAdmin.list.email"), detail.email],
-                    [t("investorAdmin.list.status"), detail.approval_status], [t("investorAdmin.list.qualification"), detail.qualification_status || "—"],
+                    [t("investorAdmin.list.status"), t(STATUS_LABELS[detail.approval_status])], [t("investorAdmin.list.qualification"), detail.qualification_status === "recommended" ? t("investorAdmin.list.qualRecommended") : (detail.qualification_status || "—")],
                     [t("investorAdmin.list.website"), detail.website || "—"], [t("investorAdmin.list.linkedIn"), detail.linkedin || "—"],
                     [t("investorAdmin.list.completion"), `${detail.profile_completion || 0}%`],
                   ].map(([label, value], i) => (
@@ -367,14 +472,23 @@ export default function AdminInvestorsPage() {
                 </div>
                 {detail.biography && <div><p className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wide mb-1">{t("investorAdmin.list.biography")}</p><p className="text-xs text-[var(--text-primary)]">{detail.biography}</p></div>}
                 {detail.investment_experience && <div><p className="text-[11px] font-bold text-[var(--text-primary)] uppercase tracking-wide mb-1">{t("investorAdmin.list.experience")}</p><p className="text-xs text-[var(--text-primary)]">{detail.investment_experience}</p></div>}
-                {detail.review_notes ? (
-                  <div className="p-4 rounded-xl bg-amber-500/5 border border-amber-500/10">
-                    <p className="text-[11px] font-bold text-amber-400 uppercase tracking-wide mb-1">{t("investorAdmin.list.reviewNotes")}</p>
-                    <p className="text-xs text-[var(--text-primary)]">{detail.review_notes}</p>
-                    {detail.reviewed_by && <p className="text-[10px] text-[var(--text-tertiary)] mt-1">{t("investorAdmin.list.reviewedBy")} {detail.reviewed_by}</p>}
+                <div>
+                  <p className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wide mb-1">{t("investorAdmin.list.notesLabel")}</p>
+                  <p className="text-xs text-[var(--text-secondary)] mb-2">{t("investorAdmin.list.notesHint")}</p>
+                  <textarea value={detailNotes} onChange={e => setDetailNotes(e.target.value)} rows={3}
+                    placeholder={t("investorAdmin.list.notesPlaceholder")}
+                    className="w-full px-3 py-2 bg-[var(--surface-2)] border border-[var(--border-primary)] rounded-xl text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] outline-none resize-none" />
+                  {detail.reviewed_by && <p className="text-xs text-[var(--text-tertiary)] mt-1">{t("investorAdmin.list.reviewedBy")} {detail.reviewed_by}</p>}
+                </div>
+                {detail.approval_status === "pending_review" && (
+                  <div className="flex flex-wrap gap-2 justify-end">
+                    <AppButton variant="secondary" size="sm" icon={XCircle} disabled={acting === detail.id} style={{ color: "var(--chart-danger)" }}
+                      onClick={() => handleAction(detail.id, "reject", detailNotes)}>{t("investorAdmin.list.reject")}</AppButton>
+                    <AppButton variant="secondary" size="sm" disabled={acting === detail.id}
+                      onClick={() => handleRecommend(detail.id, detailNotes)}>{t("investorAdmin.list.recommend")}</AppButton>
+                    <AppButton variant="primary" size="sm" icon={CheckCircle2} disabled={acting === detail.id}
+                      onClick={() => handleAction(detail.id, "approve", detailNotes)}>{t("investorAdmin.list.approve")}</AppButton>
                   </div>
-                ) : (
-                  <p className="text-xs text-[var(--text-tertiary)] text-center py-4">{t("investorAdmin.list.noReviewNotes")}</p>
                 )}
               </div>
             </div>

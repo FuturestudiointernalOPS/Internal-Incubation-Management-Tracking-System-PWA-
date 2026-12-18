@@ -8,8 +8,10 @@ import {
   listInvestorsByApprovalStatus,
   notifyInvestorOfApprovalStatus,
   setInvestorApprovalStatus,
+  setInvestorQualification,
   setInvestorReviewNotes,
 } from "@/models/investorRelations";
+import { getSession } from "@/server/auth/session";
 
 /** GET /api/investor/approval — list investors by status (admin only) */
 export async function GET(req) {
@@ -29,22 +31,42 @@ export async function GET(req) {
   }
 }
 
-/** POST /api/investor/approval — approve/reject/suspend */
+/**
+ * POST /api/investor/approval — recommend / approve / reject / suspend.
+ *
+ *   recommend  records the reviewer's recommendation and notes. It does NOT
+ *              change the approval status and sends nothing to the investor.
+ *   approve / reject / suspend  decide, and e-mail the investor.
+ *
+ * Two text fields, kept apart on purpose:
+ *   notes   internal review notes — stored, never e-mailed.
+ *   reason  the explanation given to the investor — stored AND e-mailed.
+ */
 export async function POST(req) {
   try {
     await initDb();
     const authError = await requireAuthorization("investor", "edit");
     if (authError) return authError;
 
-    const { profile_id, action, reason } = await req.json();
+    const { profile_id, action, reason, notes } = await req.json();
 
     if (!profile_id || !action) {
       return NextResponse.json({ success: false, error: "profile_id and action required" }, { status: 400 });
     }
 
-    const validActions = ["approve", "reject", "suspend"];
+    const validActions = ["recommend", "approve", "reject", "suspend"];
     if (!validActions.includes(action)) {
       return NextResponse.json({ success: false, error: "Invalid action" }, { status: 400 });
+    }
+
+    // The reviewer is whoever is signed in, never a name sent by the page.
+    const session = await getSession();
+    const reviewer = session?.name || session?.cid || null;
+
+    if (action === "recommend") {
+      await setInvestorQualification(profile_id, "recommended");
+      if (notes || reason) await setInvestorReviewNotes(profile_id, notes || reason, reviewer);
+      return NextResponse.json({ success: true });
     }
 
     const statusMap = { approve: "approved", reject: "rejected", suspend: "suspended" };
@@ -53,9 +75,10 @@ export async function POST(req) {
     // Update profile
     await setInvestorApprovalStatus(profile_id, newStatus);
 
-    // Save review notes if provided
-    if (reason) {
-      await setInvestorReviewNotes(profile_id, reason);
+    // Internal notes win over the investor-facing reason as the stored note;
+    // only `reason` is ever e-mailed (below).
+    if (notes || reason) {
+      await setInvestorReviewNotes(profile_id, notes || reason, reviewer);
     }
 
     // Get investor with contact info for notification

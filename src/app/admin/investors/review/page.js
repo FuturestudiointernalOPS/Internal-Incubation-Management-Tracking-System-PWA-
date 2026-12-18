@@ -37,26 +37,38 @@ export default function InvestorReviewPage() {
     setReviewNotes(investor.review_notes || "");
   };
 
+  const notify = (type, message) => window.dispatchEvent(new CustomEvent("impactos:notify", { detail: { type, message } }));
+
+  // recommend = internal opinion only (no status change, no e-mail).
+  // approve / reject change the status; only `reason` is e-mailed to the investor.
   const handleReview = async (action) => {
+    const text = reviewNotes.trim();
+    if (action === "reject" && !text) {
+      notify("error", t("investorAdmin.list.reasonRejectPrompt"));
+      return;
+    }
     setSaving(true);
     try {
-      // First update review notes
-      await fetch("/api/investor/approval", {
+      const res = await fetch("/api/investor/approval", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           profile_id: selected.id,
-          action: action === "recommend" ? "approve" : "reject",
-          reason: reviewNotes,
-          reviewer: "investment_manager",
+          action,
+          notes: text,
+          ...(action === "reject" ? { reason: text } : {}),
         }),
       });
-      window.dispatchEvent(new CustomEvent("impactos:notify", {
-        detail: { type: "success", message: action === "recommend" ? t("investorAdmin.review.recommendedForApproval") : t("investorAdmin.review.rejected") }
-      }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) throw new Error(data?.error || "failed");
+      notify("success", action === "recommend"
+        ? t("investorAdmin.review.recommendedForApproval")
+        : action === "approve" ? t("investorAdmin.list.actionDone") : t("investorAdmin.review.rejected"));
       setSelected(null);
       refresh();
-    } catch (_) {}
+    } catch (err) {
+      notify("error", err?.message || t("investorAdmin.list.actionFailed"));
+    }
     setSaving(false);
   };
 
@@ -115,8 +127,11 @@ export default function InvestorReviewPage() {
             <AppButton variant="secondary" icon={XCircle} onClick={() => handleReview("reject")} disabled={saving} style={{color:"var(--chart-danger)"}}>
               {t("investorAdmin.review.reject")}
             </AppButton>
-            <AppButton variant="primary" icon={CheckCircle2} onClick={() => handleReview("recommend")} disabled={saving}>
+            <AppButton variant="secondary" icon={MessageSquare} onClick={() => handleReview("recommend")} disabled={saving}>
               {saving ? t("investorAdmin.review.saving") : t("investorAdmin.review.recommendApproval")}
+            </AppButton>
+            <AppButton variant="primary" icon={CheckCircle2} onClick={() => handleReview("approve")} disabled={saving}>
+              {t("investorAdmin.list.approve")}
             </AppButton>
           </div>
         </div>

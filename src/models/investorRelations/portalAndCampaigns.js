@@ -108,11 +108,22 @@ export async function setInvestorApprovalStatus(profileId, newStatus) {
   });
 }
 
-/** Persist review notes on an investor profile. */
-export async function setInvestorReviewNotes(profileId, reason) {
+/** Persist review notes on an investor profile (and who wrote them, when known). */
+export async function setInvestorReviewNotes(profileId, reason, reviewer = null) {
   return db.execute({
-    sql: "UPDATE investor_profiles SET review_notes = ?, reviewed_at = NOW(), updated_at = NOW() WHERE id = ?",
-    args: [reason, profileId],
+    sql: "UPDATE investor_profiles SET review_notes = ?, reviewed_at = NOW(), reviewed_by = COALESCE(?, reviewed_by), updated_at = NOW() WHERE id = ?",
+    args: [reason, reviewer, profileId],
+  });
+}
+
+/**
+ * Record a reviewer's recommendation WITHOUT deciding: the approval status is
+ * untouched, so the investor is neither approved nor e-mailed.
+ */
+export async function setInvestorQualification(profileId, qualification) {
+  return db.execute({
+    sql: "UPDATE investor_profiles SET qualification_status = ?, updated_at = NOW() WHERE id = ?",
+    args: [qualification, profileId],
   });
 }
 
