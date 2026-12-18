@@ -15,13 +15,13 @@ import {
   restoreCrmRecordRow,
   deleteArchivedCrmRecordRow,
 } from "@/models/crm/recordLifecycle";
-import { writeAuditLog } from "@/models/auditLog";
+import { recordAudit } from "@/services/audit/recordAudit";
 import { assertCanDelete } from "@/services/archive/deleteGuard";
 
 const NOT_FOUND = { ok: false, status: 404, error: "errors.archive.notFound" };
 
 function audit(kind, record, action, actor) {
-  return writeAuditLog({
+  return recordAudit({
     entityType: `crm_${kind}`, entityId: record.id, action,
     userId: actor?.cid, userName: actor?.name, details: record.label,
   });

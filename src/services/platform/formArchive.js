@@ -12,7 +12,7 @@ import {
   deletePlatformSubmissionReviewsForForm,
 } from "@/models/forms";
 import { getFormFootprint } from "@/models/formRuns/peopleFootprint";
-import { writeAuditLog } from "@/models/auditLog";
+import { recordAudit } from "@/services/audit/recordAudit";
 import { assertCanDelete } from "@/services/archive/deleteGuard";
 
 /**
@@ -35,7 +35,7 @@ export async function deleteForm({ id, permanent }, actor = null) {
   const formId = parseInt(id);
   const form = await getFormFootprint(formId);
   if (!form) return { status: 404, body: { success: false, error: "platformMisc.forms.notFound" } };
-  const audit = (action) => writeAuditLog({ entityType: "form", entityId: formId, action, userId: actor?.cid, userName: actor?.name, details: form.name });
+  const audit = (action) => recordAudit({ entityType: "form", entityId: formId, action, userId: actor?.cid, userName: actor?.name, details: form.name });
 
   if (permanent) {
     const verdict = assertCanDelete("form", { archived: form.status === "archived", hasPeople: form.has_people });

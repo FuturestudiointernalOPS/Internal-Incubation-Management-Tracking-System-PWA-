@@ -15,7 +15,7 @@
  */
 
 import { getFormFootprint } from "@/models/formRuns/peopleFootprint";
-import { writeAuditLog } from "@/models/auditLog";
+import { recordAudit } from "@/services/audit/recordAudit";
 import {
   createPlatformForm,
   createPlatformFormField,
@@ -472,7 +472,7 @@ export async function updateFormMetadata({ id, name, description, collection_id,
 
   const form = result.rows[0];
   if (form && before?.status === "archived" && status !== "archived") {
-    await writeAuditLog({ entityType: "form", entityId: form.id, action: "restore", userId: actor?.cid, userName: actor?.name, details: form.name });
+    await recordAudit({ entityType: "form", entityId: form.id, action: "restore", userId: actor?.cid, userName: actor?.name, details: form.name });
   }
   return { status: 200, body: { success: true, form } };
 }

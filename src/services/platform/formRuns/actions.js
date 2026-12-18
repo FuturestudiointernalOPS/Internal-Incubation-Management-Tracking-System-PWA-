@@ -34,7 +34,7 @@ import {
 } from "@/models/formRuns";
 import { deleteRunReportFileByRunId } from "@/models/platform/reportFiles";
 import { getRunFootprint, runFootprintHasPeople } from "@/models/formRuns/peopleFootprint";
-import { writeAuditLog } from "@/models/auditLog";
+import { recordAudit } from "@/services/audit/recordAudit";
 import { assertCanDelete } from "@/services/archive/deleteGuard";
 import { removeRunReportFileObject } from "@/lib/platform/runReportFiles";
 import { MAX_OUTPUT_INSTRUCTION } from "@/services/platform/report";
@@ -192,7 +192,7 @@ export async function deleteRun({ id, actor }) {
   if (reportFilePath) await removeRunReportFileObject(reportFilePath);
   await deleteFormRunById(runId);
 
-  await writeAuditLog({
+  await recordAudit({
     entityType: "form_run", entityId: runId, action: "delete",
     userId: actor?.cid, userName: actor?.name, details: run.name,
   });

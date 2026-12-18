@@ -16,7 +16,7 @@
 
 import { onAssignmentAdded, onRunLaunched } from "@/models/platform/automation";
 import { getRunFootprint } from "@/models/formRuns/peopleFootprint";
-import { writeAuditLog } from "@/models/auditLog";
+import { recordAudit } from "@/services/audit/recordAudit";
 import {
   deleteAssignmentById,
   getAssignmentsAfterAssignByRunId,
@@ -50,7 +50,7 @@ export async function changeRunStatus(id, status, actor = null) {
   const wasArchived = before?.status === "archived";
   const action = status === "archived" && !wasArchived ? "archive" : wasArchived && status !== "archived" ? "restore" : null;
   if (run && action) {
-    await writeAuditLog({
+    await recordAudit({
       entityType: "form_run", entityId: run.id, action,
       userId: actor?.cid, userName: actor?.name, details: run.name,
     });
