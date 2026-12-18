@@ -2,9 +2,10 @@
  * Programs — the program list read and its per-program score (SERVICE layer).
  *
  * The domain work behind `GET /api/pm/programs`: how the aggregate metric rows
- * fold into a program card, the completion index and its four weights, and the
- * facilitator shaping. The CONTROLLER keeps authentication and the response
- * envelope; everything below is how the list is BUILT.
+ * fold into a program card, the completion index (status, then position on the
+ * journey), the weighted activity index, and the facilitator shaping. The
+ * CONTROLLER keeps authentication and the response envelope; everything below is
+ * how the list is BUILT.
  *
  * Layer (see docs/LAYER_SPLIT.md): decisions and shaping, no SQL, no HTTP. It
  * reads through `@/models/**` and returns a plain `{ status, body }`.
@@ -15,12 +16,13 @@ import {
   countActiveParticipantsByProgram,
   countDocumentRequirementsByProgram,
   countReportWeeksByProgram,
-  countSessionsByProgram,
+  countSessionsByProgramWeek,
   countSubmissionsByProgram,
   getAssignedFamiliesByProgram,
   getProgramFacilitators,
   listProgramsByManagementFilters,
 } from "@/models/programs";
+import { computeJourneyProgress } from "./journeyProgress";
 import { parseJsonObject } from "./programShared";
 
 /** Shape a facilitator row: parse its permission JSON, fall back to the id. */
@@ -54,30 +56,28 @@ const FINISHED_STATUSES = new Set(["completed", "archived", "closed"]);
 const NOT_STARTED_STATUSES = new Set(["planned", "pending", "template", "draft"]);
 
 /**
- * The progress a program REPORTS, which follows its state first and its
- * paperwork only while the state leaves something to do:
+ * The progress a program REPORTS: its state first, then its position on the
+ * journey while it is running:
  *
  *   completed · archived · closed (or the archive flag) → 100
  *   planned · pending · template · draft                → 0
- *   anything else (active, in_progress, no status)      → the weighted index
- *
- * The weighted index itself stays available as `activity_index`, so a screen
- * that wants "how much was actually filed" can still read it.
+ *   anything else (active, in_progress, no status)      → weeks held / weeks
+ *                                                         (see ./journeyProgress)
  */
-function reportedCompletion({ status, isArchived, activityIndex }) {
+function reportedCompletion({ status, isArchived, journeyProgress }) {
   const state = String(status || "").trim().toLowerCase();
   if (FINISHED_STATUSES.has(state) || isArchived) return 100;
   if (NOT_STARTED_STATUSES.has(state)) return 0;
-  return activityIndex;
+  return journeyProgress;
 }
 
 /**
  * The program list a caller may see, with its aggregate metrics folded onto each
  * row. Returns `{ status, body }` where `body.programs` is the enriched list.
  *
- * The completion index is computed in JavaScript (not the database) from four
- * weighted blocks; a program can never be reported above 100%. The program's
- * STATUS has the last word over that figure — see `reportedCompletion`.
+ * `completion_index` is what every progress bar shows — see
+ * `reportedCompletion`. `activity_index` is the separate weighted measure of
+ * what was filed (sessions, deliverables, report weeks, submissions).
  */
 export async function listProgramRecords({
   showAll,
@@ -108,7 +108,7 @@ export async function listProgramRecords({
   // Fetch aggregate metrics (grouped).
   const [sessions, participants, docs, reports, segments, submissions] =
     await Promise.all([
-      countSessionsByProgram(),
+      countSessionsByProgramWeek(),
       countActiveParticipantsByProgram(),
       countDocumentRequirementsByProgram(),
       countReportWeeksByProgram(),
@@ -118,7 +118,13 @@ export async function listProgramRecords({
 
   // Map metrics for O(1) lookup.
   const metrics = {
-    sessions: Object.fromEntries(sessions.rows.map((row) => [row.program_id, row])),
+    sessions: sessions.rows.reduce((accumulator, row) => {
+      const entry = (accumulator[row.program_id] ||= { count: 0, completed: 0, weeks: [] });
+      entry.count += Number(row.count) || 0;
+      entry.completed += Number(row.completed) || 0;
+      entry.weeks.push(row);
+      return accumulator;
+    }, {}),
     participants: Object.fromEntries(
       participants.rows.map((row) => [row.program_id, row.count]),
     ),
@@ -138,12 +144,16 @@ export async function listProgramRecords({
 
   const enrichedPrograms = await Promise.all(
     programs.map(async (program) => {
-      const sessionMetrics = metrics.sessions[program.id] || { count: 0, completed: 0 };
+      const sessionMetrics = metrics.sessions[program.id] || {
+        count: 0,
+        completed: 0,
+        weeks: [],
+      };
       const docMetrics = metrics.docs[program.id] || { count: 0, completed: 0 };
       const reportWeeks = metrics.reports[program.id] || 0;
       const submissionMetrics = metrics.submissions[program.id] || { total: 0, approved: 0 };
 
-      // Calculate Completion Index in JS to offload DB.
+      // The weighted activity index, in JS to offload the DB.
       const sessionsWeight = sessionMetrics.completed * 5.0;
       const docsWeight = docMetrics.completed * 2.0;
       const reportsWeight = reportWeeks * 10.0;
@@ -168,12 +178,14 @@ export async function listProgramRecords({
       // A program cannot be more than 100% done (e.g. more report weeks than the
       // planned duration would otherwise overshoot).
       const activityIndex = Math.round(Math.max(0, Math.min(100, rawCompletion)));
-      // What the bar shows: the state first, the paperwork only while the state
-      // leaves something to do.
+      // What the bar shows: the state first, then the position on the journey.
       const completion_index = reportedCompletion({
         status: program.status,
         isArchived: program.is_archived === true || program.is_archived === 1,
-        activityIndex,
+        journeyProgress: computeJourneyProgress({
+          weeks: sessionMetrics.weeks,
+          durationWeeks: program.duration_weeks,
+        }),
       });
 
       // Program facilitators (external personnel, role='facilitator').
@@ -197,7 +209,7 @@ export async function listProgramRecords({
         reports_count: reportWeeks,
         completion_index,
         // The raw weighted figure, kept for anyone measuring what was filed
-        // rather than what state the program is in.
+        // rather than where the program stands.
         activity_index: activityIndex,
         assigned_segments: metrics.segments[program.id] || [],
         submissions_total: submissionMetrics.total,

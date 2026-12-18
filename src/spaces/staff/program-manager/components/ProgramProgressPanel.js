@@ -13,9 +13,8 @@ import AppTable from "@/components/ui/AppTable";
  * is measured against what was OWED by today — sessions held, deliverables
  * checked, report weeks filed, submissions approved — not against the whole
  * plan. That is why the percentage here differs from the bar beside the
- * programme on the list page: that bar measures work produced against the entire
- * plan, so it can only reach 100% at the end and falls when the plan is made
- * more complete. This one reaches 100% whenever nothing is late, at any point.
+ * programme on the list page: that bar shows how far along its weeks the
+ * programme is. This one reaches 100% whenever nothing is late, at any point.
  *
  * The rules that keep it honest live in @/lib/programProgress: a deadline
  * falling today is not late yet, and each block is capped at its own maximum, so

@@ -222,11 +222,11 @@ export default function ProgramsTable({
                           {t("adminMisc.programs.members")}
                         </span>
                         <span className="text-[10px] font-bold text-[var(--brand-orange)] uppercase mt-0.5">
-                          {Math.round(program?.completion_index || 0)}%
+                          {Math.round(program?.completion_index || 0)}%{" "}
                           {t("adminMisc.programs.progress")}
                         </span>
                       </div>
-                      <div className="w-16 h-1 bg-secondary rounded-full overflow-hidden">
+                      <div className="w-16 h-1.5 bg-[var(--surface-3)] rounded-full overflow-hidden">
                         <div
                           className="h-full bg-[var(--progress-fill)]"
                           style={{ width: `${program?.completion_index || 0}%` }}
