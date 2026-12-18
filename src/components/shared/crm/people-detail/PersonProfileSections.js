@@ -1,6 +1,6 @@
 "use client";
 
-import { User, FileText, Compass, Layers, CreditCard, ListChecks } from "lucide-react";
+import { User, FileText, Compass, Layers, CreditCard } from "lucide-react";
 import SectionHead from "@/components/ui/SectionHead";
 import AppStatusBadge from "@/components/ui/AppStatusBadge";
 import { formatLocaleDate } from "@/lib/constants";
@@ -179,10 +179,9 @@ export default function PersonProfileSections({ profile, t, lang }) {
       {profile.formAnswers && <FormAnswersSection submissions={profile.formAnswers} t={t} lang={lang} />}
       <CameFromAndContexts profile={profile} t={t} lang={lang} />
       {profile.payments && <PaymentsSection payments={profile.payments} t={t} lang={lang} />}
-      <section className="stf-card">
-        <SectionHead icon={ListChecks} title={t("crm.people.profile.lists")} />
+      <div className="stf-card">
         <PersonListsSection cid={profile.cid} />
-      </section>
+      </div>
     </div>
   );
 }
