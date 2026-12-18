@@ -34,7 +34,13 @@ export {
   grantDataRoomAccess,
   revokeDataRoomAccess,
   setDataRoomRequirement,
+  requestDataRoomLink,
 } from "./grants";
+
+export {
+  getDataRoomExternalLink,
+  setDataRoomExternalLink,
+} from "./externalLink";
 
 export {
   createDataRoomShareLink,

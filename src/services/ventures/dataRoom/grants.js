@@ -14,6 +14,7 @@ import {
   insertDataRoomGrant,
   revokeDataRoomGrant,
   updateDataRoomRequirement,
+  updateDataRoomLinkRequest,
 } from "@/models/ventureDataRoomStore";
 import {
   isDataRoomCategory,
@@ -156,6 +157,46 @@ export async function setDataRoomRequirement({ ventureId, session, category, lev
     "DATA_ROOM_REQUIREMENT_UPDATED",
     session,
     { category, level },
+    database,
+  );
+
+  return { ok: true };
+}
+
+/**
+ * Ask the Venture to answer one category with a LINK — or withdraw the ask.
+ *
+ * The same right as setting a level: a Venture Manager decides WHAT must be
+ * provided, which includes "a link to it is enough". It never files anything
+ * itself, so this is not an upload right.
+ */
+export async function requestDataRoomLink({ ventureId, session, category, requested, note, database }) {
+  const viewer = await resolveDataRoomViewer({ ventureId, session, database });
+  if (!viewer.allowed) return refusal(404, "errors.notFound");
+  if (!viewer.canConfigureRequirements) return refusal(403, "errors.insufficientPermissions");
+
+  if (!isDataRoomCategory(category)) return refusal(400, "dataRoom.errors.categoryInvalid");
+
+  await ensureDataRoomSchema(database);
+  await loadDataRoomRequirements(ventureId, database); // guarantee the row exists
+
+  const asking = requested !== false;
+  await updateDataRoomLinkRequest(
+    {
+      ventureRef: ventureId,
+      category,
+      requested: asking,
+      note: cleanText(note, 1000) || null,
+      actorCid: session.cid || "system",
+    },
+    database,
+  );
+
+  await audit(
+    ventureId,
+    asking ? "DATA_ROOM_LINK_REQUESTED" : "DATA_ROOM_LINK_REQUEST_WITHDRAWN",
+    session,
+    { category },
     database,
   );
 

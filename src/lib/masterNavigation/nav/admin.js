@@ -91,8 +91,10 @@ export const ADMIN_NODES = [
     name: "INVESTORS",
     icon: "briefcase",
     children: [
-      { id: "investors_manage", name: "INVESTOR MANAGEMENT", href: "/admin/investors" },
+      // Analytics first: the figures are what the section is opened for; the CRM
+      // is where you go once you know which investor you are after.
       { id: "investors_dashboard", name: "DASHBOARD", href: "/admin/investors/dashboard" },
+      { id: "investors_manage", name: "INVESTOR MANAGEMENT", href: "/admin/investors" },
       { id: "investors_review", name: "REVIEW", href: "/admin/investors/review" },
       { id: "investors_campaigns", name: "CAMPAIGNS", href: "/admin/investors/campaigns" },
       { id: "investors_relationships", name: "RELATIONSHIPS", href: "/admin/investors/relationships" },

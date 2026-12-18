@@ -83,8 +83,8 @@ const FIXTURE = {
       id: "investors",
       href: null,
       subItems: [
-        { id: "investors_manage", href: "/admin/investors", subItems: null },
         { id: "investors_dashboard", href: "/admin/investors/dashboard", subItems: null },
+        { id: "investors_manage", href: "/admin/investors", subItems: null },
         { id: "investors_review", href: "/admin/investors/review", subItems: null },
         { id: "investors_campaigns", href: "/admin/investors/campaigns", subItems: null },
         { id: "investors_relationships", href: "/admin/investors/relationships", subItems: null },

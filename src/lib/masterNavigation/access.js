@@ -38,7 +38,8 @@ export const ROLE_ACCESS = {
       ],
       programs: ["all_programs", "create_program", "progress"],
       ventures: ["all_ventures", "venture_permissions"],
-      investors: ["investors_manage", "investors_dashboard", "investors_review", "investors_campaigns", "investors_relationships", "investors_portfolio", "investors_deal_flow", "investors_introductions", "investors_metrics"],
+      // Analytics before the CRM: this list is the ORDER the sub-tabs appear in.
+      investors: ["investors_dashboard", "investors_manage", "investors_review", "investors_campaigns", "investors_relationships", "investors_portfolio", "investors_deal_flow", "investors_introductions", "investors_metrics"],
       operations: ["internal_ops_board", "all_projects", "create_project", "tasks", "blockers", "standup", "retro"],
       reports: ["program_reports", "internal_reports", "metrics", "journey_reports"],
       knowledge: ["knowledge_base"],

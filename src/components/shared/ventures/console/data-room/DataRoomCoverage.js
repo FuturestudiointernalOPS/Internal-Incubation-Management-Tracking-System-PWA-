@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Link2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { dataRoomCategory } from "@/lib/dataRoom";
 
@@ -15,6 +16,9 @@ import { dataRoomCategory } from "@/lib/dataRoom";
  * whole reason the table reads at a glance. Every figure comes from the server's
  * `completeness` block; nothing is recomputed here. Clicking a row filters the
  * document list to that category.
+ *
+ * A row also carries the ASK: whoever configures the requirements can say "a link
+ * to it is enough" on any category, and everyone else reads that as a request.
  */
 export const DUE_DILIGENCE_FOLDERS = [
   {
@@ -55,6 +59,7 @@ export default function DataRoomCoverage({
   requirements = [],
   canReview = false,
   onChange,
+  onRequestLink,
   onSelectCategory,
   selectedCategory = "all",
 }) {
@@ -137,12 +142,13 @@ export default function DataRoomCoverage({
                 t("dataRoom.standard.document"),
                 t("dataRoom.standard.level"),
                 t("dataRoom.standard.status"),
+                t("dataRoom.standard.asked"),
                 t("dataRoom.standard.files"),
               ].map((heading, index) => (
                 <th
                   key={heading}
                   className={`py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--text-secondary)] ${
-                    index === 3 ? "text-right" : ""
+                    index === 4 ? "text-right" : ""
                   }`}
                 >
                   {heading}
@@ -155,7 +161,7 @@ export default function DataRoomCoverage({
               <React.Fragment key={folder.key}>
                 <tr>
                   <td
-                    colSpan={4}
+                    colSpan={5}
                     className="pt-4 pb-1 text-[10px] font-black uppercase tracking-widest text-[var(--text-tertiary)]"
                   >
                     {t(`dataRoom.folders.${folder.key}.title`)}
@@ -202,6 +208,40 @@ export default function DataRoomCoverage({
                             {statusLabel(row.status)}
                           </span>
                         </span>
+                      </td>
+                      {/* The ask: a link is enough for this one. The manager
+                          toggles it; everyone else just reads it. */}
+                      <td className="py-2.5 pr-4">
+                        {onRequestLink ? (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onRequestLink(row.category, !row.link_requested);
+                            }}
+                            title={row.link_request_note || undefined}
+                            aria-pressed={Boolean(row.link_requested)}
+                            className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] transition-colors ${
+                              row.link_requested
+                                ? "border-[var(--brand-orange)]/40 bg-brand-orange/10 text-[var(--brand-orange)]"
+                                : "border-[var(--border-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                            }`}
+                          >
+                            <Link2 size={11} />
+                            {row.link_requested
+                              ? t("dataRoom.linkRequest.requested")
+                              : t("dataRoom.linkRequest.ask")}
+                          </button>
+                        ) : row.link_requested ? (
+                          <span
+                            title={row.link_request_note || undefined}
+                            className="inline-flex items-center gap-1 rounded-md border border-[var(--brand-orange)]/40 bg-brand-orange/10 px-1.5 py-0.5 text-[11px] text-[var(--brand-orange)]"
+                          >
+                            <Link2 size={11} /> {t("dataRoom.linkRequest.requested")}
+                          </span>
+                        ) : (
+                          <span className="text-[12px] text-[var(--text-tertiary)]">—</span>
+                        )}
                       </td>
                       <td className="py-2.5 text-right text-[12px] tabular-nums text-[var(--text-secondary)]">
                         {row.documents_count || 0}

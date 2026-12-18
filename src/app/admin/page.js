@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import {
   Layers,
@@ -18,30 +18,28 @@ import DashboardHeader from "@/spaces/admin/components/dashboard-page/DashboardH
 import StatCard from "@/spaces/admin/components/dashboard-page/StatCard";
 import SectionHeader from "@/spaces/admin/components/dashboard-page/SectionHeader";
 import StaffCalendar from "@/components/shared/calendar/StaffCalendar";
+import StaffMiniCalendar from "@/components/shared/calendar/StaffMiniCalendar";
+import { WeekCard } from "@/components/shared/calendar/WeekCard";
+import NeedsYouCard from "@/components/shared/dashboard/NeedsYouCard";
+import QuickCreateModal from "@/components/shared/calendar/QuickCreateModal";
+import { dateKey, isoWeek, normalizeEvents } from "@/components/shared/calendar/calendarModel";
+import { todayTasks } from "@/components/shared/dashboardModel";
+import AppModal from "@/components/ui/AppModal";
 import UpcomingWidget from "@/spaces/admin/components/dashboard-page/UpcomingWidget";
 import {
   TasksSummaryWidget,
   BlockersSummaryWidget,
 } from "@/spaces/admin/components/dashboard-page/SummaryWidgets";
 import AssignmentsPanel from "@/spaces/admin/components/dashboard-page/AssignmentsPanel";
-import {
-  ActivityFeed,
-  ActiveProgramsCard,
-} from "@/spaces/admin/components/dashboard-page/ProgramActivity";
 import KpiProgressSection from "@/spaces/admin/components/dashboard-page/KpiProgressSection";
-import {
-  BlockerRateCard,
-  InternalOpsNavCards,
-} from "@/spaces/admin/components/dashboard-page/NavCards";
+import { ActiveProgramsCard } from "@/spaces/admin/components/dashboard-page/ProgramActivity";
+import { BlockerRateCard } from "@/spaces/admin/components/dashboard-page/NavCards";
 import {
   TeamSummaryStats,
   StaffReportTable,
   CollapseTableButton,
 } from "@/spaces/admin/components/dashboard-page/TeamAccountability";
-import {
-  LatestBlockersCard,
-  QuickActionsCard,
-} from "@/spaces/admin/components/dashboard-page/RisksSection";
+import { LatestBlockersCard } from "@/spaces/admin/components/dashboard-page/RisksSection";
 import TaskDetailDrawer from "@/spaces/admin/components/dashboard-page/TaskDetailDrawer";
 import { useAdminDashboardData } from "./hooks/useAdminDashboardData";
 import { useAdminWidgetData } from "./hooks/useAdminWidgetData";
@@ -86,6 +84,30 @@ export default function AdminDashboard() {
     widgetData.setSelectedTask(item);
   };
 
+  // The reduced week calendar and today's work beside it, as on the staff
+  // dashboard; the month view and the full calendar open in a modal.
+  // null | { mode: "mini" | "full", key }
+  const [calendarModal, setCalendarModal] = useState(null);
+  const [formRequest, setFormRequest] = useState(null);
+  const [busyTask, setBusyTask] = useState(null);
+  const [assignmentsPage, setAssignmentsPage] = useState(1);
+  const calendarItems = useMemo(() => normalizeEvents(calendar.events), [calendar.events]);
+  const todayKey = dateKey(calendar.now);
+  const todaysTasks = useMemo(() => todayTasks(calendarItems, todayKey), [calendarItems, todayKey]);
+  const todaysMeetings = useMemo(
+    () => calendarItems.filter((item) => item.kind === "meeting" && item.key === todayKey),
+    [calendarItems, todayKey],
+  );
+  const toggleTask = async (task, checked) => {
+    setBusyTask(task.id);
+    await calendar.onSetStatus({ relatedId: task.id }, checked ? "completed" : "pending");
+    setBusyTask(null);
+  };
+  const openCalendarTask = (item) => {
+    const task = item.raw?.task || widgetData.tasks.find((entry) => String(entry.id) === String(item.relatedId));
+    if (task) widgetData.setSelectedTask(task);
+  };
+
   // Same rule for the calendar's own items: a Google entry carries the link on
   // its original row and opens in Google; a task opens its drawer.
   const openCalendarExternal = (item) => {
@@ -98,22 +120,68 @@ export default function AdminDashboard() {
       <div className="stf text-left" style={{ paddingBottom: 80 }}>
         <DashboardHeader onNewProgram={() => router.push("/admin/programs/new")} />
 
-        <StaffCalendar
-          events={calendar.events}
-          now={calendar.now}
-          loading={false}
-          onRangeChange={calendar.onRangeChange}
-          onOpenTask={(item) => widgetData.setSelectedTask(item.raw?.task || null)}
-          onOpenExternal={openCalendarExternal}
-          onSetStatus={calendar.onSetStatus}
-          onCreateTask={calendar.onCreateTask}
-          onCreateMeeting={calendar.onCreateMeeting}
-          extraLegend={
-            googleCalendar.status?.connected
-              ? [{ key: "google", label: t("googleCalendar.legend"), color: "var(--stf-google)" }]
-              : []
-          }
-        />
+        <div className="stf-grid wk">
+          <WeekCard
+            now={calendar.now}
+            items={calendarItems}
+            week={isoWeek(calendar.now).week}
+            googleCalendar={googleCalendar}
+            onOpenCalendar={(key) => setCalendarModal({ mode: "mini", key })}
+          />
+          <NeedsYouCard
+            tasks={todaysTasks}
+            blockers={widgetData.activeBlockers}
+            meetings={todaysMeetings}
+            assignments={widgetData.assignments}
+            busyTask={busyTask}
+            actionId={actions.processingId}
+            onToggleTask={toggleTask}
+            onAddTask={() => setFormRequest({ id: Date.now(), type: "task" })}
+            onAddMeeting={() => setFormRequest({ id: Date.now(), type: "meeting" })}
+            onAssignmentAction={(taskId, action) => actions.handleAssignmentAction({ id: taskId }, action)}
+            onOpenTasks={() => router.push("/admin/operations/tasks")}
+            onOpenBlockers={() => router.push("/admin/operations/blockers")}
+          />
+        </div>
+
+        <AppModal isOpen={calendarModal?.mode === "mini"} onClose={() => setCalendarModal(null)} title={t("staffMisc.front.dashboard.myCalendar")} size="sm">
+          <StaffMiniCalendar
+            items={calendarItems}
+            now={calendar.now}
+            initialKey={calendarModal?.key}
+            onMonthChange={() => {}}
+            onFull={() => setCalendarModal({ mode: "full" })}
+            onOpenItem={(item) => {
+              if (item.kind !== "task" || item.relatedId == null) return;
+              setCalendarModal(null);
+              openCalendarTask(item);
+            }}
+          />
+        </AppModal>
+        <AppModal isOpen={calendarModal?.mode === "full"} onClose={() => setCalendarModal(null)} title={t("staffMisc.front.calendar.title")} size="xl">
+          {calendarModal?.mode === "full" && (
+            <StaffCalendar
+              events={calendar.events}
+              now={calendar.now}
+              loading={false}
+              onRangeChange={calendar.onRangeChange}
+              onOpenTask={(item) => {
+                setCalendarModal(null);
+                openCalendarTask(item);
+              }}
+              onOpenExternal={openCalendarExternal}
+              onSetStatus={calendar.onSetStatus}
+              onCreateTask={calendar.onCreateTask}
+              onCreateMeeting={calendar.onCreateMeeting}
+              extraLegend={
+                googleCalendar.status?.connected
+                  ? [{ key: "google", label: t("googleCalendar.legend"), color: "var(--stf-google)" }]
+                  : []
+              }
+            />
+          )}
+        </AppModal>
+        <QuickCreateModal request={formRequest} now={calendar.now} onCreateTask={calendar.onCreateTask} onCreateMeeting={calendar.onCreateMeeting} />
 
         <div className="stf-grid g3">
           <UpcomingWidget calendarTasks={widgetData.calendarTasks} onSelectTask={selectCalendarItem} />
@@ -125,11 +193,11 @@ export default function AdminDashboard() {
           assignments={widgetData.assignments}
           assignmentsLoading={widgetData.assignmentsLoading}
           processingId={actions.processingId}
-          page={1}
+          page={assignmentsPage}
           perPage={ASSIGNMENTS_PER_PAGE}
           lang={lang}
           onAction={actions.handleAssignmentAction}
-          onPageChange={() => {}}
+          onPageChange={setAssignmentsPage}
         />
 
         <div className="stf-sec">
@@ -172,7 +240,7 @@ export default function AdminDashboard() {
               icon={Rocket}
               color="text-emerald-500"
               subtitle={t("admin.sectionSubtitles.adminsAndStaff")}
-              onClick={() => router.push("/staff/crm/contacts")}
+              onClick={() => router.push("/admin/security/access")}
               loading={dashboardData.loading}
             />
             <StatCard
@@ -186,23 +254,23 @@ export default function AdminDashboard() {
             />
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <ActivityFeed activity={dashboardData.activity} loading={dashboardData.loading} lang={lang} />
+          {/* The recent-activity feed was removed: it reported on nothing the
+              section is read for. The active programmes keep the row to
+              themselves, so their names are no longer truncated. */}
+          <ActiveProgramsCard
+            programs={dashboardData.activePrograms}
+            loading={dashboardData.loading}
+            lang={lang}
+            onOpen={(program) => router.push(`/admin/programs/${program.id}`)}
+            onViewAll={() => router.push("/admin/programs")}
+          />
 
-            <ActiveProgramsCard
-              programs={dashboardData.activePrograms}
-              loading={dashboardData.loading}
-              lang={lang}
-              onOpen={(program) => router.push(`/admin/programs/${program.id}`)}
-              onViewAll={() => router.push("/admin/programs")}
-            />
-          </div>
+          <KpiProgressSection
+            programs={dashboardData.kpiSummary}
+            onOpen={(program) => router.push(`/admin/programs/${program.id}`)}
+          />
         </div>
 
-        <KpiProgressSection
-          programs={dashboardData.kpiSummary}
-          onOpen={(program) => router.push(`/admin/programs/${program.id}`)}
-        />
 
         <div className="stf-sec">
           <SectionHeader
@@ -220,7 +288,7 @@ export default function AdminDashboard() {
               </button>
             }
           />
-          <div className="stf-grid g3">
+          <div className="stf-grid g2">
             <StatCard
               title={t("admin.mondayStandups")}
               value={`${accountability.standupsThisWeek}/${accountability.expected}`}
@@ -243,15 +311,6 @@ export default function AdminDashboard() {
               loading={dashboardData.loading}
               onClick={() => router.push("/admin/reports/op-reports")}
             />
-            <StatCard
-              title={t("admin.accountability.activeBlockers")}
-              value={widgetData.activeBlockers.length}
-              icon={AlertTriangle}
-              color="text-rose-500"
-              badge={widgetData.activeBlockers.length > 0 ? t("status.action") : ""}
-              loading={dashboardData.loading}
-              onClick={() => router.push("/admin/operations/blockers")}
-            />
           </div>
 
           <BlockerRateCard
@@ -259,8 +318,6 @@ export default function AdminDashboard() {
             onOpen={() => router.push("/admin/reports/op-reports")}
           />
         </div>
-
-        <InternalOpsNavCards onNavigate={(path) => router.push(path)} />
 
         <div className="stf-sec">
           <SectionHeader
@@ -306,15 +363,11 @@ export default function AdminDashboard() {
             icon={AlertTriangle}
             color="bg-rose-500/10 text-rose-500"
           />
-          <div className="stf-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-            <LatestBlockersCard
-              blockers={widgetData.activeBlockers}
-              lang={lang}
-              onOpenAll={() => router.push("/admin/operations/blockers")}
-            />
-
-            <QuickActionsCard onNavigate={(path) => router.push(path)} />
-          </div>
+          <LatestBlockersCard
+            blockers={widgetData.activeBlockers}
+            lang={lang}
+            onOpenAll={() => router.push("/admin/operations/blockers")}
+          />
         </div>
       </div>
 
