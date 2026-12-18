@@ -25,12 +25,8 @@ export const ROLE_ACCESS = {
       "finance", "operations", "intelligence", "reports", "knowledge", "lms", "settings",
     ],
     children: {
-      crm: [
-        "crm_dashboard", "all_contacts", "crm_organizations", "crm_leads",
-        "crm_opportunities", "crm_pipelines", "crm_activities", "crm_segments",
-        "crm_automations", "crm_timeline", "crm_membership", "crm_duplicates",
-        "pending_users", "bulk_upload",
-      ],
+      crm: ["crm_dashboard", "all_contacts", "crm_organizations", "crm_lists", "crm_follow_ups", "crm_settings"],
+      crm_settings: ["crm_duplicates", "crm_membership", "bulk_upload", "pending_users", "crm_segments"],
       communication: ["messages", "announcements", "forms"],
       forms: [
         "forms_dashboard", "forms_list", "forms_runs",
@@ -111,16 +107,12 @@ export const ROLE_ACCESS = {
     // not show a door it could not open.
     top: ["crm"],
     children: {
-      crm: [
-        "crm_dashboard", "all_contacts", "crm_organizations", "crm_leads",
-        "crm_opportunities", "crm_pipelines", "crm_activities", "crm_segments",
-        "crm_automations", "crm_timeline", "crm_membership", "crm_duplicates",
-      ],
+      crm: ["crm_dashboard", "all_contacts", "crm_organizations", "crm_lists", "crm_follow_ups", "crm_settings"],
+      crm_settings: ["crm_duplicates", "crm_membership", "crm_segments"],
     },
     hrefs: {
       crm_dashboard: "/staff/crm",
       all_contacts: "/staff/crm/contacts",
-      crm_timeline: "/staff/crm/timeline",
       crm_membership: "/staff/crm/membership",
       crm_duplicates: "/staff/crm/duplicates",
     },
@@ -172,17 +164,23 @@ export const NAV_CAPABILITY_REQUIREMENTS = {
       { module: "contacts", capability: "view" },
     ],
   },
-  // People and their history belong to the contacts module.
+  // People belong to the contacts module.
   all_contacts: { module: "contacts", capability: "view" },
-  crm_timeline: { module: "contacts", capability: "view" },
-  // The records layer is the CRM module's own surface.
+  // Organisations, contact lists, follow-ups and segments are the CRM module's own surface.
   crm_organizations: { module: "crm", capability: "view" },
-  crm_leads: { module: "crm", capability: "view" },
-  crm_opportunities: { module: "crm", capability: "view" },
-  crm_pipelines: { module: "crm", capability: "view" },
-  crm_activities: { module: "crm", capability: "view" },
+  crm_lists: { module: "crm", capability: "view" },
+  crm_follow_ups: { module: "crm", capability: "view" },
   crm_segments: { module: "crm", capability: "view" },
-  crm_automations: { module: "crm", capability: "view" },
+  // The CRM's Settings group opens for any of its doors; each door keeps its own right.
+  crm_settings: {
+    anyOf: [
+      { module: "duplicates", capability: "view" },
+      { module: "org_membership", capability: "view" },
+      { module: "bulk_upload", capability: "execute" },
+      { module: "permissions", capability: "view_matrix" },
+      { module: "crm", capability: "view" },
+    ],
+  },
   // Membership lives under the CRM section but is backed by its own module
   // (GET /api/org-membership requires org_membership.view) — so it only appears
   // when that capability is actually held, not merely because CRM is granted.
@@ -248,14 +246,10 @@ export const NON_ADMIN_HREF_FALLBACKS = {
   crm_dashboard: "/staff/crm",
   all_contacts: "/staff/crm/contacts",
   crm_organizations: "/staff/crm/organizations",
-  crm_leads: "/staff/crm/leads",
-  crm_opportunities: "/staff/crm/opportunities",
-  crm_pipelines: "/staff/crm/pipelines",
-  crm_activities: "/staff/crm/activities",
+  crm_lists: "/staff/crm/lists",
+  crm_follow_ups: "/staff/crm/follow-ups",
   crm_segments: "/staff/crm/segments",
-  crm_automations: "/staff/crm/automations",
   crm_membership: "/staff/crm/membership",
   crm_duplicates: "/staff/crm/duplicates",
-  crm_timeline: "/staff/crm/timeline",
   lms_courses: "/staff/program-manager/lms/courses",
 };

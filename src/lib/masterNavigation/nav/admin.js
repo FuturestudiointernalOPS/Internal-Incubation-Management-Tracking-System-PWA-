@@ -12,26 +12,33 @@ import { standupNode, retroNode, myProjectsNode } from "./shared";
 export const ADMIN_NODES = [
   { id: "dashboard", name: "DASHBOARD", icon: "layoutDashboard", href: "/admin" },
 
-  // CRM — people data and the records layer (communication is its own section)
+  // CRM — people, organisations and prospecting (communication is its own
+  // section). Six entries; the administration doors sit under Settings.
+  // Leads, opportunities, pipelines, activities, automations and the timeline
+  // page are off the menu for now: their pages and APIs stay, reachable by
+  // address (and the timeline lives in each person's record).
   {
     id: "crm",
     name: "CRM",
     icon: "users",
     children: [
-      { id: "crm_dashboard", name: "DASHBOARD", icon: "users", href: "/staff/crm" },
+      { id: "crm_dashboard", name: "OVERVIEW", icon: "users", href: "/staff/crm" },
       { id: "all_contacts", name: "PEOPLE", href: "/staff/crm/contacts" },
       { id: "crm_organizations", name: "ORGANIZATIONS", icon: "building", href: "/staff/crm/organizations" },
-      { id: "crm_leads", name: "LEADS", icon: "target", href: "/staff/crm/leads" },
-      { id: "crm_opportunities", name: "OPPORTUNITIES", icon: "trendingUp", href: "/staff/crm/opportunities" },
-      { id: "crm_pipelines", name: "PIPELINES", icon: "gitBranch", href: "/staff/crm/pipelines" },
-      { id: "crm_activities", name: "ACTIVITIES", icon: "activity", href: "/staff/crm/activities" },
-      { id: "crm_segments", name: "SEGMENTS", icon: "filter", href: "/staff/crm/segments" },
-      { id: "crm_automations", name: "AUTOMATIONS", icon: "zap", href: "/staff/crm/automations" },
-      { id: "crm_timeline", name: "TIMELINE", href: "/staff/crm/timeline" },
-      { id: "crm_membership", name: "MEMBERSHIP", href: "/staff/crm/membership" },
-      { id: "crm_duplicates", name: "DUPLICATES", href: "/staff/crm/duplicates" },
-      { id: "pending_users", name: "PENDING APPROVALS", href: "/admin/security/pending-users" },
-      { id: "bulk_upload", name: "BULK IMPORT", href: "/admin/crm/bulk-upload" },
+      { id: "crm_lists", name: "LISTS", icon: "listTodo", href: "/staff/crm/lists" },
+      { id: "crm_follow_ups", name: "FOLLOW-UPS", icon: "calendar", href: "/staff/crm/follow-ups" },
+      {
+        id: "crm_settings",
+        name: "SETTINGS",
+        icon: "wrench",
+        children: [
+          { id: "crm_duplicates", name: "DUPLICATES", href: "/staff/crm/duplicates" },
+          { id: "crm_membership", name: "MEMBERSHIP", href: "/staff/crm/membership" },
+          { id: "bulk_upload", name: "BULK IMPORT", href: "/admin/crm/bulk-upload" },
+          { id: "pending_users", name: "PENDING APPROVALS", href: "/admin/security/pending-users" },
+          { id: "crm_segments", name: "SEGMENTS", icon: "filter", href: "/staff/crm/segments" },
+        ],
+      },
     ],
   },
 

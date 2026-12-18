@@ -18,6 +18,7 @@ import { isProgramManagerProfileSession } from "@/services/authorization/program
 import { can } from "@/services/authorization/context";
 import {
   getContactTimelineEvents,
+  getRecentTimelineEvents,
   getTimelineContactIdentity,
   createContactTimelineEvent,
 } from "@/models/contacts/timeline";
@@ -64,8 +65,8 @@ export function mayReadContactTimeline(session, cid) {
   return true;
 }
 
-/** The scoped timeline plus the contact's identity. */
-export async function listContactTimeline(session, cid, { moduleFilter, typeFilter, limit, offset }) {
+/** What this reader may see of any timeline: CRM events, domains, programmes. */
+async function timelineScope(session) {
   // Program managers: scope events to non-program modules + their programs.
   let pmProgramIds;
   if (await isProgramManagerProfileSession(session)) {
@@ -86,14 +87,18 @@ export async function listContactTimeline(session, cid, { moduleFilter, typeFilt
     ? null
     : await visibleTimelineModules(session);
 
+  return { pmProgramIds, includeCrm, visibleModules };
+}
+
+/** The scoped timeline plus the contact's identity. */
+export async function listContactTimeline(session, cid, { moduleFilter, typeFilter, limit, offset }) {
+  const scope = await timelineScope(session);
   const result = await getContactTimelineEvents(cid, {
     moduleFilter,
     typeFilter,
-    pmProgramIds,
     limit,
     offset,
-    includeCrm,
-    visibleModules,
+    ...scope,
   });
   const contactResult = await getTimelineContactIdentity(cid);
 
@@ -108,4 +113,15 @@ export async function listContactTimeline(session, cid, { moduleFilter, typeFilt
 export async function addContactTimelineEvent({ cid, eventType, description, actorCid, metadata }) {
   const result = await createContactTimelineEvent(cid, eventType, description, actorCid, metadata);
   return result.rows[0];
+}
+
+/**
+ * The latest events across every person (the CRM home's Recent activity), in
+ * exactly the scope this reader has on a single person's timeline. Never for a
+ * personal identity: it reads only its own record.
+ */
+export async function listRecentActivity(session, limit = 10) {
+  if (isMemberSurfaceRole(session.role)) return [];
+  const result = await getRecentTimelineEvents({ ...(await timelineScope(session)), limit });
+  return result.rows || [];
 }

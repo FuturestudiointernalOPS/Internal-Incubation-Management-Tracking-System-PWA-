@@ -207,22 +207,25 @@ export async function listPendingRegistrationsWithTransactionId(limit = 25) {
   return res.rows.map(parseRegistration);
 }
 
+// A registration with its course title and call name; `run_found` is null when
+// the call has since been deleted (`run_id` still set).
+const REGISTRATION_WITH_CONTEXT_SELECT = `SELECT r.id, r.reference, r.run_id, r.course_id, r.amount, r.currency, r.status,
+                 r.full_name, r.email, r.user_cid, r.paid_at, r.failed_at, r.refunded_at, r.created_at,
+                 co.title AS course_title, fr.name AS run_name, fr.id AS run_found
+          FROM lms_registrations r
+          LEFT JOIN lms_courses co ON co.id = r.course_id
+          LEFT JOIN platform_form_runs fr ON fr.id = r.run_id`;
+
 /**
  * Every registration (payment) of one person, newest first, with its course and
  * call. Matched by the account (`user_cid`) or by any of the person's emails, so
- * a payment made before the account existed still belongs to them. `run_name`
- * is null when the call has since been deleted (`run_id` still set).
+ * a payment made before the account existed still belongs to them.
  */
 export async function listRegistrationsForContact(cid) {
   if (!cid) return [];
   await ensureCheckoutSchema();
   const res = await db.execute({
-    sql: `SELECT r.id, r.reference, r.run_id, r.course_id, r.amount, r.currency, r.status,
-                 r.paid_at, r.failed_at, r.refunded_at, r.created_at,
-                 co.title AS course_title, fr.name AS run_name, fr.id AS run_found
-          FROM lms_registrations r
-          LEFT JOIN lms_courses co ON co.id = r.course_id
-          LEFT JOIN platform_form_runs fr ON fr.id = r.run_id
+    sql: `${REGISTRATION_WITH_CONTEXT_SELECT}
           WHERE r.user_cid = ?
              OR LOWER(r.email) IN (
                SELECT LOWER(c.email) FROM contacts c WHERE c.cid = ? AND c.email IS NOT NULL
@@ -233,4 +236,28 @@ export async function listRegistrationsForContact(cid) {
     args: [cid, cid, cid],
   });
   return res.rows.map(parseRegistration);
+}
+
+/** The latest registrations, any status, with course and call (CRM home). */
+export async function listRecentRegistrationsWithContext(limit = 10) {
+  await ensureCheckoutSchema();
+  const res = await db.execute({
+    sql: `${REGISTRATION_WITH_CONTEXT_SELECT} ORDER BY r.created_at DESC LIMIT ?`,
+    args: [limit],
+  });
+  return res.rows.map(parseRegistration);
+}
+
+/** Paid registrations since a date, one row per currency: `{ currency, count, total }`. */
+export async function sumPaidRegistrationsSince(since) {
+  await ensureCheckoutSchema();
+  const res = await db.execute({
+    sql: `SELECT currency, COUNT(*) AS count, COALESCE(SUM(amount), 0) AS total
+          FROM lms_registrations
+          WHERE status = 'paid' AND paid_at >= ?
+          GROUP BY currency
+          ORDER BY currency`,
+    args: [since],
+  });
+  return res.rows.map((row) => ({ currency: row.currency || null, count: Number(row.count) || 0, total: Number(row.total) || 0 }));
 }

@@ -1,18 +1,22 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Users } from "lucide-react";
+import { Briefcase } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import CrmActionDashboard from "@/components/shared/crm/CrmActionDashboard";
+import CrmHome from "@/components/shared/crm/overview/CrmHome";
+import PageHero from "@/components/ui/PageHero";
+import SectionHead from "@/components/ui/SectionHead";
 
 export const dynamic = "force-dynamic";
 
 /**
  * CRM WORKSPACE — the single entry point for the CRM section.
  *
- * The screen is the action dashboard. The doors to organizations, leads,
- * opportunities, pipelines, activities, segments, automations, timeline and
- * membership live in the sidebar, so the hub does not repeat them.
+ * The home answers "what needs doing today?" without searching: the people side
+ * (figures, Today, new people, payments, activity — `CrmHome`), then the
+ * leads-and-opportunities action dashboard for whoever holds `crm.view`. The
+ * doors to organisations, lists, follow-ups and settings live in the sidebar.
  *
  * Nothing here is a permission — the APIs authorize every request again — the
  * capability read only keeps the dashboard away from a profile that cannot
@@ -43,19 +47,16 @@ export default function CrmWorkspace() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 pb-20">
-      <header className="flex items-center gap-3 border-b border-[var(--border-primary)] pb-6">
-        <Users className="w-6 h-6 text-[var(--brand-orange)]" />
-        <div>
-          <h1 className="text-2xl md:text-3xl font-black uppercase tracking-tighter text-[var(--text-primary)]">
-            {t("crm.hub.title")}
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            {t("crm.hub.subtitle")}
-          </p>
-        </div>
-      </header>
+      <PageHero kicker={t("crm.hub.kicker")} title={t("crm.hub.title")} subtitle={t("crm.hub.subtitle")} />
 
-      {canSeeCrm && <CrmActionDashboard />}
+      <CrmHome canSearch={canSeeCrm} />
+
+      {canSeeCrm && (
+        <section className="space-y-4">
+          <SectionHead icon={Briefcase} title={t("crm.home.deals")} subtitle={t("crm.home.dealsHint")} />
+          <CrmActionDashboard />
+        </section>
+      )}
     </div>
   );
 }

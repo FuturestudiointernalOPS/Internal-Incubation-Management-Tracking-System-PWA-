@@ -33,7 +33,8 @@
       "messagesTitle": "Messages",
       "messagesSubtitle": "Internal communications and announcements",
       "timelineSubtitle": "Every event for one person, in a single view.",
-      "adminOnlyNote": "Duplicates, pending approvals and bulk import stay in the Super Admin CRM."
+      "adminOnlyNote": "Duplicates, pending approvals and bulk import stay in the Super Admin CRM.",
+      "kicker": "CRM · Overview"
     },
     "dashboard": {
       "title": "Action dashboard",
@@ -88,7 +89,8 @@
       "organizations": "Organizations",
       "leads": "Leads",
       "opportunities": "Opportunities",
-      "clear": "Clear"
+      "clear": "Clear",
+      "lists": "Contact lists"
     },
     "notifications": {
       "overdue": {
@@ -585,6 +587,10 @@
           "staff": "Staff",
           "admin": "Admin"
         }
+      },
+      "export": {
+        "button": "Export to Excel",
+        "noColumns": "Choose at least one column to export."
       }
     },
     "responses": {
@@ -1172,6 +1178,23 @@
       "deleteAction": "Delete permanently",
       "confirmArchive": "Archive this record? It leaves the active list and can be restored.",
       "confirmDelete": "Delete this archived record permanently? This cannot be undone."
+    },
+    "home": {
+      "people": "People",
+      "newThisWeek": "New this week",
+      "paymentsThisMonth": "Payments this month",
+      "today": "Today",
+      "newPeople": "New people this week",
+      "newPeopleHint": "The last {days} days, grouped by where they came from.",
+      "noNewPeople": "Nobody new in the last few days.",
+      "originUnknown": "Origin unknown",
+      "andMore": "and {count} more",
+      "recentPayments": "Recent payments",
+      "person": "Person",
+      "date": "Date",
+      "recentActivity": "Recent activity",
+      "deals": "Leads and opportunities",
+      "dealsHint": "The commercial records — off the menu for now, still worked from here."
     }
   }
 }
