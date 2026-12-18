@@ -15,44 +15,10 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Clock, User, Search, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useI18n } from "@/lib/i18n";
-import { formatLocaleDate } from "@/lib/constants";
 import { useSafeBack } from "@/lib/useSafeBack";
 import { cacheGet, cacheSet } from "@/lib/hooks/useApi";
-
-const MODULE_COLORS = {
-  contacts: "bg-sky-500/10 text-sky-400 border-sky-500/20",
-  groups: "bg-indigo-500/10 text-indigo-400 border-indigo-500/20",
-  forms: "bg-purple-500/10 text-purple-400 border-purple-500/20",
-  programs: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-  ventures: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
-  investors: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-  communications: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
-  crm: "bg-orange-500/10 text-orange-400 border-orange-500/20",
-  system: "bg-slate-500/10 text-slate-400 border-slate-500/20",
-};
-
-const ROLE_LABELS = {
-  participant: "crm.roles.participant",
-  staff: "crm.roles.staff",
-  investor: "crm.roles.investor",
-  finance: "crm.roles.finance",
-  unassigned: "crm.roles.unassigned",
-  team: "crm.roles.team",
-  founder: "crm.roles.founder",
-  pm: "crm.roles.pm",
-};
-
-const MODULE_LABELS = {
-  crm: "crm.modules.crm",
-  contacts: "crm.modules.contacts",
-  groups: "crm.modules.groups",
-  forms: "crm.modules.forms",
-  programs: "crm.modules.programs",
-  ventures: "crm.modules.ventures",
-  investors: "crm.modules.investors",
-  communications: "crm.modules.communications",
-  system: "crm.modules.system",
-};
+import TimelineEventList from "@/components/shared/crm/people-detail/TimelineEventList";
+import { ROLE_LABELS } from "@/components/shared/crm/people-detail/constants";
 
 function TimelinePageContent({ basePath }) {
   const searchParams = useSearchParams();
@@ -117,13 +83,6 @@ function TimelinePageContent({ basePath }) {
     setSearching(false);
   }
 
-  const eventsByYear = {};
-  for (const event of events) {
-    const year = new Date(event.created_at).getFullYear();
-    if (!eventsByYear[year]) eventsByYear[year] = [];
-    eventsByYear[year].push(event);
-  }
-  const sortedYears = Object.keys(eventsByYear).sort((a, b) => b - a);
 
   if (!contactId) {
     return (
@@ -238,38 +197,7 @@ function TimelinePageContent({ basePath }) {
             </p>
           </div>
         ) : (
-          <div className="space-y-8">
-            {sortedYears.map((year) => (
-              <div key={year}>
-                <div className="flex items-center gap-3 mb-4">
-                  <span className="w-3 h-3 rounded-full bg-[var(--brand-orange)]" />
-                  <h2 className="text-sm font-black uppercase tracking-widest text-[var(--brand-orange)]">
-                    {year}
-                  </h2>
-                </div>
-                <div className="space-y-2 pl-6 border-l-2 border-[var(--border-primary)]">
-                  {eventsByYear[year].map((event) => (
-                    <div key={event.id} className="relative pl-6 pb-4">
-                      <div className="absolute left-[-23px] top-1.5 w-2.5 h-2.5 rounded-full bg-[var(--border-primary)] border-2 border-primary" />
-                      <div className="bg-primary border border-[var(--border-primary)] rounded-xl p-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <p className="text-sm font-bold">{event.description}</p>
-                          {event.context_module && (
-                            <span className={`shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${MODULE_COLORS[event.context_module] || MODULE_COLORS.system}`}>
-                              {t(MODULE_LABELS[event.context_module] || "") || event.context_module}
-                            </span>
-                          )}
-                        </div>
-                        <p className="text-[10px] text-[var(--text-secondary)] mt-1.5">
-                          {formatLocaleDate(event.created_at, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }, lang)}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <TimelineEventList events={events} t={t} lang={lang} />
         )}
 
         <p className="text-[10px] text-[var(--text-secondary)] text-center">

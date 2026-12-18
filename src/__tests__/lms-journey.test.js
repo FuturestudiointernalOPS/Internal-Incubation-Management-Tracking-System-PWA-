@@ -22,6 +22,13 @@ jest.mock("@/lib/db", () => ({
   initDb: jest.fn(async () => {}),
 }));
 
+// Payments are covered by crm-person-profile.test.js; the fake LMS DB has no
+// checkout tables, so the registrations read answers "none" here.
+jest.mock("@/models/lms/registrations", () => ({
+  ...jest.requireActual("@/models/lms/registrations"),
+  listRegistrationsForContact: jest.fn(async () => []),
+}));
+
 jest.mock("@/models/authorization/index", () => ({
   requireAuthorization: jest.fn(async () => null),
 }));

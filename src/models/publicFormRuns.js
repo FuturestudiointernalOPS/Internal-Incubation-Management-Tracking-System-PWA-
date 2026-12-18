@@ -101,10 +101,10 @@ export async function getFormVersionSnapshotByFormAndVersion(form_id, version) {
   });
 }
 
-/** Form fields (id/label/type) for a form (submitter identity resolution). */
+/** Form fields (id/label/type) for a form, in the form's order (submitter identity, CRM form answers). */
 export async function getFormFieldsByFormId(form_id) {
   return db.execute({
-    sql: "SELECT id, label, field_type FROM platform_form_fields WHERE form_id = ?",
+    sql: "SELECT id, label, field_type FROM platform_form_fields WHERE form_id = ? ORDER BY sort_order NULLS LAST, id",
     args: [form_id],
   });
 }
