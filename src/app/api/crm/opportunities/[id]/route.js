@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createHandler } from "@/lib/api/createHandler";
+import { crmLifecycleAction, crmDeleteAction } from "@/app/api/crm/lifecycleResponse";
 import { getSession } from "@/server/auth/session";
 import {
   requireAuthorization,
@@ -9,7 +10,6 @@ import {
 import {
   getCrmOpportunityById,
   updateCrmOpportunity,
-  softDeleteCrmOpportunity,
 } from "@/models/crm/opportunities";
 import { getCrmStageHistory } from "@/models/crm/stageHistory";
 import { ensureCrmNextActionColumns } from "@/models/crm/schema";
@@ -147,22 +147,20 @@ export const PATCH = createHandler(
   },
 );
 
+/** POST { action: "archive" | "restore" } — archive or bring back (crm.edit). */
+export const POST = createHandler(
+  async (req, { params }) => {
+    const authError = await requireAuthorization("crm", "edit");
+    if (authError) return authError;
+    return crmLifecycleAction("opportunity", req, params);
+  }
+);
+
+/** DELETE — only an archived record with no history; 409 otherwise (crm.delete). */
 export const DELETE = createHandler(
   async (_req, { params }) => {
     const authError = await requireAuthorization("crm", "delete");
     if (authError) return authError;
-
-    const { id } = await params;
-    const session = await getSession();
-
-    const result = await softDeleteCrmOpportunity(id, session?.cid ?? null);
-    if (!result.rows?.[0]) {
-      return NextResponse.json(
-        { success: false, error: "crm.opportunities.notFound" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ success: true });
-  },
+    return crmDeleteAction("opportunity", params);
+  }
 );

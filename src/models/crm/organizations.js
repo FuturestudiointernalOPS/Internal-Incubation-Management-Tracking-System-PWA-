@@ -14,20 +14,21 @@ import db from "@/lib/db";
 // ─── READ ────────────────────────────────────────────────────────────────────
 
 /**
- * All non-deleted CRM organizations, ordered by name.
- * Optional owner_cid filter for "my organizations" views.
+ * CRM organizations ordered by name: the live ones, or with `archived: true`
+ * the archived ones. Optional owner_cid filter for "my organizations" views.
  */
-export async function getCrmOrganizations({ ownerCid } = {}) {
+export async function getCrmOrganizations({ ownerCid, archived = false } = {}) {
+  const archiveFilter = `deleted_at IS ${archived ? "NOT NULL" : "NULL"}`;
   if (ownerCid) {
     return db.execute({
       sql: `SELECT * FROM crm_organizations
-            WHERE deleted_at IS NULL AND owner_cid = ?
+            WHERE ${archiveFilter} AND owner_cid = ?
             ORDER BY name ASC`,
       args: [ownerCid],
     });
   }
   return db.execute(
-    "SELECT * FROM crm_organizations WHERE deleted_at IS NULL ORDER BY name ASC",
+    `SELECT * FROM crm_organizations WHERE ${archiveFilter} ORDER BY name ASC`,
   );
 }
 
@@ -114,16 +115,3 @@ export async function updateCrmOrganization(id, { name, type, website, industry,
   });
 }
 
-/**
- * Soft-delete a CRM organization.
- * Existing crm_contact_organizations rows remain (historical record).
- */
-export async function softDeleteCrmOrganization(id, deletedByCid) {
-  return db.execute({
-    sql: `UPDATE crm_organizations
-          SET deleted_at = NOW(), deleted_by = ?, updated_at = NOW()
-          WHERE id = ? AND deleted_at IS NULL
-          RETURNING id`,
-    args: [deletedByCid ?? null, id],
-  });
-}

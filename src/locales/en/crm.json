@@ -836,23 +836,23 @@
       "descriptionLabel": "Notes",
       "descriptionPlaceholder": "Add context, next steps, or details...",
       "types": {
-        "call":      "Call",
-        "email":     "Email",
-        "meeting":   "Meeting",
-        "note":      "Note",
+        "call": "Call",
+        "email": "Email",
+        "meeting": "Meeting",
+        "note": "Note",
         "follow_up": "Follow-Up",
-        "task":      "Task",
-        "other":     "Other"
+        "task": "Task",
+        "other": "Other"
       },
       "outcomes": {
-        "none":        "No Outcome",
-        "positive":    "Positive",
-        "neutral":     "Neutral",
-        "negative":    "Negative",
+        "none": "No Outcome",
+        "positive": "Positive",
+        "neutral": "Neutral",
+        "negative": "Negative",
         "no_response": "No Response",
         "rescheduled": "Rescheduled",
-        "completed":   "Completed",
-        "sent":        "Sent"
+        "completed": "Completed",
+        "sent": "Sent"
       }
     },
     "intelligence": {
@@ -1006,7 +1006,16 @@
         "errorScore": "Error updating score.",
         "errorQual": "Error updating qualification."
       }
+    },
+    "archive": {
+      "view": "Show",
+      "active": "Active",
+      "archived": "Archived",
+      "archiveAction": "Archive",
+      "restoreAction": "Restore",
+      "deleteAction": "Delete permanently",
+      "confirmArchive": "Archive this record? It leaves the active list and can be restored.",
+      "confirmDelete": "Delete this archived record permanently? This cannot be undone."
     }
   }
 }
-

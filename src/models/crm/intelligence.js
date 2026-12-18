@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { ensureCrmArchiveColumns } from "@/models/crm/recordLifecycle";
 
 /**
  * CRM Intelligence Model
@@ -38,14 +39,17 @@ export async function addLeadScoreHistory({ leadId, oldScore, newScore, reason, 
 // -----------------------------------------------------------------------------
 // 2. SEGMENTS
 // -----------------------------------------------------------------------------
-export async function getCrmSegments(entityType) {
+/** Segments, live ones by default; `archived: true` lists the archived ones instead. */
+export async function getCrmSegments(entityType, { archived = false } = {}) {
+  await ensureCrmArchiveColumns();
   let sql = `SELECT s.*, c.name as created_by_name 
              FROM crm_segments s
-             LEFT JOIN contacts c ON c.cid = s.created_by`;
+             LEFT JOIN contacts c ON c.cid = s.created_by
+             WHERE s.deleted_at IS ${archived ? "NOT NULL" : "NULL"}`;
   const args = [];
   
   if (entityType) {
-    sql += ` WHERE s.entity_type = ?`;
+    sql += ` AND s.entity_type = ?`;
     args.push(entityType);
   }
   
@@ -90,18 +94,17 @@ export async function updateCrmSegment(id, { name, description, conditions }) {
   });
 }
 
-export async function deleteCrmSegment(id) {
-  return db.execute({ sql: `DELETE FROM crm_segments WHERE id = ?`, args: [id] });
-}
-
 // -----------------------------------------------------------------------------
 // 3. AUTOMATION RULES
 // -----------------------------------------------------------------------------
-export async function getCrmAutomationRules() {
+/** Automation rules, live ones by default; `archived: true` lists the archived ones instead. */
+export async function getCrmAutomationRules({ archived = false } = {}) {
+  await ensureCrmArchiveColumns();
   return db.execute({
     sql: `SELECT r.*, c.name as created_by_name 
           FROM crm_automation_rules r
           LEFT JOIN contacts c ON c.cid = r.created_by
+          WHERE r.deleted_at IS ${archived ? "NOT NULL" : "NULL"}
           ORDER BY r.created_at DESC`,
   });
 }
@@ -117,9 +120,11 @@ export async function getCrmAutomationRuleById(id) {
   return result.rows[0] || null;
 }
 
+/** Rules that fire on an event: active and not archived. */
 export async function getActiveRulesByEvent(triggerEvent) {
+  await ensureCrmArchiveColumns();
   return db.execute({
-    sql: `SELECT * FROM crm_automation_rules WHERE trigger_event = ? AND active = true`,
+    sql: `SELECT * FROM crm_automation_rules WHERE trigger_event = ? AND active = true AND deleted_at IS NULL`,
     args: [triggerEvent]
   });
 }
@@ -163,10 +168,6 @@ export async function updateCrmAutomationRule(id, updates) {
     sql: `UPDATE crm_automation_rules SET ${sets.join(", ")} WHERE id = ? RETURNING *`,
     args
   });
-}
-
-export async function deleteCrmAutomationRule(id) {
-  return db.execute({ sql: `DELETE FROM crm_automation_rules WHERE id = ?`, args: [id] });
 }
 
 // -----------------------------------------------------------------------------

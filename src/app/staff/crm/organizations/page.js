@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
-import { Building2, Plus, Search, Globe, Briefcase, Users, Pencil, Trash2 } from "lucide-react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { Building2, Plus, Search, Globe, Briefcase, Users, Pencil } from "lucide-react";
 import AppTable from "@/components/ui/AppTable";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
@@ -11,6 +11,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useDialogs } from "@/components/ui/DialogProvider";
 import { useI18n } from "@/lib/i18n";
 import CrmOrganizationPeopleModal from "@/components/shared/crm/CrmOrganizationPeopleModal";
+import { useCrmArchive } from "@/components/shared/crm/archive/useCrmArchive";
+import { CrmArchivedToggle, CrmArchiveActions } from "@/components/shared/crm/archive/CrmArchiveControls";
 import { useCrmCapabilities } from "@/components/shared/crm/useCrmCapabilities";
 
 export const dynamic = "force-dynamic";
@@ -33,10 +35,11 @@ const ORG_TYPES = [
  */
 export default function CrmOrganizationsPage() {
   const { t } = useI18n();
-  const { alert, confirm } = useDialogs();
+  const { alert } = useDialogs();
   const [editing, setEditing]     = useState(null); // the organization being edited, or null when creating
   const { can } = useCrmCapabilities();
   const canCreate = can("create");
+  const archive = useCrmArchive({ endpoint: "/api/crm/organizations", reload: () => fetchOrgs() });
   const [peopleOf, setPeopleOf]   = useState(null); // the organization whose people are shown
 
   const [orgs, setOrgs]           = useState([]);
@@ -52,20 +55,20 @@ export default function CrmOrganizationsPage() {
   });
 
   // ── Fetch organizations ──────────────────────────────────────────────────
-  async function fetchOrgs() {
+  const fetchOrgs = useCallback(async () => {
     try {
-      const res  = await fetch("/api/crm/organizations");
+      const res  = await fetch(archive.listUrl);
       const data = await res.json();
       if (data.success) setOrgs(data.organizations ?? []);
-      else setError(t(data.error || "errors.somethingWrong"));
+      else setError(data.error || "errors.somethingWrong");
     } catch {
-      setError(t("errors.somethingWrong"));
+      setError("errors.somethingWrong");
     } finally {
       setLoading(false);
     }
-  }
+  }, [archive.listUrl]);
 
-  useEffect(() => { fetchOrgs(); }, []);
+  useEffect(() => { fetchOrgs(); }, [fetchOrgs]);
 
   // ── Search filter ────────────────────────────────────────────────────────
   const filtered = useMemo(() => {
@@ -95,19 +98,6 @@ export default function CrmOrganizationsPage() {
       description: org.description ?? "",
     });
     setShowModal(true);
-  }
-
-  async function handleDelete(org) {
-    const ok = await confirm({ message: t("crm.organizations.confirmDelete"), hint: org.name, tone: "danger" });
-    if (!ok) return;
-    try {
-      const res  = await fetch(`/api/crm/organizations/${org.id}`, { method: "DELETE" });
-      const data = await res.json();
-      if (data.success) await fetchOrgs();
-      else await alert({ message: t(data.error || "errors.somethingWrong") });
-    } catch {
-      await alert({ message: t("errors.somethingWrong") });
-    }
   }
 
   // ── Create or update org ─────────────────────────────────────────────────
@@ -186,7 +176,7 @@ export default function CrmOrganizationsPage() {
           <AppButton size="sm" variant="secondary" icon={Users} onClick={() => setPeopleOf(row)}>
             {t("crm.organizations.people")}
           </AppButton>
-          {can("edit") && (
+          {can("edit") && !archive.showArchived && (
             <button
               onClick={() => openEdit(row)}
               aria-label={`${t("crm.organizations.editOrganization")} — ${row.name}`}
@@ -195,15 +185,7 @@ export default function CrmOrganizationsPage() {
               <Pencil className="w-4 h-4" />
             </button>
           )}
-          {can("delete") && (
-            <button
-              onClick={() => handleDelete(row)}
-              aria-label={`${t("crm.organizations.deleteOrganization")} — ${row.name}`}
-              className="p-2 rounded text-red-500 hover:bg-[var(--surface-3)]"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
+          <CrmArchiveActions row={row} archived={archive.showArchived} canArchive={can("edit")} canDelete={can("delete")} archive={archive} />
         </div>
       ),
     },
@@ -236,6 +218,8 @@ export default function CrmOrganizationsPage() {
           )}
         </div>
 
+        <CrmArchivedToggle showArchived={archive.showArchived} onChange={archive.setShowArchived} />
+
         {/* Search */}
         <div className="relative max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" />
@@ -250,7 +234,7 @@ export default function CrmOrganizationsPage() {
 
         {/* Error */}
         {error && (
-          <p className="text-sm text-red-500">{error}</p>
+          <p className="text-sm text-red-500">{t(error)}</p>
         )}
 
         {/* Table */}

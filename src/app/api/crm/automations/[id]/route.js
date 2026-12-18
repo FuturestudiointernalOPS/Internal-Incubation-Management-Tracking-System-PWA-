@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createHandler } from "@/lib/api/createHandler";
+import { crmLifecycleAction, crmDeleteAction } from "@/app/api/crm/lifecycleResponse";
 import { requireAuthorization } from "@/models/authorization/index";
-import { updateCrmAutomationRule, deleteCrmAutomationRule, getAutomationExecutionsByRule } from "@/models/crm/intelligence";
+import { updateCrmAutomationRule, getAutomationExecutionsByRule } from "@/models/crm/intelligence";
 
 export const dynamic = "force-dynamic";
 
@@ -34,14 +35,20 @@ export const PATCH = createHandler(
   }
 );
 
+/** POST { action: "archive" | "restore" } — archive or bring back (crm.manage). */
+export const POST = createHandler(
+  async (req, { params }) => {
+    const authError = await requireAuthorization("crm", "manage");
+    if (authError) return authError;
+    return crmLifecycleAction("automation", req, params);
+  }
+);
+
+/** DELETE — only an archived record with no history; 409 otherwise (crm.manage). */
 export const DELETE = createHandler(
   async (_req, { params }) => {
     const authError = await requireAuthorization("crm", "manage");
     if (authError) return authError;
-
-    const { id } = await params;
-    await deleteCrmAutomationRule(id);
-
-    return NextResponse.json({ success: true });
+    return crmDeleteAction("automation", params);
   }
 );

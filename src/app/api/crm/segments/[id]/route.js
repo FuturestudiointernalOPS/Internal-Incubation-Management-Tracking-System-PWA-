@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createHandler } from "@/lib/api/createHandler";
+import { crmLifecycleAction, crmDeleteAction } from "@/app/api/crm/lifecycleResponse";
 import { requireAuthorization } from "@/models/authorization/index";
-import { getCrmSegmentById, updateCrmSegment, deleteCrmSegment } from "@/models/crm/intelligence";
+import { getCrmSegmentById, updateCrmSegment } from "@/models/crm/intelligence";
 import { resolveSegmentMembers } from "@/services/crm/segments";
 
 export const dynamic = "force-dynamic";
@@ -40,14 +41,20 @@ export const PATCH = createHandler(
   }
 );
 
+/** POST { action: "archive" | "restore" } — archive or bring back (crm.edit). */
+export const POST = createHandler(
+  async (req, { params }) => {
+    const authError = await requireAuthorization("crm", "edit");
+    if (authError) return authError;
+    return crmLifecycleAction("segment", req, params);
+  }
+);
+
+/** DELETE — only an archived record with no history; 409 otherwise (crm.delete). */
 export const DELETE = createHandler(
   async (_req, { params }) => {
     const authError = await requireAuthorization("crm", "delete");
     if (authError) return authError;
-
-    const { id } = await params;
-    await deleteCrmSegment(id);
-
-    return NextResponse.json({ success: true });
+    return crmDeleteAction("segment", params);
   }
 );

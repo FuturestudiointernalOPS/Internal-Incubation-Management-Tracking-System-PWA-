@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Filter, Plus, Pencil, Trash2, Users } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Filter, Plus, Pencil, Users } from "lucide-react";
 import AppButton from "@/components/ui/AppButton";
 import AppModal from "@/components/ui/AppModal";
 import AppInput from "@/components/ui/AppInput";
@@ -12,6 +12,8 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { useDialogs } from "@/components/ui/DialogProvider";
 import { useI18n } from "@/lib/i18n";
 import { formatDate } from "@/lib/constants";
+import { useCrmArchive } from "@/components/shared/crm/archive/useCrmArchive";
+import { CrmArchivedToggle, CrmArchiveActions } from "@/components/shared/crm/archive/CrmArchiveControls";
 import { useCrmCapabilities } from "@/components/shared/crm/useCrmCapabilities";
 import CrmConditionBuilder, { cleanConditions } from "@/components/shared/crm/CrmConditionBuilder";
 import { CrmSegmentMembersModal } from "@/components/shared/crm/CrmRecordListModal";
@@ -25,8 +27,9 @@ const ENTITY_LABEL_KEYS = {
 
 export default function CrmSegmentsPage() {
   const { t } = useI18n();
-  const { confirm, alert } = useDialogs();
+  const { alert } = useDialogs();
   const { can } = useCrmCapabilities();
+  const archive = useCrmArchive({ endpoint: "/api/crm/segments", reload: () => load() });
 
   const [segments, setSegments] = useState([]);
   const [loading, setLoading]   = useState(true);
@@ -38,10 +41,10 @@ export default function CrmSegmentsPage() {
   const [form, setForm] = useState({ name: "", description: "", entity_type: "lead", conditions: [] });
   const [viewing, setViewing] = useState(null); // the segment whose records are shown
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/crm/segments");
+      const res = await fetch(archive.listUrl);
       const data = await res.json();
       if (data.success) setSegments(data.segments);
     } catch {
@@ -49,9 +52,9 @@ export default function CrmSegmentsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [archive.listUrl]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   function openCreate() {
     setEditing(null);
@@ -96,17 +99,6 @@ export default function CrmSegmentsPage() {
     }
   }
 
-  async function handleDelete(seg) {
-    const ok = await confirm({
-      message: t("crm.intelligence.segments.confirmDelete"),
-      tone: "danger"
-    });
-    if (!ok) return;
-    
-    await fetch(`/api/crm/segments/${seg.id}`, { method: "DELETE" });
-    await load();
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -124,6 +116,8 @@ export default function CrmSegmentsPage() {
           </AppButton>
         )}
       </div>
+
+      <CrmArchivedToggle showArchived={archive.showArchived} onChange={archive.setShowArchived} />
 
       {loading ? (
         <div className="space-y-3">
@@ -146,16 +140,12 @@ export default function CrmSegmentsPage() {
                   <span className="text-xs font-semibold uppercase tracking-wide">{t(ENTITY_LABEL_KEYS[seg.entity_type] ?? seg.entity_type)}</span>
                 </div>
                 <div className="flex items-center gap-1">
-                  {can("edit") && (
+                  {can("edit") && !archive.showArchived && (
                     <button onClick={() => openEdit(seg)} aria-label={t("common.edit")} className="p-1.5 text-[var(--text-secondary)] hover:bg-[var(--surface-3)] rounded">
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
                   )}
-                  {can("delete") && (
-                    <button onClick={() => handleDelete(seg)} aria-label={t("common.delete")} className="p-1.5 text-red-500 hover:bg-[var(--surface-3)] rounded">
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                  <CrmArchiveActions row={seg} archived={archive.showArchived} canArchive={can("edit")} canDelete={can("delete")} archive={archive} />
                 </div>
               </div>
               <h3 className="font-semibold text-[var(--text-primary)] mb-1">{seg.name}</h3>

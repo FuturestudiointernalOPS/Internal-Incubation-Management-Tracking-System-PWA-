@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
  *
  * GET  /api/crm/organizations            — list all CRM organizations (crm.view)
  * GET  /api/crm/organizations?q=…        — search by name fragment
+ * GET  /api/crm/organizations?archived=1 — the archived organizations
  * POST /api/crm/organizations            — create a new CRM organization (crm.create)
  *
  * Thin controller: authorization + request shaping only.
@@ -29,12 +30,13 @@ export const GET = createHandler(
     const { searchParams } = new URL(req.url);
     const q = searchParams.get("q")?.trim() ?? "";
     const ownerCid = searchParams.get("owner_cid") ?? undefined;
+    const archived = searchParams.get("archived") === "1";
 
     let result;
     if (q.length > 0) {
       result = await searchCrmOrganizations(q, 30);
     } else {
-      result = await getCrmOrganizations({ ownerCid });
+      result = await getCrmOrganizations({ ownerCid, archived });
     }
 
     return NextResponse.json({

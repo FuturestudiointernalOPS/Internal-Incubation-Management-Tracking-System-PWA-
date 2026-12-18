@@ -836,23 +836,23 @@
       "descriptionLabel": "Notes",
       "descriptionPlaceholder": "Ajoutez du contexte, des prochaines étapes ou des détails...",
       "types": {
-        "call":      "Appel",
-        "email":     "E-mail",
-        "meeting":   "Réunion",
-        "note":      "Note",
+        "call": "Appel",
+        "email": "E-mail",
+        "meeting": "Réunion",
+        "note": "Note",
         "follow_up": "Suivi",
-        "task":      "Tâche",
-        "other":     "Autre"
+        "task": "Tâche",
+        "other": "Autre"
       },
       "outcomes": {
-        "none":        "Aucun résultat",
-        "positive":    "Positif",
-        "neutral":     "Neutre",
-        "negative":    "Négatif",
+        "none": "Aucun résultat",
+        "positive": "Positif",
+        "neutral": "Neutre",
+        "negative": "Négatif",
         "no_response": "Sans réponse",
         "rescheduled": "Reprogrammé",
-        "completed":   "Terminé",
-        "sent":        "Envoyé"
+        "completed": "Terminé",
+        "sent": "Envoyé"
       }
     },
     "intelligence": {
@@ -1006,6 +1006,16 @@
         "errorScore": "Erreur lors de la mise à jour du score.",
         "errorQual": "Erreur lors de la mise à jour de la qualification."
       }
+    },
+    "archive": {
+      "view": "Afficher",
+      "active": "Actifs",
+      "archived": "Archivés",
+      "archiveAction": "Archiver",
+      "restoreAction": "Restaurer",
+      "deleteAction": "Supprimer définitivement",
+      "confirmArchive": "Archiver cet élément ? Il quitte la liste active et peut être restauré.",
+      "confirmDelete": "Supprimer définitivement cet élément archivé ? Cette action est irréversible."
     }
   }
 }

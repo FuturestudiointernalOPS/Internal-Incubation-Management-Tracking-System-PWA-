@@ -58,7 +58,7 @@ function answer(url, method) {
   }
   if (url.startsWith("/api/crm/automations")) return { success: true, rules: [RULE], rule: RULE };
   if (url === "/api/crm/organizations/org-1") return { success: true, organization: ORG, contacts: [] };
-  if (url === "/api/crm/organizations") return { success: true, organizations: [ORG] };
+  if (url === "/api/crm/organizations" || url === "/api/crm/organizations?archived=1") return { success: true, organizations: [ORG] };
   if (url === "/api/contacts") return { success: true, contacts: [{ cid: "c-1", name: "Awa Sow", email: "awa@example.com" }] };
   if (url === "/api/crm/contacts/c-1/organizations") return { success: true, relationship: { id: "rel-1" } };
   if (url === "/api/crm/leads/lead-1/score") {
@@ -229,7 +229,7 @@ describe("Organizations and scoring", () => {
     });
   });
 
-  test("an organization is edited, then deleted after confirmation", async () => {
+  test("an organization is edited, archived, then deleted from the archive after confirmation", async () => {
     render(<OrganizationsPage />);
     await click("crm.organizations.editOrganization — E2E-MTN Benin");
     const dialog = within(screen.getByRole("dialog"));
@@ -242,7 +242,13 @@ describe("Organizations and scoring", () => {
       industry: "Telecoms",
     });
 
-    await click("crm.organizations.deleteOrganization — E2E-MTN Benin");
+    // Archive before delete: an active organisation offers Archive, never Delete.
+    expect(screen.queryByRole("button", { name: "crm.archive.deleteAction — E2E-MTN Benin" })).toBeNull();
+    await click("crm.archive.archiveAction — E2E-MTN Benin");
+    expect(sent("/api/crm/organizations/org-1")[0].body).toEqual({ action: "archive" });
+
+    await click("crm.archive.archived");
+    await click("crm.archive.deleteAction — E2E-MTN Benin");
     expect(sent("/api/crm/organizations/org-1", "DELETE")).toHaveLength(1);
   });
 
