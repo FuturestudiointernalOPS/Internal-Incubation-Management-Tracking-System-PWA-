@@ -30,6 +30,7 @@ export const NAV_CAPABILITY_PROPOSAL = {
 
   // Ventures
   all_ventures: "ventures.view",
+  ventures_dashboard: "ventures.view_all",
   venture_permissions: "permissions.view_matrix",
 
   // Investors

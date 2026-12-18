@@ -77,6 +77,7 @@ const FIXTURE = {
       subItems: [
         { id: "all_ventures", href: "/admin/ventures", subItems: null },
         { id: "venture_permissions", href: "/admin/ventures/permissions", subItems: null },
+        { id: "ventures_dashboard", href: "/admin/ventures/dashboard", subItems: null },
       ],
     },
     {

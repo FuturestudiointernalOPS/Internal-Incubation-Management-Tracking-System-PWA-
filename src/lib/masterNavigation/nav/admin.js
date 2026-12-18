@@ -82,6 +82,7 @@ export const ADMIN_NODES = [
     children: [
       { id: "all_ventures", name: "ALL VENTURES", href: "/admin/ventures" },
       { id: "venture_permissions", name: "VENTURE PERMISSIONS", href: "/admin/ventures/permissions" },
+      { id: "ventures_dashboard", name: "VENTURES STATUS", href: "/admin/ventures/dashboard" },
     ],
   },
 

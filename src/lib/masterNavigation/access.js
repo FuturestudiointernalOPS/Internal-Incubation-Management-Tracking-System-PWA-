@@ -37,7 +37,7 @@ export const ROLE_ACCESS = {
         "forms_import", "forms_identity_review", "forms_scores",
       ],
       programs: ["all_programs", "create_program", "progress"],
-      ventures: ["all_ventures", "venture_permissions"],
+      ventures: ["all_ventures", "venture_permissions", "ventures_dashboard"],
       // Analytics before the CRM: this list is the ORDER the sub-tabs appear in.
       investors: ["investors_dashboard", "investors_manage", "investors_review", "investors_campaigns", "investors_relationships", "investors_portfolio", "investors_deal_flow", "investors_introductions", "investors_metrics"],
       operations: ["internal_ops_board", "all_projects", "create_project", "tasks", "blockers", "standup", "retro"],
