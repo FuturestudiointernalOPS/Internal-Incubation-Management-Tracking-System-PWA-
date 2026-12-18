@@ -25,7 +25,6 @@ export default function WorkspaceGrid({
   data,
   quickAccess,
   visibility,
-  completionIndexById,
   facilitatorPrograms,
   fetching,
   weekDateRange,
@@ -69,8 +68,6 @@ export default function WorkspaceGrid({
           <MyProgramsCard
             t={t}
             programs={quickAccess.programs}
-            kpis={data?.kpis}
-            completionIndexById={completionIndexById}
             fetching={fetching}
             onViewAll={onViewAllPrograms}
             onOpenProgram={onOpenProgram}

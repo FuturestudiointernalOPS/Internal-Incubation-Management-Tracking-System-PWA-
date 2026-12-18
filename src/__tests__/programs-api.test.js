@@ -143,6 +143,7 @@ describe("GET /api/pm/programs", () => {
     // Week 1 held, week 2 half held, out of 4 weeks: 1.5 / 4 → 38
     expect(program.completion_index).toBe(38);
     expect(program.sessions_count).toBe(10);
+    expect(program.sessions_completed).toBe(5);
     expect(program.submissions_approved).toBe(3);
     expect(program.facilitator_scope).toBe("assigned_groups");
     // (25 + 4 + 20 + 9) / (50 + 8 + 40 + 36) * 100 = 43.28 → 43

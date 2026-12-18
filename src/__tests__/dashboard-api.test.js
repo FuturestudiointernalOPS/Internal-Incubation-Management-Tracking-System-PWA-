@@ -84,3 +84,46 @@ describe("GET /api/dashboard — task statistics definition", () => {
     expect(data.summary.blockers.active).toBe(0);
   });
 });
+
+describe("GET /api/dashboard — program cards follow the journey", () => {
+  const db = require("@/lib/db").default;
+  const original = db.execute.getMockImplementation();
+  afterEach(() => db.execute.mockImplementation(original));
+
+  const programCards = async (sessionsRead) => {
+    db.execute.mockImplementation(async (query) => {
+      const sql = typeof query === "string" ? query : query.sql;
+      if (sql.includes("SELECT id, name, status, duration_weeks")) {
+        return {
+          rows: [
+            { id: 1, name: "Running", status: "active", duration_weeks: 4 },
+            { id: 2, name: "No session", status: "active", duration_weeks: 1 },
+            { id: 3, name: "Over", status: "completed", duration_weeks: 4 },
+          ],
+        };
+      }
+      if (sql.includes("GROUP BY program_id, week_number")) return sessionsRead();
+      return { rows: [] };
+    });
+    const res = await GET(new Request("http://localhost/api/dashboard"));
+    const data = await readJson(res);
+    return data.quickAccess.programs.map((program) => program.completion_index);
+  };
+
+  test("held weeks over total weeks, the status first", async () => {
+    const progress = await programCards(() => ({
+      rows: [
+        { program_id: "1", week_number: 1, count: "1", completed: "1" },
+        { program_id: "1", week_number: 2, count: "1", completed: "0" },
+      ],
+    }));
+    expect(progress).toEqual([25, 0, 100]);
+  });
+
+  test("an unreadable session table is unknown, not 0%", async () => {
+    const progress = await programCards(() => {
+      throw new Error("down");
+    });
+    expect(progress).toEqual([null, null, null]);
+  });
+});

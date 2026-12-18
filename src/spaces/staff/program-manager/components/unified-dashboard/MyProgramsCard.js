@@ -1,21 +1,15 @@
 "use client";
 
 import { Briefcase } from "lucide-react";
-import { averageKpiProgress } from "@/lib/constants";
 
 /**
- * MY PROGRAMMES — the rich cards: status, name, description and the programme's
- * KPI progress (the objectives' own average, falling back to the completion
- * index the programs endpoint already returned).
- *
- * Extracted verbatim from UnifiedDashboard; the read, the progress index and the
- * routes stay with the screen.
+ * MY PROGRAMMES — the rich cards: status, name, description and how far the
+ * programme has got along its journey (`completion_index`, the same figure as the
+ * programme list and the programme page). KPIs have their own card.
  */
 export default function MyProgramsCard({
   t,
   programs,
-  kpis,
-  completionIndexById,
   fetching,
   onViewAll,
   onOpenProgram,
@@ -56,26 +50,9 @@ export default function MyProgramsCard({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {programs?.slice(0, 4).map((program) => {
-            const fallbackProgress =
-              Number(program.completion_index) ||
-              completionIndexById.get(String(program.id)) ||
-              0;
-            // Get this program's KPIs from dashboard data.
-            const programKpis = (kpis || []).filter(
-              (kpi) => String(kpi.program_id) === String(program.id),
-            );
-            // Each objective's rate is stored ready-made; every objective
-            // weighs the same, so the programme figure is their plain
-            // average. Objectives with no linked deliverable have no
-            // cached row and are left out.
-            const kpiProgress =
-              programKpis.length > 0
-                ? averageKpiProgress(
-                    programKpis.map((kpi) => ({
-                      progress: parseFloat(kpi.completion_rate) || 0,
-                    })),
-                  )
-                : fallbackProgress;
+            // null = the sessions could not be read: say so rather than show 0.
+            const known = program.completion_index != null;
+            const progress = known ? Number(program.completion_index) || 0 : 0;
             return (
               <div
                 key={program.id}
@@ -101,16 +78,16 @@ export default function MyProgramsCard({
                 <div className="mt-3 space-y-1">
                   <div className="flex justify-between items-end">
                     <span className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest">
-                      {t("dashboard.kpiProgress", "KPI Progress")}
+                      {t("pm.journeyProgress")}
                     </span>
                     <span className="text-[10px] font-bold text-emerald-400">
-                      {Number(kpiProgress).toFixed(0)}%
+                      {known ? `${Math.round(progress)}%` : "—"}
                     </span>
                   </div>
                   <div className="h-1.5 w-full bg-[var(--bg-tertiary)] rounded-full overflow-hidden border border-[var(--border-primary)]">
                     <div
                       className="h-full bg-[var(--progress-fill)] rounded-full transition-all duration-500"
-                      style={{ width: `${kpiProgress}%` }}
+                      style={{ width: `${progress}%` }}
                     />
                   </div>
                 </div>

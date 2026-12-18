@@ -628,7 +628,7 @@
         "allClear": "Tout ce qui était exigible a été fait.",
         "summary": "{sessions} séance(s), {deliverables} livrable(s), {weeks} semaine(s) de rapport et {copies} copie(s) en retard",
         "dueTodayNote": "Une échéance du jour n'est pas comptée comme en retard.",
-        "listComparison": "Ce chiffre suit les échéances. La barre de « Mes programmes » mesure le plan total : c'est pourquoi les deux diffèrent.",
+        "listComparison": "Ce chiffre suit les échéances. La barre de « Mes programmes » suit les séances marquées comme terminées : c'est pourquoi les deux peuvent différer.",
         "paceTitle": "Cadence du programme",
         "paceSessions": "Séances tenues",
         "paceSessionsNoStatus": "{count} séance(s) passée(s) sans statut renseigné",
