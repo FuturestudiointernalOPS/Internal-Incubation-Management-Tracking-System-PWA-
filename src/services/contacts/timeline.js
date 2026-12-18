@@ -32,6 +32,8 @@ import { isMemberSurfaceRole } from "@/lib/identity";
 const TIMELINE_MODULE_RIGHTS = {
   contacts:       ["contacts", "view"],
   crm:            ["crm", "view"],
+  // Project contact lists (steps, responses, meeting notes) are CRM work.
+  crm_lists:      ["crm", "view"],
   programs:       ["programs", "view"],
   // Program groups are part of the program's history, not a module of their own.
   groups:         ["programs", "view"],

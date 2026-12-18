@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Clock, FileText, Briefcase, Rocket, Upload, Mail, GraduationCap, Building2 } from "lucide-react";
+import { Clock, FileText, Briefcase, Rocket, Upload, Mail, GraduationCap, Building2, User } from "lucide-react";
 import AppButton from "@/components/ui/AppButton";
 import AppInput from "@/components/ui/AppInput";
 import AppModal from "@/components/ui/AppModal";
@@ -20,6 +20,8 @@ import MeetingsTab from "@/components/shared/crm/people-detail/MeetingsTab";
 import DocumentsTab from "@/components/shared/crm/people-detail/DocumentsTab";
 import ProgramsTab from "@/components/shared/crm/people-detail/ProgramsTab";
 import LearningTab from "@/components/shared/crm/people-detail/LearningTab";
+import PersonProfileSections from "@/components/shared/crm/people-detail/PersonProfileSections";
+import { usePersonProfile } from "@/components/shared/crm/people-detail/usePersonProfile";
 import {
   TIMELINE_LIMIT,
   pickContact,
@@ -28,6 +30,7 @@ import {
   pickProgramHistory,
   pickLearning,
   pickEmails,
+  addTimelineNote,
 } from "@/components/shared/crm/people-detail/constants";
 
 const EMPTY_EDIT = { name: "", email: "", phone: "", address: "" };
@@ -66,7 +69,7 @@ export default function PersonRecordScreen({ cid, basePath = "/staff/crm" }) {
   const canSeeLearning = holds("lms", "view");
 
   const [moduleFilter, setModuleFilter] = useState("");
-  const [tab, setTab] = useState("timeline");
+  const [tab, setTab] = useState("profile");
 
   // Note form
   const [noteText, setNoteText] = useState("");
@@ -117,6 +120,9 @@ export default function PersonRecordScreen({ cid, basePath = "/staff/crm" }) {
     cid ? `/api/contacts/${cid}/learning` : null,
     { defaultValue: null, transform: pickLearning, deps: [cid] },
   );
+  // The same sections as the person pop-up (Details, Form answers, Came from,
+  // Contexts, Payments, Lists).
+  const { profile } = usePersonProfile(cid, lang);
   const { data: emails, loading: emailsLoading } = useApi(
     cid ? `/api/contacts/${cid}/emails?limit=100` : null,
     { defaultValue: [], transform: pickEmails, deps: [cid] },
@@ -137,6 +143,7 @@ export default function PersonRecordScreen({ cid, basePath = "/staff/crm" }) {
   // Tab list. A tab whose domain right is missing is not shown: the record is
   // the person's, but each block of it belongs to the module that protects it.
   const tabs = [
+    { key: "profile", label: t("crm.people.profile.tab"), icon: User, visible: canReadPeople },
     { key: "timeline", label: t("crm.people.tabTimeline"), icon: Clock, visible: canReadPeople },
     { key: "emails", label: t("crm.people.tabEmails"), icon: Mail, visible: canReadPeople },
     { key: "programs", label: t("crm.people.tabPrograms"), icon: Rocket, visible: canSeePrograms },
@@ -151,16 +158,7 @@ export default function PersonRecordScreen({ cid, basePath = "/staff/crm" }) {
 
   // Never land on a tab the reader's rights do not include. Derived, not
   // synchronised, so no effect has to correct the state after a render.
-  const activeTab = visibleTabKeys.includes(tab) ? tab : (visibleTabKeys[0] ?? "timeline");
-
-  // Group events by year
-  const eventsByYear = {};
-  for (const event of events) {
-    const year = new Date(event.created_at).getFullYear();
-    if (!eventsByYear[year]) eventsByYear[year] = [];
-    eventsByYear[year].push(event);
-  }
-  const sortedYears = Object.keys(eventsByYear).sort((first, second) => second - first);
+  const activeTab = visibleTabKeys.includes(tab) ? tab : (visibleTabKeys[0] ?? "profile");
 
   // Quick panel counts
   const panelCounts = {
@@ -181,15 +179,10 @@ export default function PersonRecordScreen({ cid, basePath = "/staff/crm" }) {
   async function handleAddNote() {
     if (!noteText.trim()) return;
     setSavingNote(true);
-    try {
-      await fetch(`/api/contacts/${cid}/timeline`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ event_type: "note_added", description: noteText.trim() }),
-      });
+    if (await addTimelineNote(cid, noteText)) {
       setNoteText("");
       await reloadTimeline();
-    } catch (_) {}
+    }
     setSavingNote(false);
   }
 
@@ -352,14 +345,15 @@ export default function PersonRecordScreen({ cid, basePath = "/staff/crm" }) {
 
       <PersonTabs tabs={tabs} active={activeTab} onChange={setTab} />
 
+      {activeTab === "profile" && (profile
+        ? <PersonProfileSections profile={profile} t={t} lang={lang} />
+        : <p className="text-sm text-[var(--text-secondary)]">{t("crm.people.loading")}</p>)}
       {activeTab === "timeline" && (
         <TimelineTab
           panelCounts={panelCounts}
           moduleFilter={moduleFilter}
           onModuleFilter={setModuleFilter}
           events={events}
-          eventsByYear={eventsByYear}
-          sortedYears={sortedYears}
           contact={contact}
           t={t}
           lang={lang}

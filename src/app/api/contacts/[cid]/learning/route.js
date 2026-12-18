@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
  * GET /api/contacts/[cid]/learning
  *
  * CRM read surface for one person's full LMS journey: enrolled courses with
- * LMS-derived progress, certificates, and purchases (empty until a commerce
- * table ships — see docs/PHASE6_7_REPORT.md).
+ * LMS-derived progress, certificates, and purchases (the person's checkout
+ * registrations, with course and call).
  *
  * Two rights are required: the person (contacts.view) AND learning (lms.view).
  * The person record is the door; the learning journey is LMS data.

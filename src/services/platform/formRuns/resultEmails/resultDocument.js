@@ -25,38 +25,9 @@ import {
 } from "@/models/formRuns";
 import { getPlatformFormFields, getPlatformFormSections } from "@/models/forms";
 import { getRunReportFileTextByRunId } from "@/models/platform/reportFiles";
-import { formatCountryAnswer } from "@/lib/countries";
+import { formatAnswerValue } from "@/lib/forms/answers";
 
 import { logTimeline } from "./decisionEmail";
-
-/** Render one submission answer value for the result PDF (phone JSON → text). */
-function formatResultAnswer(value, field, locale = "en") {
-  if (value === undefined || value === null || value === "") return "";
-  if (field?.field_type === "country") {
-    return Array.isArray(value)
-      ? value.map((item) => formatCountryAnswer(item, locale)).filter(Boolean).join(", ")
-      : formatCountryAnswer(value, locale);
-  }
-  if (typeof value === "string") {
-    const trimmedValue = value.trim();
-    if (trimmedValue.startsWith("{") && trimmedValue.includes('"code"')) {
-      try {
-        const parsedCode = JSON.parse(trimmedValue);
-        if (parsedCode.code && parsedCode.number) return `${parsedCode.code} ${parsedCode.number}`;
-      } catch (_) {}
-    }
-    return trimmedValue;
-  }
-  if (Array.isArray(value)) return value.map((item) => formatResultAnswer(item, field, locale)).filter(Boolean).join(", ");
-  if (typeof value === "object") {
-    try {
-      return JSON.stringify(value);
-    } catch (_) {
-      return String(value);
-    }
-  }
-  return String(value);
-}
 
 /**
  * Does this run send the Founder Fit Score result email?
@@ -211,7 +182,7 @@ export async function buildResultDocument({ submission_id, forceReport = false }
       for (const field of fieldRows) {
         if (String(field.section_id) !== String(section.id)) continue;
         if (isHidden(field)) continue;
-        const value = formatResultAnswer(getVal(field), field, lang);
+        const value = formatAnswerValue(getVal(field), field, lang);
         if (value === "") continue;
         matchedKeys.add(String(field.id));
         if (field.label) matchedKeys.add(field.label);
@@ -225,7 +196,7 @@ export async function buildResultDocument({ submission_id, forceReport = false }
     for (const field of fieldRows) {
       if (sectionsRows.some((section) => String(section.id) === String(field.section_id))) continue;
       if (isHidden(field)) continue;
-      const value = formatResultAnswer(getVal(field), field, lang);
+      const value = formatAnswerValue(getVal(field), field, lang);
       if (value === "") continue;
       matchedKeys.add(String(field.id));
       if (field.label) matchedKeys.add(field.label);
@@ -237,8 +208,8 @@ export async function buildResultDocument({ submission_id, forceReport = false }
     // that no longer map to a form field) — still part of the response.
     const unmatchedItems = Object.entries(subData)
       .filter(([key]) => !String(key).startsWith("_"))
-      .filter(([key, value]) => !matchedKeys.has(String(key)) && formatResultAnswer(value) !== "")
-      .map(([key, value]) => ({ label: key, value: formatResultAnswer(value) }));
+      .filter(([key, value]) => !matchedKeys.has(String(key)) && formatAnswerValue(value) !== "")
+      .map(([key, value]) => ({ label: key, value: formatAnswerValue(value) }));
     if (unmatchedItems.length > 0) sections.push({ title: null, items: unmatchedItems });
 
     // ── Evaluation: final dimension scores + feedback for the PDF ──

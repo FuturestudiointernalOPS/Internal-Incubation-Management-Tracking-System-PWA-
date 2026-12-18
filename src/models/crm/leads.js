@@ -140,12 +140,3 @@ export async function updateCrmLead(id, updates) {
   return db.execute({ sql, args });
 }
 
-export async function softDeleteCrmLead(id, deletedByCid) {
-  return db.execute({
-    sql: `UPDATE crm_leads
-          SET deleted_at = NOW(), deleted_by = ?, updated_at = NOW()
-          WHERE id = ? AND deleted_at IS NULL
-          RETURNING id`,
-    args: [deletedByCid ?? null, id],
-  });
-}

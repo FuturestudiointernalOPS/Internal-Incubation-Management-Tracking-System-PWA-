@@ -206,11 +206,3 @@ export async function setCrmOpportunityStage(id, stageId, status) {
   });
 }
 
-export async function softDeleteCrmOpportunity(id, deletedByCid) {
-  return db.execute({
-    sql: `UPDATE crm_opportunities
-          SET deleted_at = NOW(), deleted_by = ?, updated_at = NOW()
-          WHERE id = ? AND deleted_at IS NULL RETURNING id`,
-    args: [deletedByCid ?? null, id],
-  });
-}

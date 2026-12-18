@@ -1,11 +1,10 @@
 import { NextResponse } from "next/server";
 import { createHandler } from "@/lib/api/createHandler";
-import { getSession } from "@/server/auth/session";
+import { crmLifecycleAction, crmDeleteAction } from "@/app/api/crm/lifecycleResponse";
 import { requireAuthorization } from "@/models/authorization/index";
 import {
   getCrmOrganizationById,
   updateCrmOrganization,
-  softDeleteCrmOrganization,
 } from "@/models/crm/organizations";
 import { getCrmOrganizationContacts } from "@/models/crm/relationships";
 
@@ -16,7 +15,8 @@ export const dynamic = "force-dynamic";
  *
  * GET    /api/crm/organizations/[id]   — fetch org + its people (crm.view)
  * PATCH  /api/crm/organizations/[id]  — update mutable fields (crm.edit)
- * DELETE /api/crm/organizations/[id]  — soft-delete (crm.delete)
+ * POST   /api/crm/organizations/[id]  — { action: archive | restore } (crm.edit)
+ * DELETE /api/crm/organizations/[id]  — permanent, archived and unused only (crm.delete)
  */
 
 export const GET = createHandler(
@@ -80,23 +80,20 @@ export const PATCH = createHandler(
   },
 );
 
+/** POST { action: "archive" | "restore" } — archive or bring back (crm.edit). */
+export const POST = createHandler(
+  async (req, { params }) => {
+    const authError = await requireAuthorization("crm", "edit");
+    if (authError) return authError;
+    return crmLifecycleAction("organization", req, params);
+  }
+);
+
+/** DELETE — only an archived record with no history; 409 otherwise (crm.delete). */
 export const DELETE = createHandler(
   async (_req, { params }) => {
     const authError = await requireAuthorization("crm", "delete");
     if (authError) return authError;
-
-    const { id } = await params;
-    const session = await getSession();
-
-    const result = await softDeleteCrmOrganization(id, session?.cid ?? null);
-
-    if (!result.rows?.[0]) {
-      return NextResponse.json(
-        { success: false, error: "crm.organizations.notFound" },
-        { status: 404 },
-      );
-    }
-
-    return NextResponse.json({ success: true });
-  },
+    return crmDeleteAction("organization", params);
+  }
 );

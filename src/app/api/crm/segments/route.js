@@ -14,7 +14,9 @@ export const GET = createHandler(
     const { searchParams } = new URL(req.url);
     const entityType = searchParams.get("entity_type");
 
-    const result = await getCrmSegments(entityType);
+    const archived = searchParams.get("archived") === "1";
+
+    const result = await getCrmSegments(entityType, { archived });
     return NextResponse.json({ success: true, segments: result.rows || [] });
   }
 );

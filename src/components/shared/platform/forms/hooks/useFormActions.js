@@ -209,6 +209,9 @@ export function useFormActions({
       if (data.success) {
         notify(t("platformMisc.forms.notifyFormDeleted"));
         refreshForms();
+      } else {
+        // 409: not archived yet, or one of its calls has people.
+        notify(t(data.error || "errors.somethingWrong"));
       }
     } catch (_) {}
   }, [forms, confirm, t, notify, refreshForms]);

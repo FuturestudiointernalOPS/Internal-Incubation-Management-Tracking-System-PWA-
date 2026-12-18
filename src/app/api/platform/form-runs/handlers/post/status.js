@@ -16,7 +16,7 @@ export async function POST(req) {
     if (!id || !newStatus) return NextResponse.json({ success: false, error: "id and status required" }, { status: 400 });
     if (!isValidRunStatus(newStatus)) return NextResponse.json({ success: false, error: `Invalid status: ${newStatus}` }, { status: 400 });
 
-    const run = await changeRunStatus(id, newStatus);
+    const run = await changeRunStatus(id, newStatus, session);
     return NextResponse.json({ success: true, run });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

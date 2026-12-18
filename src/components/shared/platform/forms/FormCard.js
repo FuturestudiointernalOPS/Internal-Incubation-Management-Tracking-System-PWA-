@@ -18,7 +18,10 @@ export default function FormCard({ form, collection, onOpen, onDuplicate, onArch
           ) : (
             <button onClick={() => onUnarchive(form.id)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-emerald-500 hover:bg-tertiary" title={t("platformMisc.forms.restoreTitle")}><RotateCcw className="w-3 h-3" /></button>
           )}
-          <button onClick={() => onDelete(form.id)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-500 hover:bg-tertiary" title={t("platformMisc.forms.deleteTitle")}><Trash2 className="w-3 h-3" /></button>
+          {/* Archive before delete: only an archived form whose calls have no people. */}
+          {form.status === "archived" && !form.has_people && (
+            <button onClick={() => onDelete(form.id)} className="p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-rose-500 hover:bg-tertiary" title={t("platformMisc.forms.deleteTitle")}><Trash2 className="w-3 h-3" /></button>
+          )}
         </div>
       </div>
       <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-tight">{form.name}</h3>
@@ -28,6 +31,9 @@ export default function FormCard({ form, collection, onOpen, onDuplicate, onArch
         <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${form.status === "published" ? "text-emerald-500 bg-emerald-500/10" : form.status === "draft" ? "text-amber-500 bg-amber-500/10" : "text-rose-500 bg-rose-500/10"}`}>{FORM_STATUS_KEYS[form.status] ? t("platformMisc.forms." + FORM_STATUS_KEYS[form.status]) : form.status}</span>
         <span className="text-[10px] font-medium text-[var(--text-secondary)]">v{form.version || 1}</span>
       </div>
+      {form.status === "archived" && form.has_people && (
+        <p className="text-[10px] text-[var(--text-secondary)] mt-2">{t("errors.archive.keep.form")}</p>
+      )}
 
     </div>
   );

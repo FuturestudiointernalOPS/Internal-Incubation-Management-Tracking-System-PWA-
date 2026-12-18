@@ -1,5 +1,6 @@
 import { getLearnerCourses } from "@/services/lms/learning";
 import { getCertificatesForLearner } from "./certificates";
+import { listRegistrationsForContact } from "./registrations";
 
 /**
  * CRM LEARNING JOURNEY (Phase 7)
@@ -9,14 +10,17 @@ import { getCertificatesForLearner } from "./certificates";
  * identity is the existing contacts.cid; the LMS is the authoritative source of
  * every progress/completion value (the CRM never recalculates anything).
  *
- * Purchases: no commercial/purchase table exists yet (payment integration is
- * intentionally deferred). The field is returned as an empty array so the CRM
- * shape is stable and the paid-course trace can land without a schema change
- * the moment a purchase table ships.
+ * Purchases: the person's checkout registrations (`lms_registrations`), paid or
+ * not, each with its course and call — see `toPurchase`.
  */
 export async function getLearnerJourney(cid) {
+  // Courses first: reading them issues any certificate still owed, which the
+  // certificate read below must then see.
   const courses = await getLearnerCourses(cid);
-  const certificates = await getCertificatesForLearner(cid);
+  const [certificates, registrations] = await Promise.all([
+    getCertificatesForLearner(cid),
+    listRegistrationsForContact(cid),
+  ]);
 
   return {
     courses: courses.map((courseEntry) => ({
@@ -57,6 +61,29 @@ export async function getLearnerJourney(cid) {
       status: cert.status,
       issued_at: cert.issued_at,
     })),
-    purchases: [],
+    purchases: registrations.map(toPurchase),
+  };
+}
+
+/**
+ * One registration row → the purchase the CRM and LMS screens show. A call that
+ * no longer exists is flagged `deleted` instead of breaking the row.
+ */
+export function toPurchase(row) {
+  const iso = (value) => (value ? new Date(value).toISOString() : null);
+  return {
+    id: row.id,
+    reference: row.reference || null,
+    amount: row.amount == null ? null : Number(row.amount),
+    currency: row.currency || null,
+    status: row.status || null,
+    paidAt: iso(row.paid_at),
+    failedAt: iso(row.failed_at),
+    refundedAt: iso(row.refunded_at),
+    createdAt: iso(row.created_at),
+    course: row.course_id ? { id: String(row.course_id), title: row.course_title || null } : null,
+    call: row.run_id == null
+      ? null
+      : { id: row.run_id, name: row.run_name || null, deleted: row.run_found == null },
   };
 }

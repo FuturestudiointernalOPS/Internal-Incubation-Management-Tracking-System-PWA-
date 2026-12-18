@@ -43,6 +43,10 @@ export function CrmSegmentMembersModal({ segment, onClose }) {
   const state = useLoaded(`/api/crm/segments/${segment.id}`);
   const members = state.data?.members ?? [];
   const isOpportunity = segment.entity_type === "opportunity";
+  const isPerson = segment.entity_type === "person";
+  const hrefOf = (member) =>
+    isPerson ? `/staff/crm/people/${encodeURIComponent(member.id)}`
+      : isOpportunity ? `/staff/crm/opportunities/${member.id}` : `/staff/crm/leads/${member.id}`;
 
   return (
     <AppModal isOpen onClose={onClose} title={segment.name} size="lg">
@@ -56,13 +60,13 @@ export function CrmSegmentMembersModal({ segment, onClose }) {
               {members.map((member) => (
                 <li key={member.id} className="py-2 flex items-center justify-between gap-3">
                   <a
-                    href={isOpportunity ? `/staff/crm/opportunities/${member.id}` : `/staff/crm/leads/${member.id}`}
+                    href={hrefOf(member)}
                     className="text-sm font-semibold text-[var(--brand-orange)] hover:underline"
                   >
-                    {isOpportunity ? member.name : member.title}
+                    {isOpportunity || isPerson ? member.name : member.title}
                   </a>
                   <span className="text-xs text-[var(--text-secondary)]">
-                    {member.organization_name || member.contact_name || "—"}
+                    {member.organization_name || member.contact_name || member.email || "—"}
                   </span>
                 </li>
               ))}

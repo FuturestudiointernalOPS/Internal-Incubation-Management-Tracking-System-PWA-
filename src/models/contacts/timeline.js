@@ -37,7 +37,7 @@ export async function getContactTimelineEvents(
   // without CRM access must never receive them. Legacy rows with no module at
   // all are not CRM events and stay visible.
   if (!includeCrm) {
-    sql += " AND (context_module IS NULL OR context_module != 'crm')";
+    sql += " AND (context_module IS NULL OR context_module NOT IN ('crm', 'crm_lists'))";
   }
 
   // Per-domain visibility: an event is only handed to a reader who holds the

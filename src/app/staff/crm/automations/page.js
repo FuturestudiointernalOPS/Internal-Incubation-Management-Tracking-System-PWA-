@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { Plus, Pencil, Trash2, Zap, History } from "lucide-react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Plus, Pencil, Zap, History } from "lucide-react";
 import AppButton from "@/components/ui/AppButton";
 import AppModal from "@/components/ui/AppModal";
 import AppInput from "@/components/ui/AppInput";
@@ -11,6 +11,8 @@ import AppEmptyState from "@/components/ui/AppEmptyState";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useDialogs } from "@/components/ui/DialogProvider";
 import { useI18n } from "@/lib/i18n";
+import { useCrmArchive } from "@/components/shared/crm/archive/useCrmArchive";
+import { CrmArchivedToggle, CrmArchiveActions } from "@/components/shared/crm/archive/CrmArchiveControls";
 import { useCrmCapabilities } from "@/components/shared/crm/useCrmCapabilities";
 import CrmConditionBuilder, { cleanConditions } from "@/components/shared/crm/CrmConditionBuilder";
 import CrmActionBuilder, { cleanActions } from "@/components/shared/crm/CrmActionBuilder";
@@ -49,10 +51,11 @@ const TRIGGER_LABELS = Object.values(TRIGGERS)
 
 export default function CrmAutomationsPage() {
   const { t } = useI18n();
-  const { confirm, alert } = useDialogs();
+  const { alert } = useDialogs();
   // Every automation endpoint — the list included — requires crm.manage.
   const { can } = useCrmCapabilities();
   const canManage = can("manage");
+  const archive = useCrmArchive({ endpoint: "/api/crm/automations", reload: () => load() });
 
   const [rules, setRules] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -66,10 +69,10 @@ export default function CrmAutomationsPage() {
   });
   const [viewing, setViewing] = useState(null); // the rule whose execution log is shown
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/crm/automations");
+      const res = await fetch(archive.listUrl);
       const data = await res.json();
       if (data.success) setRules(data.rules);
     } catch {
@@ -77,9 +80,9 @@ export default function CrmAutomationsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [archive.listUrl]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [load]);
 
   function openCreate() {
     setEditing(null);
@@ -130,17 +133,6 @@ export default function CrmAutomationsPage() {
     }
   }
 
-  async function handleDelete(r) {
-    const ok = await confirm({
-      message: t("crm.intelligence.automations.confirmDelete"),
-      tone: "danger"
-    });
-    if (!ok) return;
-    
-    await fetch(`/api/crm/automations/${r.id}`, { method: "DELETE" });
-    await load();
-  }
-
   async function toggleActive(r) {
     await fetch(`/api/crm/automations/${r.id}`, {
       method: "PATCH",
@@ -167,6 +159,8 @@ export default function CrmAutomationsPage() {
           </AppButton>
         )}
       </div>
+
+      <CrmArchivedToggle showArchived={archive.showArchived} onChange={archive.setShowArchived} />
 
       {loading ? (
         <div className="space-y-3">
@@ -204,18 +198,18 @@ export default function CrmAutomationsPage() {
               </div>
               {canManage && (
               <div className="flex items-center gap-2 shrink-0">
-                <AppButton variant="ghost" onClick={() => toggleActive(r)}>
-                  {r.active ? t("crm.intelligence.automations.disable") : t("crm.intelligence.automations.enable")}
-                </AppButton>
+                {!archive.showArchived && (
+                  <AppButton variant="ghost" onClick={() => toggleActive(r)}>
+                    {r.active ? t("crm.intelligence.automations.disable") : t("crm.intelligence.automations.enable")}
+                  </AppButton>
+                )}
                 <button onClick={() => setViewing(r)} aria-label={t("crm.intelligence.automations.executions")} title={t("crm.intelligence.automations.executions")} className="p-2 text-[var(--text-secondary)] hover:bg-[var(--surface-3)] rounded">
                   <History className="w-4 h-4" />
                 </button>
                 <button onClick={() => openEdit(r)} aria-label={t("common.edit")} className="p-2 text-[var(--text-secondary)] hover:bg-[var(--surface-3)] rounded">
                   <Pencil className="w-4 h-4" />
                 </button>
-                <button onClick={() => handleDelete(r)} aria-label={t("common.delete")} className="p-2 text-red-500 hover:bg-[var(--surface-3)] rounded">
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                <CrmArchiveActions row={r} archived={archive.showArchived} canArchive={canManage} canDelete={canManage} archive={archive} />
               </div>
               )}
             </div>

@@ -206,3 +206,31 @@ export async function listPendingRegistrationsWithTransactionId(limit = 25) {
   });
   return res.rows.map(parseRegistration);
 }
+
+/**
+ * Every registration (payment) of one person, newest first, with its course and
+ * call. Matched by the account (`user_cid`) or by any of the person's emails, so
+ * a payment made before the account existed still belongs to them. `run_name`
+ * is null when the call has since been deleted (`run_id` still set).
+ */
+export async function listRegistrationsForContact(cid) {
+  if (!cid) return [];
+  await ensureCheckoutSchema();
+  const res = await db.execute({
+    sql: `SELECT r.id, r.reference, r.run_id, r.course_id, r.amount, r.currency, r.status,
+                 r.paid_at, r.failed_at, r.refunded_at, r.created_at,
+                 co.title AS course_title, fr.name AS run_name, fr.id AS run_found
+          FROM lms_registrations r
+          LEFT JOIN lms_courses co ON co.id = r.course_id
+          LEFT JOIN platform_form_runs fr ON fr.id = r.run_id
+          WHERE r.user_cid = ?
+             OR LOWER(r.email) IN (
+               SELECT LOWER(c.email) FROM contacts c WHERE c.cid = ? AND c.email IS NOT NULL
+               UNION
+               SELECT LOWER(ce.email) FROM contact_emails ce WHERE ce.contact_cid = ?
+             )
+          ORDER BY r.created_at DESC`,
+    args: [cid, cid, cid],
+  });
+  return res.rows.map(parseRegistration);
+}

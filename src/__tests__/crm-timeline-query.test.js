@@ -23,7 +23,7 @@ test("without CRM access the query excludes CRM events but keeps unlabelled rows
   await getContactTimelineEvents("c-1", { ...scope, includeCrm: false });
 
   const [{ sql }] = db.execute.mock.calls[0];
-  expect(sql).toContain("(context_module IS NULL OR context_module != 'crm')");
+  expect(sql).toContain("(context_module IS NULL OR context_module NOT IN ('crm', 'crm_lists'))");
 });
 
 test("the visible domains are a whitelist that always keeps unlabelled rows", async () => {
@@ -46,5 +46,5 @@ test("no restriction is the default (personal identity reading its own record)",
 
   const [{ sql }] = db.execute.mock.calls[0];
   expect(sql).not.toContain("context_module IN");
-  expect(sql).not.toContain("context_module != 'crm'");
+  expect(sql).not.toContain("NOT IN ('crm', 'crm_lists')");
 });

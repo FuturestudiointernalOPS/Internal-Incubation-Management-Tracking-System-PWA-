@@ -381,7 +381,8 @@
       "ventures": "Entreprises",
       "investors": "Investisseurs",
       "communications": "Communications",
-      "system": "Système"
+      "system": "Système",
+      "crm_lists": "Listes de contacts"
     },
     "overview": {
       "title": "Tableau de bord CRM",
@@ -472,7 +473,119 @@
       "activeEngagements": "Actuels",
       "pastEngagements": "Passés",
       "activeStatus": "Actif",
-      "completedStatus": "Lecture seule"
+      "completedStatus": "Lecture seule",
+      "directorySubtitle": "{count} personnes — tous ceux qu'ImpactOS connaît, quel que soit leur point d'entrée.",
+      "manage": "Gérer les contacts",
+      "backToList": "Retour aux personnes",
+      "savedView": "Personnes (vue enregistrée)",
+      "moreLists": "+{count} autres listes",
+      "columns": {
+        "contact": "E-mail · téléphone",
+        "cameFrom": "Vient de",
+        "contexts": "Contextes",
+        "lists": "Listes · prochain contact",
+        "joined": "Arrivé le"
+      },
+      "origins": {
+        "submission": "A candidaté",
+        "invitation": "Invité à un appel",
+        "group_invite": "Invité",
+        "assignment": "Appel assigné",
+        "payment": "A payé"
+      },
+      "contexts": {
+        "participant": "Participant",
+        "facilitator": "Facilitateur",
+        "learner": "Apprenant",
+        "founder": "Fondateur"
+      },
+      "filters": {
+        "any": "Tous",
+        "cameFrom": "Vient de (appel)",
+        "selection": "Sélection",
+        "notSelected": "Non sélectionné",
+        "program": "Programme",
+        "context": "Contexte",
+        "nextDue": "Prochain contact",
+        "nextDueValues": {
+          "week": "Prévu cette semaine"
+        },
+        "yes": {
+          "true": "Oui"
+        }
+      },
+      "views": {
+        "label": "Vue enregistrée",
+        "none": "Aucune vue",
+        "notSelected": "Non sélectionnés à un appel",
+        "nextDueWeek": "Prochain contact cette semaine",
+        "save": "Enregistrer la vue",
+        "saveName": "Nommez cette vue"
+      },
+      "addPerson": {
+        "button": "Ajouter un contact",
+        "title": "Ajouter un contact",
+        "name": "Nom complet",
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "whatsapp": "WhatsApp",
+        "organisation": "Organisation",
+        "jobTitle": "Fonction",
+        "description": "Ce qu'il ou elle fait",
+        "howWeMet": "Comment nous nous sommes rencontrés",
+        "submit": "Ajouter",
+        "hint": "Nous vérifions d'abord l'e-mail et le téléphone pour n'ajouter personne deux fois.",
+        "nameRequired": "Le nom complet est obligatoire.",
+        "emailRequired": "Un e-mail valide est obligatoire.",
+        "emailTaken": "Cet e-mail appartient déjà à une autre personne.",
+        "exists": "Cette personne est déjà dans ImpactOS. Ouverture de sa fiche.",
+        "phoneMatch": "{name} a déjà ce numéro de téléphone. Ajouter cet e-mail comme e-mail secondaire ?",
+        "linked": "L'e-mail a été ajouté à la personne existante comme e-mail secondaire.",
+        "conflict": "Cet e-mail et ce téléphone appartiennent à deux personnes différentes. Rien n'a été fusionné : la paire attend dans Doublons.",
+        "created": "Le contact a été ajouté comme membre."
+      },
+      "profile": {
+        "tab": "Profil",
+        "details": "Coordonnées",
+        "email": "E-mail",
+        "otherEmails": "Autres e-mails",
+        "phone": "Téléphone",
+        "alternativePhone": "Autre téléphone",
+        "dateOfBirth": "Date de naissance",
+        "gender": "Genre",
+        "country": "Pays",
+        "address": "Adresse",
+        "language": "Langue",
+        "formAnswers": "Réponses aux formulaires",
+        "noFormAnswers": "Aucune réponse à un appel pour l'instant.",
+        "noAnswers": "Aucune réponse enregistrée dans cette candidature.",
+        "removedQuestion": "question retirée du formulaire",
+        "noCall": "Aucun appel",
+        "callDeleted": "Appel supprimé",
+        "cameFrom": "Provenance",
+        "noOrigin": "Rien n'indique d'où vient cette personne.",
+        "contexts": "Contextes",
+        "noContexts": "Aucun contexte : ni programme, ni cours, ni venture.",
+        "period": "{from} → {to}",
+        "since": "depuis {from}",
+        "payments": "Paiements",
+        "noPayments": "Aucun paiement.",
+        "amount": "Montant",
+        "status": "Statut",
+        "paidOn": "Payé le",
+        "course": "Cours",
+        "call": "Appel",
+        "journey": "Parcours",
+        "addNote": "Ajouter une note",
+        "note": "Note",
+        "openRecord": "Ouvrir la fiche complète",
+        "joined": "Inscrit le {date}",
+        "identity": {
+          "member": "Membre",
+          "staff": "Équipe",
+          "admin": "Admin"
+        }
+      }
     },
     "responses": {
       "matched": "Correspondance établie",
@@ -588,7 +701,45 @@
       "thisPerson": "Cette personne",
       "emptyStateHint": "La chronologie de {name} se remplira au fil de ses interactions avec Future Studio.",
       "phaseNote": "Chronologie — Phase 1. Les événements sont reconstitués à partir des données d'audit existantes.",
-      "loading": "Chargement..."
+      "loading": "Chargement...",
+      "events": {
+        "list_member_added": "Ajouté à une liste de contacts",
+        "list_member_removed": "Retiré d'une liste de contacts",
+        "list_step_added": "Étape ajoutée",
+        "list_step_updated": "Étape mise à jour",
+        "list_step_done": "Étape terminée",
+        "list_step_response": "Réponse enregistrée",
+        "list_meeting_note": "Compte rendu de réunion",
+        "list_note_added": "Note de liste ajoutée",
+        "person_added": "Ajouté au CRM",
+        "note_added": "Note",
+        "meeting_held": "Réunion tenue",
+        "document_attached": "Document joint",
+        "invitation_sent": "Invitation envoyée",
+        "invitation_opened": "Invitation ouverte",
+        "invitation_activated": "Compte activé",
+        "invitation_resent": "Invitation renvoyée",
+        "account_activated": "Compte activé",
+        "activation_sent": "E-mail d'activation envoyé",
+        "activation_email_sent": "E-mail d'activation envoyé",
+        "activation_email_failed": "Échec de l'e-mail d'activation",
+        "form_submitted": "A postulé à un appel",
+        "application_submitted": "Candidature envoyée",
+        "application_approved": "Candidature acceptée",
+        "facilitator_assigned": "Désigné facilitateur",
+        "facilitator_role_changed": "Rôle de facilitateur modifié",
+        "facilitator_removed": "Retiré comme facilitateur",
+        "venture_updated": "Venture mise à jour",
+        "lead_created": "Lead créé",
+        "lead_status_changed": "Statut du lead modifié",
+        "lead_assigned": "Lead attribué",
+        "opportunity_created": "Opportunité créée",
+        "opportunity_stage_changed": "Étape de l'opportunité modifiée",
+        "opportunity_assigned": "Opportunité attribuée",
+        "next_action_set": "Prochaine action définie",
+        "status_change": "Statut modifié",
+        "stage_change": "Étape modifiée"
+      }
     },
     "organizations": {
       "title": "Organisations",
@@ -836,23 +987,23 @@
       "descriptionLabel": "Notes",
       "descriptionPlaceholder": "Ajoutez du contexte, des prochaines étapes ou des détails...",
       "types": {
-        "call":      "Appel",
-        "email":     "E-mail",
-        "meeting":   "Réunion",
-        "note":      "Note",
+        "call": "Appel",
+        "email": "E-mail",
+        "meeting": "Réunion",
+        "note": "Note",
         "follow_up": "Suivi",
-        "task":      "Tâche",
-        "other":     "Autre"
+        "task": "Tâche",
+        "other": "Autre"
       },
       "outcomes": {
-        "none":        "Aucun résultat",
-        "positive":    "Positif",
-        "neutral":     "Neutre",
-        "negative":    "Négatif",
+        "none": "Aucun résultat",
+        "positive": "Positif",
+        "neutral": "Neutre",
+        "negative": "Négatif",
         "no_response": "Sans réponse",
         "rescheduled": "Reprogrammé",
-        "completed":   "Terminé",
-        "sent":        "Envoyé"
+        "completed": "Terminé",
+        "sent": "Envoyé"
       }
     },
     "intelligence": {
@@ -874,7 +1025,12 @@
           "source": "Source",
           "value": "Valeur",
           "probability": "Probabilité",
-          "currency": "Devise"
+          "currency": "Devise",
+          "runId": "Vient de (id de l'appel)",
+          "notSelected": "Non sélectionné",
+          "programId": "Id du programme",
+          "context": "Contexte",
+          "nextDue": "Prochain contact"
         },
         "operators": {
           "equals": "est",
@@ -1006,6 +1162,16 @@
         "errorScore": "Erreur lors de la mise à jour du score.",
         "errorQual": "Erreur lors de la mise à jour de la qualification."
       }
+    },
+    "archive": {
+      "view": "Afficher",
+      "active": "Actifs",
+      "archived": "Archivés",
+      "archiveAction": "Archiver",
+      "restoreAction": "Restaurer",
+      "deleteAction": "Supprimer définitivement",
+      "confirmArchive": "Archiver cet élément ? Il quitte la liste active et peut être restauré.",
+      "confirmDelete": "Supprimer définitivement cet élément archivé ? Cette action est irréversible."
     }
   }
 }

@@ -1,8 +1,8 @@
 "use client";
 
 import { Clock } from "lucide-react";
-import { formatLocaleDate } from "@/lib/constants";
-import { MODULE_COLORS, MODULE_LABELS } from "./constants";
+import { MODULE_LABELS } from "./constants";
+import TimelineEventList from "./TimelineEventList";
 
 /**
  * Timeline tab — the quick module panels, the module filter pills and the
@@ -13,8 +13,6 @@ export default function TimelineTab({
   moduleFilter,
   onModuleFilter,
   events,
-  eventsByYear,
-  sortedYears,
   contact,
   t,
   lang,
@@ -71,36 +69,7 @@ export default function TimelineTab({
           </p>
         </div>
       ) : (
-        <div className="space-y-6">
-          {sortedYears.map(year => (
-            <div key={year}>
-              <div className="flex items-center gap-3 mb-3">
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--brand-orange)]" />
-                <h3 className="text-xs font-black uppercase tracking-widest text-[var(--brand-orange)]">{year}</h3>
-              </div>
-              <div className="space-y-1.5 pl-5 border-l-2 border-[var(--border-primary)]">
-                {eventsByYear[year].map(event => (
-                  <div key={event.id} className="relative pl-5 pb-3">
-                    <div className="absolute left-[-23px] top-1.5 w-2 h-2 rounded-full bg-[var(--border-primary)] border-2 border-primary" />
-                    <div className="bg-primary border border-[var(--border-primary)] rounded-xl p-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-bold">{event.description}</p>
-                        {event.context_module && (
-                          <span className={`shrink-0 text-[10px] font-bold uppercase px-1.5 py-0.5 rounded-full border ${MODULE_COLORS[event.context_module] || MODULE_COLORS.system}`}>
-                            {t(MODULE_LABELS[event.context_module] || "") || event.context_module}
-                          </span>
-                        )}
-                      </div>
-                      <p className="text-[10px] text-[var(--text-secondary)] mt-1">
-                        {formatLocaleDate(event.created_at, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }, lang)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <TimelineEventList events={events} t={t} lang={lang} />
       )}
     </div>
   );

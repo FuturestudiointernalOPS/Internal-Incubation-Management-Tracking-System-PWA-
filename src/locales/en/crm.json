@@ -381,7 +381,8 @@
       "ventures": "Ventures",
       "investors": "Investors",
       "communications": "Communications",
-      "system": "System"
+      "system": "System",
+      "crm_lists": "Contact lists"
     },
     "overview": {
       "title": "CRM Dashboard",
@@ -472,7 +473,119 @@
       "activeEngagements": "Current",
       "pastEngagements": "Past",
       "activeStatus": "Active",
-      "completedStatus": "View Only"
+      "completedStatus": "View Only",
+      "directorySubtitle": "{count} people — everyone ImpactOS knows, whatever they came through.",
+      "manage": "Manage contacts",
+      "backToList": "Back to People",
+      "savedView": "People (saved view)",
+      "moreLists": "+{count} more lists",
+      "columns": {
+        "contact": "Email · phone",
+        "cameFrom": "Came from",
+        "contexts": "Contexts",
+        "lists": "Lists · next contact",
+        "joined": "Joined"
+      },
+      "origins": {
+        "submission": "Applied",
+        "invitation": "Invited to a call",
+        "group_invite": "Invited",
+        "assignment": "Assigned a call",
+        "payment": "Paid"
+      },
+      "contexts": {
+        "participant": "Participant",
+        "facilitator": "Facilitator",
+        "learner": "Learner",
+        "founder": "Founder"
+      },
+      "filters": {
+        "any": "Any",
+        "cameFrom": "Came from (call)",
+        "selection": "Selection",
+        "notSelected": "Not selected",
+        "program": "Programme",
+        "context": "Context",
+        "nextDue": "Next contact",
+        "nextDueValues": {
+          "week": "Due this week"
+        },
+        "yes": {
+          "true": "Yes"
+        }
+      },
+      "views": {
+        "label": "Saved view",
+        "none": "No saved view",
+        "notSelected": "Not selected in a call",
+        "nextDueWeek": "Next contact due this week",
+        "save": "Save view",
+        "saveName": "Name this view"
+      },
+      "addPerson": {
+        "button": "Add contact",
+        "title": "Add a contact",
+        "name": "Full name",
+        "email": "Email",
+        "phone": "Phone",
+        "whatsapp": "WhatsApp",
+        "organisation": "Organisation",
+        "jobTitle": "Job title",
+        "description": "What they do",
+        "howWeMet": "How we met",
+        "submit": "Add",
+        "hint": "We check the email and phone first, so nobody is added twice.",
+        "nameRequired": "A full name is required.",
+        "emailRequired": "A valid email is required.",
+        "emailTaken": "This email already belongs to another person.",
+        "exists": "This person is already in ImpactOS. Opening their record.",
+        "phoneMatch": "{name} already has this phone number. Link this email to them as an alternative email?",
+        "linked": "The email was added to the existing person as an alternative email.",
+        "conflict": "This email and this phone belong to two different people. Nothing was merged: the pair is waiting in Duplicates.",
+        "created": "The contact was added as a member."
+      },
+      "profile": {
+        "tab": "Profile",
+        "details": "Details",
+        "email": "Email",
+        "otherEmails": "Other emails",
+        "phone": "Phone",
+        "alternativePhone": "Alternative phone",
+        "dateOfBirth": "Date of birth",
+        "gender": "Gender",
+        "country": "Country",
+        "address": "Address",
+        "language": "Language",
+        "formAnswers": "Form answers",
+        "noFormAnswers": "No answers to any call yet.",
+        "noAnswers": "No answer recorded in this submission.",
+        "removedQuestion": "question removed from the form",
+        "noCall": "No call",
+        "callDeleted": "Call deleted",
+        "cameFrom": "Came from",
+        "noOrigin": "Nothing records where this person came from.",
+        "contexts": "Contexts",
+        "noContexts": "No context yet: not in a programme, course or venture.",
+        "period": "{from} → {to}",
+        "since": "since {from}",
+        "payments": "Payments",
+        "noPayments": "No payment.",
+        "amount": "Amount",
+        "status": "Status",
+        "paidOn": "Paid on",
+        "course": "Course",
+        "call": "Call",
+        "journey": "Journey",
+        "addNote": "Add note",
+        "note": "Note",
+        "openRecord": "Open full record",
+        "joined": "Joined {date}",
+        "identity": {
+          "member": "Member",
+          "staff": "Staff",
+          "admin": "Admin"
+        }
+      }
     },
     "responses": {
       "matched": "Matched",
@@ -588,7 +701,45 @@
       "thisPerson": "This person",
       "emptyStateHint": "{name}'s timeline will populate as they interact with Future Studio.",
       "phaseNote": "Timeline — Phase 1. Events are backfilled from existing audit data.",
-      "loading": "Loading..."
+      "loading": "Loading...",
+      "events": {
+        "list_member_added": "Added to a contact list",
+        "list_member_removed": "Removed from a contact list",
+        "list_step_added": "Step added",
+        "list_step_updated": "Step updated",
+        "list_step_done": "Step done",
+        "list_step_response": "Response recorded",
+        "list_meeting_note": "Meeting note",
+        "list_note_added": "List note added",
+        "person_added": "Added to the CRM",
+        "note_added": "Note",
+        "meeting_held": "Meeting held",
+        "document_attached": "Document attached",
+        "invitation_sent": "Invitation sent",
+        "invitation_opened": "Invitation opened",
+        "invitation_activated": "Account activated",
+        "invitation_resent": "Invitation resent",
+        "account_activated": "Account activated",
+        "activation_sent": "Activation email sent",
+        "activation_email_sent": "Activation email sent",
+        "activation_email_failed": "Activation email failed",
+        "form_submitted": "Applied to a call",
+        "application_submitted": "Application submitted",
+        "application_approved": "Application approved",
+        "facilitator_assigned": "Assigned as facilitator",
+        "facilitator_role_changed": "Facilitator role changed",
+        "facilitator_removed": "Removed as facilitator",
+        "venture_updated": "Venture updated",
+        "lead_created": "Lead created",
+        "lead_status_changed": "Lead status changed",
+        "lead_assigned": "Lead assigned",
+        "opportunity_created": "Opportunity created",
+        "opportunity_stage_changed": "Opportunity stage changed",
+        "opportunity_assigned": "Opportunity assigned",
+        "next_action_set": "Next action set",
+        "status_change": "Status changed",
+        "stage_change": "Stage changed"
+      }
     },
     "organizations": {
       "title": "Organizations",
@@ -836,23 +987,23 @@
       "descriptionLabel": "Notes",
       "descriptionPlaceholder": "Add context, next steps, or details...",
       "types": {
-        "call":      "Call",
-        "email":     "Email",
-        "meeting":   "Meeting",
-        "note":      "Note",
+        "call": "Call",
+        "email": "Email",
+        "meeting": "Meeting",
+        "note": "Note",
         "follow_up": "Follow-Up",
-        "task":      "Task",
-        "other":     "Other"
+        "task": "Task",
+        "other": "Other"
       },
       "outcomes": {
-        "none":        "No Outcome",
-        "positive":    "Positive",
-        "neutral":     "Neutral",
-        "negative":    "Negative",
+        "none": "No Outcome",
+        "positive": "Positive",
+        "neutral": "Neutral",
+        "negative": "Negative",
         "no_response": "No Response",
         "rescheduled": "Rescheduled",
-        "completed":   "Completed",
-        "sent":        "Sent"
+        "completed": "Completed",
+        "sent": "Sent"
       }
     },
     "intelligence": {
@@ -874,7 +1025,12 @@
           "source": "Source",
           "value": "Value",
           "probability": "Probability",
-          "currency": "Currency"
+          "currency": "Currency",
+          "runId": "Came from (call id)",
+          "notSelected": "Not selected",
+          "programId": "Programme id",
+          "context": "Context",
+          "nextDue": "Next contact"
         },
         "operators": {
           "equals": "is",
@@ -1006,7 +1162,16 @@
         "errorScore": "Error updating score.",
         "errorQual": "Error updating qualification."
       }
+    },
+    "archive": {
+      "view": "Show",
+      "active": "Active",
+      "archived": "Archived",
+      "archiveAction": "Archive",
+      "restoreAction": "Restore",
+      "deleteAction": "Delete permanently",
+      "confirmArchive": "Archive this record? It leaves the active list and can be restored.",
+      "confirmDelete": "Delete this archived record permanently? This cannot be undone."
     }
   }
 }
-

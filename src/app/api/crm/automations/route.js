@@ -7,12 +7,13 @@ import { getCrmAutomationRules, createCrmAutomationRule } from "@/models/crm/int
 export const dynamic = "force-dynamic";
 
 export const GET = createHandler(
-  async () => {
+  async (req) => {
     // Requires manage permission because automations are powerful
     const authError = await requireAuthorization("crm", "manage");
     if (authError) return authError;
 
-    const result = await getCrmAutomationRules();
+    const archived = new URL(req.url).searchParams.get("archived") === "1";
+    const result = await getCrmAutomationRules({ archived });
     return NextResponse.json({ success: true, rules: result.rows || [] });
   }
 );

@@ -15,6 +15,7 @@ export const MODULE_COLORS = {
   investors: "bg-amber-500/10 text-amber-400 border-amber-500/20",
   communications: "bg-cyan-500/10 text-cyan-400 border-cyan-500/20",
   crm: "bg-orange-500/10 text-orange-400 border-orange-500/20",
+  crm_lists: "bg-orange-500/10 text-orange-400 border-orange-500/20",
   system: "bg-slate-500/10 text-slate-400 border-slate-500/20",
 };
 
@@ -46,6 +47,7 @@ export const INVITATION_STATUS_LABELS = {
 
 export const MODULE_LABELS = {
   crm: "crm.modules.crm",
+  crm_lists: "crm.modules.crm_lists",
   contacts: "crm.modules.contacts",
   groups: "crm.modules.groups",
   forms: "crm.modules.forms",
@@ -103,3 +105,23 @@ export const pickRoles = (payload) => (payload?.success ? payload.roles || [] : 
 export const pickProgramHistory = (payload) => (payload?.success ? payload.history || [] : []);
 export const pickLearning = (payload) => (payload?.success ? payload.learning || null : null);
 export const pickEmails = (payload) => (payload?.success ? payload.emails || [] : []);
+
+/**
+ * Append a note to a person's timeline (POST /api/contacts/[cid]/timeline,
+ * contacts.edit) — the full record's Notes tab and the pop-up's "Add note".
+ * @returns {Promise<boolean>} whether the note was saved
+ */
+export async function addTimelineNote(cid, text) {
+  const description = String(text || "").trim();
+  if (!cid || !description) return false;
+  try {
+    const response = await fetch(`/api/contacts/${encodeURIComponent(cid)}/timeline`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ event_type: "note_added", description }),
+    });
+    return response.ok;
+  } catch (_) {
+    return false;
+  }
+}

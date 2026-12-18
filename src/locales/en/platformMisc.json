@@ -438,10 +438,11 @@
       "workflowResetDefaults": "Reset to defaults",
       "workflowSave": "Save Workflow",
       "workflowStatusLabels": "Status Labels",
-      "workflowSubmitLabelHint": "Text on the public submit button. Leave empty for the default \u201cSubmit\u201d.",
+      "workflowSubmitLabelHint": "Text on the public submit button. Leave empty for the default “Submit”.",
       "workflowSubmitLabelTitle": "Submit Button Label",
       "workflowSuccessHint": "Shown to the respondent after successful form submission. Supports HTML and placeholders like {{name}}, {{form_name}}, {{submitter_name}}, {{group_name}}.",
-      "workflowSuccessMessage": "Success Message"
+      "workflowSuccessMessage": "Success Message",
+      "notFound": "This form no longer exists."
     },
     "runs": {
       "statusDraft": "Draft",
@@ -1020,7 +1021,8 @@
       "exportDesc": "Download the responses as a structured Excel or PDF file and share it directly.",
       "exportExcel": "Export Excel",
       "exportPdf": "Export PDF",
-      "excelExportFailed": "Excel export failed"
+      "excelExportFailed": "Excel export failed",
+      "notFound": "This call no longer exists."
     },
     "runSubmit": {
       "platform": "Platform",

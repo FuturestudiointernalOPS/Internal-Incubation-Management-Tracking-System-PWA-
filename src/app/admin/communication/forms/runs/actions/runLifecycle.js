@@ -27,7 +27,7 @@ export function runLifecycleActions({
       if (data.success) {
         notify(t("platformMisc.runs.runLaunched"));
         refreshRuns();
-        setSelectedRun(data.run);
+        setSelectedRun((previous) => ({ ...previous, ...data.run }));
       }
     } catch (_) {}
   };
@@ -42,7 +42,7 @@ export function runLifecycleActions({
       const data = await response.json();
       if (data.success) {
         notify(t("platformMisc.runs.runStatusChanged", { status: newStatus }));
-        setSelectedRun(data.run);
+        setSelectedRun((previous) => ({ ...previous, ...data.run }));
         refreshRuns();
       }
     } catch (_) {}
@@ -57,6 +57,9 @@ export function runLifecycleActions({
         notify(t("platformMisc.runs.runDeleted"));
         setSelectedRun(null);
         refreshRuns();
+      } else {
+        // 409: not archived yet, or the call has people and stays archived.
+        notify(t(data.error || "errors.somethingWrong"));
       }
     } catch (_) {}
   };
