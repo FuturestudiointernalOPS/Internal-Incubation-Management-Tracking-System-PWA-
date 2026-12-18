@@ -9,7 +9,7 @@ import { notify } from "@/lib/notify";
 /**
  * THE DATA ROOM, AS ONE DOOR.
  *
- * The staff tab does not hold the catalogue: it names the room — the same
+ * The staff and admin tabs do not hold the catalogue: they name the room — the same
  * heading and the same sentence the full Data Room carries, so the two are
  * recognisably one thing — and under it, the single link to where the Venture's
  * information actually lives, outside the platform.
@@ -17,8 +17,8 @@ import { notify } from "@/lib/notify";
  * The button asks for that link; once there is one, the card IS the link, and
  * whoever may set it can change or remove it. Everyone else reads it.
  *
- * The full Data Room (founder workspace, admin, investor diligence) is
- * untouched: documents are still filed, reviewed and granted there.
+ * The full Data Room (`VentureDataRoom`) is still what the founder workspace and
+ * the investor's diligence view show.
  */
 
 const pickLink = (payload) =>

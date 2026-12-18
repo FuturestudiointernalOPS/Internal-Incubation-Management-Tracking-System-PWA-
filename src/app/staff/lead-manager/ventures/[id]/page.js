@@ -489,9 +489,9 @@ export default function StaffVentureWorkspace() {
 
 
       {/* The Data Room, here, is the room's name and ONE door: the link to where
-          this Venture's information is kept. The catalogue itself (filing,
-          review, investor grants) stays in the founder workspace, the admin hub
-          and the investor's diligence view. */}
+          this Venture's information is kept. The admin tab is the same
+          screen on the same link; the catalogue itself stays in the founder
+          workspace and the investor's diligence view. */}
       {activeTab === "dataRoom" && <VentureDataRoomLink ventureId={id} />}
 
       {activeTab === "notes" && <VentureNotesPanel ventureId={id} />}

@@ -3,12 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Calendar, FolderKanban, Rocket, UserPlus, Users } from "lucide-react";
+import {
+  Activity, ArrowLeft, Building2, Calendar, ClipboardCheck, FileText, FolderKanban, FolderOpen, Rocket, Route,
+  TrendingUp, UserPlus, Users,
+} from "lucide-react";
 import { useApi } from "@/lib/hooks/useApi";
 import { useI18n } from "@/lib/i18n";
 import AddLeadManagerModal from "./AddLeadManagerModal";
-import NavGroupMenu from "./VentureHubNav/NavGroupMenu";
-import { NAV_GROUPS, keysOf } from "./VentureHubNav/navGroups";
 
 const pickVenture = (payload) => (payload?.success ? payload.venture || null : null);
 
@@ -28,11 +29,8 @@ const STAGE = {
  * button and the Staff menu. It sits in the Venture's layout, so no page
  * repeats it and no view needs a "back to…" link: the bar IS the way around.
  *
- * The 23 views are reached through SEVEN grouped entries (see `navGroups.js`)
- * rather than 23 tabs over two sideways-scrolling rows. The old bar hid its own
- * ends — nothing said there were more tabs past the right edge — and gave
- * Dashboard and Edit the same weight. Every `?tab=` key still resolves; only
- * the way to them changed.
+ * The bar is the flat one of 17 November: the main views as tabs, with the
+ * Project button at the end of the row.
  *
  * The retired per-view addresses (/journey, /reports, /verification, …) are
  * generated as redirects from the address catalogue and land on these tabs.
@@ -73,6 +71,20 @@ export default function VentureHubNav({ id }) {
   // page) must not light a group up.
   const activeTab = atHub ? tab : null;
   const onProject = atHub && tab === "projects";
+  const TABS = [
+    { key: "dashboard", label: "vadmin.detail.dashboard", icon: Rocket, matches: ["", "dashboard"] },
+    { key: "journey", label: "vadmin.detail.journeyTab", icon: Route },
+    { key: "investment", label: "vadmin.detail.investmentReadiness", icon: TrendingUp },
+    { key: "reports", label: "vadmin.detail.reports", icon: FileText },
+    // The monthly report review queue: the studio validates the figures a
+    // founder submitted before they become part of the record.
+    { key: "reporting", label: "vadmin.detail.reporting", icon: ClipboardCheck },
+    // The Data Room is the venture's confidential fundraising / due-diligence document set.
+    { key: "dataRoom", label: "dataRoom.title", icon: FolderOpen },
+    { key: "activity", label: "vadmin.detail.activity", icon: Activity },
+    { key: "profile", label: "vadmin.detail.profile", icon: Building2, matches: ["profile", "overview"] },
+    { key: "team", label: "vadmin.detail.team", icon: Users, matches: ["team", "founders"] },
+  ];
   const [stageLabel, stageColor] = STAGE[venture?.business_stage] || STAGE.idea;
 
   return (
@@ -119,18 +131,6 @@ export default function VentureHubNav({ id }) {
             </div>
           </div>
           <div className="flex gap-3">
-            {/* The Project board. It used to sit at the end of the tab row, where
-                it covered the last tab; beside Staff it covers nothing. */}
-            <Link
-              href={`${base}?tab=projects`}
-              aria-current={onProject ? "page" : undefined}
-              className={`px-4 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${
-                onProject ? "border-[var(--brand-orange)] text-[var(--brand-orange)]" : "border-[var(--border-primary)] hover:bg-tertiary"
-              }`}
-            >
-              <FolderKanban className="w-3 h-3" /> {t("vadmin.detail.journey")}
-            </Link>
-
             {/* Staff: who manages/coaches this Venture — and inviting a founder. */}
             <div className="relative" ref={staffMenuRef}>
               <button
@@ -164,34 +164,38 @@ export default function VentureHubNav({ id }) {
           </div>
         </div>
 
-        {/* ONE row. Seven entries, six of them groups; the Project button sits
-            with the Staff button above, where it no longer overlaps a tab. */}
-        <nav className="mt-8 border-b border-[var(--border-primary)]" aria-label={t("vadmin.detail.navigation")}>
-          <div className="flex flex-wrap items-center gap-x-1">
-            {NAV_GROUPS.map((group) => {
-              if (!group.items) {
-                const Icon = group.icon;
-                const active = keysOf(group).includes(activeTab);
-                return (
-                  <Link
-                    key={group.key}
-                    href={base}
-                    aria-current={active ? "page" : undefined}
-                    className={`px-5 py-3 text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all border-b-2 whitespace-nowrap ${
-                      active
-                        ? "border-[var(--brand-orange)] text-[var(--brand-orange)]"
-                        : "border-transparent text-slate-500 hover:text-[var(--text-primary)]"
-                    }`}
-                  >
-                    <Icon className="w-3.5 h-3.5 shrink-0" />
-                    {t(group.label)}
-                  </Link>
-                );
-              }
+        <nav className="flex items-center gap-3 mt-8 border-b border-[var(--border-primary)]" aria-label={t("vadmin.detail.navigation")}>
+          <div className="flex flex-1 min-w-0 gap-1 overflow-x-auto scrollbar-thin">
+            {TABS.map((item) => {
+              const Icon = item.icon;
+              const active = (item.matches || [item.key]).includes(activeTab);
               return (
-                <NavGroupMenu key={group.key} group={group} base={base} activeTab={activeTab} />
+                <Link
+                  key={item.key}
+                  href={item.key === "dashboard" ? base : `${base}?tab=${item.key}`}
+                  aria-current={active ? "page" : undefined}
+                  className={`px-5 py-3 text-[9px] font-black uppercase tracking-widest flex items-center gap-2 transition-all border-b-2 whitespace-nowrap ${
+                    active
+                      ? "border-[var(--brand-orange)] text-[var(--brand-orange)]"
+                      : "border-transparent text-slate-500 hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  {t(item.label)}
+                </Link>
               );
             })}
+          </div>
+          <div className="flex shrink-0 gap-2 pb-2">
+            <Link
+              href={`${base}?tab=projects`}
+              aria-current={onProject ? "page" : undefined}
+              className={`px-4 py-2 rounded-xl border text-[9px] font-black uppercase tracking-widest transition-all flex items-center gap-2 whitespace-nowrap ${
+                onProject ? "border-[var(--brand-orange)] text-[var(--brand-orange)]" : "border-[var(--border-primary)] hover:bg-tertiary"
+              }`}
+            >
+              <FolderKanban className="w-3 h-3" /> {t("vadmin.detail.journey")}
+            </Link>
           </div>
         </nav>
       </div>

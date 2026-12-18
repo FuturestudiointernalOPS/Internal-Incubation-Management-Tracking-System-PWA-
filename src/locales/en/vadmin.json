@@ -438,13 +438,7 @@
       "stepName": "Step {step}: {name}",
       "supportingDocuments": "Supporting Documents",
       "team": "Team",
-      "teamInformation": "Team Information",
-      "groupWork": "Work",
-      "groupDocuments": "Documents",
-      "groupFunding": "Funding",
-      "groupReporting": "Reporting",
-      "groupPeople": "People",
-      "groupRecord": "Record"
+      "teamInformation": "Team Information"
     },
     "coaches": {
       "selectCoach": "Select a coach",
