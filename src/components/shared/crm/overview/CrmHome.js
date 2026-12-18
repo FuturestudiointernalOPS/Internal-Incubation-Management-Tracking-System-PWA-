@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Users, UserPlus, CreditCard, CalendarCheck, Activity } from "lucide-react";
+import { Users, UserPlus, CreditCard, Activity } from "lucide-react";
 import KpiCard from "@/components/ui/KpiCard";
 import SectionHead from "@/components/ui/SectionHead";
 import AppEmptyState from "@/components/ui/AppEmptyState";
@@ -158,10 +158,9 @@ export default function CrmHome({ canSearch = false }) {
         )}
       </div>
 
-      <section className="stf-card">
-        <SectionHead icon={CalendarCheck} title={t("crm.home.today")} />
+      <div className="stf-card">
         <OverviewProspectingSection />
-      </section>
+      </div>
 
       {data?.newPeople && <NewPeople groups={data.newPeople} days={data.windows?.newPeopleDays ?? 7} t={t} onOpen={setOpenCid} />}
       {data?.recentPayments && <RecentPayments payments={data.recentPayments} t={t} lang={lang} onOpen={setOpenCid} />}

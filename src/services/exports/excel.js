@@ -4,12 +4,12 @@
  *
  * Give it the columns (`{ key, label, value(row) }`, in display order) and the
  * rows already filtered by the caller: it writes the `.xlsx` with
- * `write-excel-file` + `objectsToAoa`, records the export in `audit_log`
+ * `write-excel-file` + `objectsToAoa`, records the export in `audit_log` (`recordAudit`)
  * (`action = 'export'`), and returns the bytes and headers to send.
  */
 import writeXlsxFile from "write-excel-file/node";
 import { objectsToAoa } from "@/lib/spreadsheet";
-import { writeAuditLog } from "@/models/auditLog";
+import { recordAudit } from "@/services/audit/recordAudit";
 
 export const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
@@ -42,7 +42,7 @@ export async function buildAuditedExcelExport({ sheet, filenameBase, columns, ro
   }).toBuffer();
   const filename = exportFilename(filenameBase);
 
-  await writeAuditLog({
+  await recordAudit({
     entityType,
     entityId,
     action: "export",
