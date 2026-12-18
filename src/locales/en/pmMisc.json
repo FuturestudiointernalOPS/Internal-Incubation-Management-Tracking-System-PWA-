@@ -628,7 +628,7 @@
         "allClear": "Everything due so far has been done.",
         "summary": "{sessions} session(s), {deliverables} deliverable(s), {weeks} report week(s) and {copies} submission(s) outstanding",
         "dueTodayNote": "A deadline falling today is not counted as late.",
-        "listComparison": "This figure follows the schedule. The bar on My Programs measures the whole plan, which is why the two differ.",
+        "listComparison": "This figure follows the schedule. The bar on My Programs follows the sessions marked as completed, which is why the two can differ.",
         "paceTitle": "Programme pace",
         "paceSessions": "Sessions held",
         "paceSessionsNoStatus": "{count} past session(s) with no status recorded",

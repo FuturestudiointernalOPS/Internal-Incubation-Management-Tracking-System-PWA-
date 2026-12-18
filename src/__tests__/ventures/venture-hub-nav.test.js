@@ -6,12 +6,11 @@
  * follows the address. No view adds a path segment: the retired per-view
  * addresses are generated as redirects from the address catalogue.
  *
- * The 23 destinations are reached through SEVEN grouped entries, so a test that
- * wants them all must open the groups. That is the point of these tests: the
- * grouping changed the WAY to a view, never which views exist — nothing may
- * become unreachable behind a menu that forgets it.
+ * The bar is flat (the 17 November one): the main views as tabs, plus the
+ * Project button. The other views are opened from the dashboard and from
+ * notifications, on the same `?tab=` addresses.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -40,20 +39,9 @@ beforeEach(() => {
 const view = () => render(<I18nProvider><VentureHubNav id="VNT-1" /></I18nProvider>);
 const current = () => screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.getAttribute("href"));
 
-/** Open every group, so the whole set of destinations is in the document. */
-const openEveryGroup = () => {
-  for (const button of screen.getAllByRole("button", { expanded: false })) {
-    if (button.getAttribute("aria-controls")?.startsWith("venture-nav-")) fireEvent.click(button);
-  }
-};
+const allHrefs = () => screen.getAllByRole("link").map((link) => link.getAttribute("href"));
 
-/** Every href the bar can reach, groups opened. */
-const allHrefs = () => {
-  openEveryGroup();
-  return screen.getAllByRole("link").map((link) => link.getAttribute("href"));
-};
-
-test("the bar carries the Venture's name and every destination as a tab of the hub", async () => {
+test("the bar carries the Venture's name and every bar destination as a tab of the hub", async () => {
   view();
   expect(await screen.findByText("AgroTech")).toBeTruthy();
   const hrefs = allHrefs();
@@ -68,23 +56,6 @@ test("the bar carries the Venture's name and every destination as a tab of the h
     "/admin/ventures/VNT-1?tab=profile",
     "/admin/ventures/VNT-1?tab=team",
     "/admin/ventures/VNT-1?tab=projects",
-  ]));
-  // The views that used to be path segments are still reachable — as tabs.
-  expect(hrefs).toEqual(expect.arrayContaining([
-    "/admin/ventures/VNT-1?tab=verification",
-    "/admin/ventures/VNT-1?tab=document-types",
-    "/admin/ventures/VNT-1?tab=tasks",
-    "/admin/ventures/VNT-1?tab=sessions",
-    "/admin/ventures/VNT-1?tab=investors",
-    "/admin/ventures/VNT-1?tab=fundraising",
-    "/admin/ventures/VNT-1?tab=analytics",
-    "/admin/ventures/VNT-1?tab=coaches",
-    "/admin/ventures/VNT-1?tab=feedback",
-    "/admin/ventures/VNT-1?tab=knowledge",
-    "/admin/ventures/VNT-1?tab=history",
-    "/admin/ventures/VNT-1?tab=notes",
-    "/admin/ventures/VNT-1?tab=permissions",
-    "/admin/ventures/VNT-1?tab=edit",
   ]));
 });
 
@@ -101,34 +72,10 @@ test("the way back to the list of Ventures is there, once", async () => {
   expect(back.getAttribute("href")).toBe("/admin/ventures");
 });
 
-test("the active tab follows ?tab= — the group says so, and so does its item", () => {
+test("the active tab follows ?tab=", () => {
   mockTab = "journey";
   view();
-  // Closed, the bar still answers "where am I?": the group carries the mark.
-  const group = screen.getAllByRole("button").find((button) => button.getAttribute("aria-current") === "page");
-  expect(group).toBeTruthy();
-  expect(group.getAttribute("aria-controls")).toBe("venture-nav-work");
-  // Opened, the view itself is the current one.
-  fireEvent.click(group);
   expect(current()).toEqual(["/admin/ventures/VNT-1?tab=journey"]);
-});
-
-test("only ONE group is ever marked current", () => {
-  mockTab = "document-types";
-  view();
-  const marked = screen.getAllByRole("button").filter((button) => button.getAttribute("aria-current") === "page");
-  expect(marked).toHaveLength(1);
-});
-
-test("a group opens and closes, and Escape closes it", () => {
-  view();
-  const group = screen
-    .getAllByRole("button")
-    .find((button) => button.getAttribute("aria-controls")?.startsWith("venture-nav-"));
-  fireEvent.click(group);
-  expect(group.getAttribute("aria-expanded")).toBe("true");
-  fireEvent.keyDown(document, { key: "Escape" });
-  expect(group.getAttribute("aria-expanded")).toBe("false");
 });
 
 test("without ?tab= the Dashboard tab is the current one", () => {
@@ -136,12 +83,10 @@ test("without ?tab= the Dashboard tab is the current one", () => {
   expect(current()).toEqual(["/admin/ventures/VNT-1"]);
 });
 
-test("the Project button is current on ?tab=projects, and lights no group", () => {
+test("the Project button is current on ?tab=projects", () => {
   mockTab = "projects";
   view();
   expect(current()).toEqual(["/admin/ventures/VNT-1?tab=projects"]);
-  const marked = screen.getAllByRole("button").filter((button) => button.getAttribute("aria-current") === "page");
-  expect(marked).toHaveLength(0);
 });
 
 test("the retired record views are gone from the page tree — a tab replaced each", () => {

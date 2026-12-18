@@ -1,5 +1,8 @@
 {
   "pm": {
+    "journeyProgress": "Journey progress",
+    "journeySessions": "Sessions completed: {completed} of {total}",
+    "journeyNoSessions": "No session planned yet",
     "dashboard": "PM Command Center",
     "programs": "My Programs",
     "teamOverview": "Team Overview",

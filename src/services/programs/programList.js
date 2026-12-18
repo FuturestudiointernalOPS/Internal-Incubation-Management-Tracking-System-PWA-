@@ -175,6 +175,7 @@ export async function listProgramRecords({
       return {
         ...program,
         sessions_count: sessionMetrics.count,
+        sessions_completed: sessionMetrics.completed,
         participants_count: metrics.participants[program.id] || 0,
         docs_total: docMetrics.count,
         docs_completed: docMetrics.completed,

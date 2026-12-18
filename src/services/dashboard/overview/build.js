@@ -32,6 +32,8 @@ import {
   getQuickAccessTasks,
   getKpiProgressRows,
 } from "@/models/dashboard";
+import { countSessionsByProgramWeek } from "@/models/programs";
+import { reportedCompletion } from "@/services/programs/journeyProgress";
 import { getCalendarVentureSessions } from "@/services/workspace/calendar";
 import { buildOverviewCalendar } from "./calendar";
 import { summarizeTaskStats, summarizeBlockers } from "./attention";
@@ -74,6 +76,7 @@ export async function buildDashboardOverview({ session, requestedUserId, request
     myTasksResult,
     kpiProgressResult,
     ventureSessionsResult,
+    programWeeksResult,
   ] = await Promise.allSettled([
     getUserIdentity(userId),
     getCalendarTasks(userId),
@@ -94,6 +97,8 @@ export async function buildDashboardOverview({ session, requestedUserId, request
     getKpiProgressRows(userId),
     // Venture sessions (calendar) — coach's own + venture-facing
     getCalendarVentureSessions(userId),
+    // Sessions held per program week — the position on the journey
+    countSessionsByProgramWeek(),
   ]);
 
   // ── PHASE 2: Process results ──
@@ -138,7 +143,22 @@ export async function buildDashboardOverview({ session, requestedUserId, request
   const userPrograms = [];
   if (programCountResult.status === "fulfilled") {
     programCount = programCountResult.value.rows.length;
-    userPrograms.push(...programCountResult.value.rows.slice(0, 5));
+    // The same figure as the program list and the program page. When the sessions
+    // could not be read it is null (unknown), never a misleading 0.
+    const weekRows =
+      programWeeksResult.status === "fulfilled" ? programWeeksResult.value.rows : null;
+    for (const { duration_weeks, ...program } of programCountResult.value.rows.slice(0, 5)) {
+      userPrograms.push({
+        ...program,
+        completion_index: weekRows
+          ? reportedCompletion({
+              status: program.status,
+              weeks: weekRows.filter((row) => String(row.program_id) === String(program.id)),
+              durationWeeks: duration_weeks,
+            })
+          : null,
+      });
+    }
   }
 
   // Projects (owned + collaborator)

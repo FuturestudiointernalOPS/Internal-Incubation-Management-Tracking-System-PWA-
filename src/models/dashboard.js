@@ -134,7 +134,7 @@ export async function getActiveBlockers(userId) {
 /** Programs the user can see (own PM scope or admin), newest first. */
 export async function getVisiblePrograms(userId, role) {
   return db.execute({
-    sql: `SELECT id, name, status
+    sql: `SELECT id, name, status, duration_weeks
           FROM v2_programs
           WHERE (is_archived IS NULL OR is_archived = 0)
             AND (assigned_pm_id = ?

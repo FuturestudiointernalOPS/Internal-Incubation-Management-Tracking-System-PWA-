@@ -1,5 +1,5 @@
 /**
- * THE VENTURE'S EXTERNAL ADDRESS — the one link the staff Data Room tab shows.
+ * THE VENTURE'S EXTERNAL ADDRESS — the one link the staff and admin Data Room tabs show.
  *
  * The staff tab keeps the room's heading and, under it, a single link to where
  * the Venture's information is kept outside the platform. What must hold:
@@ -12,6 +12,9 @@
  *   4. a viewer the Data Room refuses gets the same 404 as a venture that does
  *      not exist, so the route cannot be used to probe.
  */
+
+const fs = require("node:fs");
+const path = require("node:path");
 
 const mockExecute = jest.fn();
 
@@ -126,6 +129,37 @@ describe("getDataRoomExternalLink", () => {
 
     expect(result.ok).toBe(false);
     expect(result.status).toBe(404);
+  });
+});
+
+describe("the Super Admin", () => {
+  const adminSession = { cid: "USR-ADMIN", role: "super_admin", name: "Admin" };
+
+  test("a portfolio holder is offered the button and may set the link", async () => {
+    const db = makeDb({});
+
+    const read = await getDataRoomExternalLink({ ventureId: VENTURE, session: adminSession, database: db });
+    expect(read.can_edit).toBe(true);
+
+    const result = await setDataRoomExternalLink({
+      ventureId: VENTURE,
+      session: adminSession,
+      url: "https://drive.example.com/venture-1",
+      database: db,
+    });
+    expect(result.ok).toBe(true);
+    expect(db.writes.map((entry) => entry.kind)).toEqual(["set"]);
+  });
+
+  test("the admin and staff tabs are the same screen", () => {
+    const read = (file) => fs.readFileSync(path.join(process.cwd(), file), "utf8");
+    for (const file of [
+      "src/spaces/admin/components/ventures/views/VentureDataRoomView.js",
+      "src/app/staff/lead-manager/ventures/[id]/page.js",
+    ]) {
+      expect(read(file)).toContain("<VentureDataRoomLink ventureId={id} />");
+      expect(read(file)).not.toContain("<VentureDataRoom ");
+    }
   });
 });
 

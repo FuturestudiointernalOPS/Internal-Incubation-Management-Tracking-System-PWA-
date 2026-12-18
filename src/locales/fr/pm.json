@@ -1,5 +1,8 @@
 {
   "pm": {
+    "journeyProgress": "Progression du parcours",
+    "journeySessions": "Séances terminées : {completed} sur {total}",
+    "journeyNoSessions": "Aucune séance planifiée pour l'instant",
     "dashboard": "Centre de commande du CP",
     "programs": "Mes programmes",
     "teamOverview": "Aperçu de l'équipe",

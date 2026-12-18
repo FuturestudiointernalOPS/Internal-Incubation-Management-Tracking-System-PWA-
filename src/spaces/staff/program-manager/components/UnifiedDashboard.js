@@ -124,17 +124,6 @@ export default function UnifiedDashboard({ role: propRole }) {
     };
   }, [user?.cid]);
 
-  // Program completion index by id, taken from the programs endpoint already
-  // fetched above. Used as the progress fallback for a program that has no KPI.
-  const completionIndexById = useMemo(() => {
-    const completionByProgramId = new Map();
-    (facilitatorPrograms || []).forEach((program) => {
-      if (program?.id === undefined || program?.id === null) return;
-      completionByProgramId.set(String(program.id), Number(program.completion_index) || 0);
-    });
-    return completionByProgramId;
-  }, [facilitatorPrograms]);
-
   // Determine effective role
   const effectiveRole = user?.role || propRole || "staff";
 
@@ -459,7 +448,6 @@ export default function UnifiedDashboard({ role: propRole }) {
           data={data}
           quickAccess={quickAccess}
           visibility={visibility}
-          completionIndexById={completionIndexById}
           facilitatorPrograms={facilitatorPrograms}
           fetching={fetching}
           weekDateRange={weekDateRange}

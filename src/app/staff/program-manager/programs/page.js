@@ -275,10 +275,10 @@ export default function PMProgramsRegistry() {
                     <div className="space-y-3">
                       <div className="flex justify-between items-end">
                         <p className="text-[10px] font-bold text-slate-700 uppercase tracking-widest">
-                          {t("status.inProgress")}
+                          {t("pm.journeyProgress")}
                         </p>
                         <p className="text-xs font-black text-[#FF6600] leading-none">
-                          {Number(program.completion_index || 0).toFixed(1)}%
+                          {Math.round(Number(program.completion_index) || 0)}%
                         </p>
                       </div>
                       <div className="h-1.5 w-full bg-[var(--bg-tertiary)] rounded-full overflow-hidden border border-[var(--border-primary)]">
@@ -290,6 +290,14 @@ export default function PMProgramsRegistry() {
                           className="h-full bg-gradient-to-r from-[#FF6600] to-[#FF9900] shadow-[0_0_10px_rgba(255,102,0,0.2)]"
                         />
                       </div>
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {Number(program.sessions_count) > 0
+                          ? t("pm.journeySessions", {
+                              completed: Number(program.sessions_completed) || 0,
+                              total: Number(program.sessions_count),
+                            })
+                          : t("pm.journeyNoSessions")}
+                      </p>
                     </div>
 
                     <div className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-8 border-t border-[var(--border-primary)] pt-8">
