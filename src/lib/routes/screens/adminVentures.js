@@ -49,6 +49,7 @@ export const ADMIN_VENTURE_SCREENS = [
   { id: "admin.ventures.detail.tasks", role: "admin", context: "ventures", feature: null, path: "/admin/ventures/[id]", tab: "tasks", legacy: ["/admin/ventures/[id]/tasks"] },
   { id: "admin.ventures.detail.verification", role: "admin", context: "ventures", feature: null, path: "/admin/ventures/[id]", tab: "verification", legacy: ["/admin/ventures/[id]/verification"] },
   { id: "admin.ventures.admin", role: "admin", context: "ventures", feature: "admin", path: "/admin/ventures/admin" },
+  { id: "admin.ventures.dashboard", role: "admin", context: "ventures", feature: null, path: "/admin/ventures/dashboard" },
   { id: "admin.ventures.document-types", role: "admin", context: "ventures", feature: "document-types", path: "/admin/ventures/document-types" },
   { id: "admin.ventures.permissions", role: "admin", context: "ventures", feature: "permissions", path: "/admin/ventures/permissions" },
   { id: "admin.ventures.portfolio", role: "admin", context: "ventures", feature: "portfolio", path: "/admin/ventures/portfolio" },

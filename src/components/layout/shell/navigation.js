@@ -75,6 +75,7 @@ const NAV_KEY_MAP = {
   watchlist: "navigation.watchlist",
   ventures: "navigation.ventures",
   all_ventures: "navigation.allVentures",
+  ventures_dashboard: "navigation.venturesDashboard",
   venture_admin: "navigation.ventureAdmin",
   venture_admin_home: "navigation.ventureAdminOverview",
   venture_reporting_settings: "vadmin.list.reportingSettings",
