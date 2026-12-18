@@ -206,6 +206,11 @@ export async function loadDataRoomRequirements(ventureId, database) {
         : defaultRequirementLevel(stage, category.code),
       customized: Boolean(stored?.customized),
       note: stored?.note || null,
+      // Asked for as a LINK rather than a file. Independent of the level: the
+      // category still counts for readiness exactly as its level says.
+      link_requested: Boolean(stored?.link_requested),
+      link_request_note: stored?.link_request_note || null,
+      link_requested_at: stored?.link_requested_at || null,
       counts_toward_readiness:
         (stored?.level || defaultRequirementLevel(stage, category.code)) === "required",
     };

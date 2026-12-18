@@ -60,10 +60,13 @@ export const STAFF_SCREENS = [
   { id: "staff.venture-admin.reporting-settings", role: "staff", context: "venture-admin", feature: "reporting-settings", path: "/staff/venture-admin/reporting-settings", legacy: ["/staff/ventures/reporting-settings"] },
   { id: "staff.venture-admin.ventures", role: "staff", context: "venture-admin", feature: "ventures", path: "/staff/venture-admin/ventures", legacy: ["/staff/ventures/all"] },
   { id: "staff.ventures", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures", legacy: ["/staff/ventures"] },
-  { id: "staff.ventures.detail", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", legacy: ["/staff/ventures/[id]"] },
+  // The retired `document-types` addresses land on the record itself: the staff
+  // tab was removed (the Data Room now carries the asking — a requirement level
+  // and, where a file is not the answer, a link request), so there is no tab for
+  // them to redirect to and they must not 404.
+  { id: "staff.ventures.detail", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", legacy: ["/staff/ventures/[id]", "/staff/ventures/[id]/document-types", "/staff/lead-manager/ventures/[id]/document-types"] },
   // A5 — carried along the rename in the SAME shape so the addresses keep
   // serving until B6 renders them as `?tab=` views of the hub above.
-  { id: "staff.ventures.detail.document-types", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", tab: "document-types", legacy: ["/staff/ventures/[id]/document-types", "/staff/lead-manager/ventures/[id]/document-types"] },
   { id: "staff.ventures.detail.emails", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/[id]", tab: "projects", query: "view=emails", legacy: ["/staff/ventures/[id]/emails", "/staff/lead-manager/ventures/[id]/emails"] },
   { id: "staff.ventures.document-types", role: "staff", context: "lead-manager", feature: "ventures", path: "/staff/lead-manager/ventures/document-types", legacy: ["/staff/ventures/document-types"] },
 ];

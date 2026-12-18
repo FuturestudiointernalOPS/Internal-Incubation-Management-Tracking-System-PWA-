@@ -11,6 +11,7 @@ import {
   grantDataRoomAccess,
   revokeDataRoomAccess,
   setDataRoomRequirement,
+  requestDataRoomLink,
   recordDataRoomAccess,
   createDataRoomShareLink,
   listDataRoomShareLinks,
@@ -154,6 +155,17 @@ export const POST = createHandler(async (req, { params }) => {
         session,
         category: body.category,
         level: body.level,
+        note: body.note,
+      });
+      break;
+    // "A link to it is enough" — the manager asks for one category to be
+    // answered by a URL. The same right as a level change, never an upload.
+    case "request_link":
+      result = await requestDataRoomLink({
+        ventureId: id,
+        session,
+        category: body.category,
+        requested: body.requested !== false,
         note: body.note,
       });
       break;

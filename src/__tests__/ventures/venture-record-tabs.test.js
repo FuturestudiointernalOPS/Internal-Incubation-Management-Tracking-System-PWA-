@@ -17,6 +17,9 @@ const {
   path: screenPath,
 } = require("@/lib/routes");
 const { ADMIN_VENTURE_SCREENS } = require("@/lib/routes/screens/adminVentures");
+// The bar's destinations live in their own module since the tabs became seven
+// grouped entries; this is the list the bar is built from, not a copy of it.
+const { ALL_TAB_KEYS } = require("@/spaces/admin/components/ventures/VentureHubNav/navGroups");
 
 const read = (rel) => fs.readFileSync(path.join(process.cwd(), rel), "utf8");
 
@@ -73,10 +76,20 @@ describe("the hub dispatches every tab", () => {
   });
 
   test("every tab the bar advertises is dispatched", () => {
-    const advertised = [...NAV.matchAll(/key: "([^"]+)"/g)].map((match) => match[1]);
-    expect(advertised).toEqual(expect.arrayContaining(["journey", "reports", "verification", "dataRoom"]));
-    for (const key of advertised) {
+    expect(ALL_TAB_KEYS).toEqual(
+      expect.arrayContaining(["journey", "reports", "verification", "dataRoom"]),
+    );
+    for (const key of ALL_TAB_KEYS) {
+      // The hub's own address carries no ?tab; it needs no `tab === ""` arm.
+      if (key === "") continue;
       expect(HUB).toContain(`tab === "${key}"`);
+    }
+  });
+
+  test("grouping lost no destination: every catalogue tab is in the bar", () => {
+    for (const tab of distinctTabs) {
+      if (tab === "projects") continue; // its own button, beside Staff
+      expect(ALL_TAB_KEYS).toContain(tab);
     }
   });
 });

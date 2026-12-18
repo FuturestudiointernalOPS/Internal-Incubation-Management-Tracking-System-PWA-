@@ -166,6 +166,12 @@ const DELEGATED_VENTURE_ACTIONS = [
     reason: "Écrire dans le préfixe de stockage d'une venture exige la gestion de SON Data Room ; le service applique la même règle que la création du document.",
   },
   {
+    file: "src/app/api/ventures/[id]/data-room/link/route.js",
+    service: "src/services/ventures/dataRoom/externalLink.js",
+    rule: "resolveDataRoomViewer (lecture) + canConfigureRequirements (écriture)",
+    reason: "L'adresse externe d'une venture se lit avec le même droit que son Data Room, et ne se change qu'avec celui qui décide de ce que la venture doit fournir ; les deux verdicts dépendent de la relation à la venture, donc ils vivent dans le service.",
+  },
+  {
     file: "src/app/api/ventures/[id]/data-room/[docId]/route.js",
     service: "src/services/ventures/dataRoom/access.js",
     rule: "resolveDataRoomViewer + loadDataRoomDocument (document scopé à la venture)",

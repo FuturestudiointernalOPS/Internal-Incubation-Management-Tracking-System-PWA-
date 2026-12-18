@@ -394,7 +394,9 @@
       "founderInformation": "Informations sur le fondateur",
       "fundraising": "Collecte de fonds",
       "investors": "Investisseurs",
-      "journey": "Projet",      "journeyTab": "Parcours",      "notes": "Notes",
+      "journey": "Projet",
+      "journeyTab": "Parcours",
+      "notes": "Notes",
       "operatingPlan": "Plan opérationnel",
       "permissions": "Autorisations",
       "permissionsTitle": "Profils d'autorisation globaux (s'appliquent à toutes les entreprises)",
@@ -413,7 +415,13 @@
       "stepName": "Étape {step} : {name}",
       "supportingDocuments": "Documents justificatifs",
       "team": "Équipe",
-      "teamInformation": "Informations sur l'équipe"
+      "teamInformation": "Informations sur l'équipe",
+      "groupWork": "Suivi",
+      "groupDocuments": "Documents",
+      "groupFunding": "Financement",
+      "groupReporting": "Rapports",
+      "groupPeople": "Personnes",
+      "groupRecord": "Dossier"
     },
     "coaches": {
       "selectCoach": "Sélectionnez un coach",
@@ -1137,7 +1145,6 @@
       "dependencyBlocked": "Bloquée par {names}",
       "dependencyRefused": "Cette tâche est retenue par une dépendance et ne peut pas avancer pour le moment.",
       "edit": "Modifier la tâche",
-      "titleRequired": "Titre requis",
       "saveFailed": "Impossible d'enregistrer la tâche",
       "updated": "Tâche mise à jour",
       "created": "Tâche créée"

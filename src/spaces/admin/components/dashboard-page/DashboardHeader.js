@@ -11,7 +11,7 @@ export default function DashboardHeader({ onNewProgram }) {
     <PageHero
       kicker={new Date().toLocaleDateString(lang === "fr" ? "fr-FR" : "en-US", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
       title={t("admin.command")}
-      subtitle={t("reports.operationalReports")}
+      subtitle={t("admin.dashboardSubtitle")}
       action={
         <button type="button" onClick={onNewProgram} className="stf-btn pr">
           <Plus size={15} /> {t("admin.newProgram")}

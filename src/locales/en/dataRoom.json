@@ -37,7 +37,8 @@
       "missing": "{count} missing",
       "stillToProvide": "Still to provide",
       "documents": "Documents",
-      "actions": "Actions"
+      "actions": "Actions",
+      "asked": "Asked by link"
     },
     "folders": {
       "pitch": {
@@ -229,7 +230,9 @@
       "levelInvalid": "Choose a valid requirement level.",
       "loadFailed": "The Data Room could not be loaded.",
       "uploadFailed": "The file could not be uploaded.",
-      "decisionFinal": "This version has already been decided on. A decision cannot be reversed; upload a new version to review it again."
+      "decisionFinal": "This version has already been decided on. A decision cannot be reversed; upload a new version to review it again.",
+      "linkRequired": "A link is required.",
+      "linkInvalid": "Enter a full link, starting with http:// or https://."
     },
     "preview": {
       "title": "Document preview",
@@ -254,6 +257,27 @@
       "button": "Schedule a session",
       "planPrompt": "Schedule a session to discuss this document?",
       "decided": "Decision taken on this version"
+    },
+    "addLink": "Add a link",
+    "addLinkHint": "For a document that is not a file: a registry page, a shared drive, a live dashboard.",
+    "linkRequest": {
+      "ask": "Ask for a link",
+      "requested": "Link requested",
+      "answer": "Add the link",
+      "prompt": "What link are you asking for?",
+      "promptHint": "Optional. The venture sees this next to the request.",
+      "bannerTitle": "A link was asked for ({count})"
+    },
+    "external": {
+      "add": "Add the link",
+      "change": "Change the link",
+      "remove": "Remove",
+      "open": "Open the venture's information",
+      "empty": "No link yet",
+      "emptyHint": "One address where this venture's information is kept — a shared drive, a workspace, a registry page.",
+      "prompt": "Link to this venture's information",
+      "promptHint": "A full address, starting with http:// or https://. It opens in a new tab.",
+      "removeConfirm": "Remove the link to this venture's information?"
     }
   }
 }

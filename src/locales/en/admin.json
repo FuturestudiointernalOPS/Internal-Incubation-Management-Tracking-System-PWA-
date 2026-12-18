@@ -145,6 +145,7 @@
       "ofStandups": "of stand-ups, last 4 weeks",
       "thisWeek": "This week · W{week}",
       "dueFriday": "Due on Friday"
-    }
+    },
+    "dashboardSubtitle": "Programmes, operations and team at a glance"
   }
 }

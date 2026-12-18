@@ -7,7 +7,7 @@ export default function SummaryTasksTable({ summaryProjects, summaryTasks }) {
   const { t } = useI18n();
 
   return (
-    <div className="space-y-3">
+    <div className="card p-5 space-y-3 h-full">
       <h3 className="text-sm font-black text-[var(--text-primary)] uppercase tracking-tight flex items-center gap-2">
         <ListTodo className="w-4 h-4 text-[var(--brand-orange)]" />
         {t("staff.section.tasksWorkedOn")}

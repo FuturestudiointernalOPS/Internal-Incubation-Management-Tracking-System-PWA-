@@ -141,6 +141,78 @@ describe("GET /api/pm/programs", () => {
     expect(program.sessions_count).toBe(10);
     expect(program.submissions_approved).toBe(3);
     expect(program.facilitator_scope).toBe("assigned_groups");
+    // With no status, the bar IS the weighted index.
+    expect(program.activity_index).toBe(43);
+  });
+
+  /**
+   * The bar follows the program's STATE. A "Completed" badge beside a 35% bar
+   * says the opposite of the badge, so a finished program reports 100 and one
+   * that never started reports 0 — the weighted figure stays on
+   * `activity_index` for whoever measures what was actually filed.
+   */
+  describe("the completion index follows the status", () => {
+    const halfDone = () => {
+      mockModels.listProgramsByManagementFilters.mockResolvedValue({
+        rows: [{ id: "P1", name: "Alpha", duration_weeks: 4, status: "__replace__" }],
+      });
+      mockModels.countSessionsByProgram.mockResolvedValue({
+        rows: [{ program_id: "P1", count: 10, completed: 5 }],
+      });
+      mockModels.countDocumentRequirementsByProgram.mockResolvedValue({
+        rows: [{ program_id: "P1", count: 4, completed: 2 }],
+      });
+      mockModels.countReportWeeksByProgram.mockResolvedValue({
+        rows: [{ program_id: "P1", weeks: 2 }],
+      });
+      mockModels.countActiveParticipantsByProgram.mockResolvedValue({
+        rows: [{ program_id: "P1", count: 3 }],
+      });
+      mockModels.countSubmissionsByProgram.mockResolvedValue({
+        rows: [{ program_id: "P1", total: 5, approved: 3 }],
+      });
+    };
+
+    const readFirst = async (row) => {
+      halfDone();
+      mockModels.listProgramsByManagementFilters.mockResolvedValue({
+        rows: [{ id: "P1", name: "Alpha", duration_weeks: 4, ...row }],
+      });
+      const res = await GET(new Request("http://localhost/api/pm/programs"));
+      return (await readJson(res)).programs[0];
+    };
+
+    test.each(["completed", "archived", "COMPLETED", " Archived "])(
+      "a finished program reports 100 (%s)",
+      async (status) => {
+        const program = await readFirst({ status });
+        expect(program.completion_index).toBe(100);
+        // The paperwork figure is untouched underneath.
+        expect(program.activity_index).toBe(43);
+      },
+    );
+
+    test("the archive flag alone is enough", async () => {
+      const program = await readFirst({ status: "active", is_archived: true });
+      expect(program.completion_index).toBe(100);
+    });
+
+    test.each(["planned", "pending", "template", "draft"])(
+      "a program that never started reports 0 (%s)",
+      async (status) => {
+        const program = await readFirst({ status });
+        expect(program.completion_index).toBe(0);
+        expect(program.activity_index).toBe(43);
+      },
+    );
+
+    test.each(["active", "in_progress", null])(
+      "a running program still reports what was filed (%s)",
+      async (status) => {
+        const program = await readFirst({ status });
+        expect(program.completion_index).toBe(43);
+      },
+    );
   });
 });
 
