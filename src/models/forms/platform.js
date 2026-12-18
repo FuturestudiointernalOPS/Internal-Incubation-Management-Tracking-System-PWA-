@@ -1,4 +1,5 @@
 import db from "@/lib/db";
+import { ensurePeopleFootprintSchema, formHasPeopleSql } from "@/models/formRuns/peopleFootprint";
 
 // ── Field-type support ──────────────────────────────────────────────────────
 //
@@ -75,18 +76,20 @@ export async function getLatestPlatformFormVersion(formId) {
 
 /** Platform forms matching optional collection/status filters, newest first. */
 export async function listPlatformForms(collectionId, status) {
-  let sql = "SELECT * FROM platform_forms WHERE 1=1";
+  // `has_people`: one of the form's calls has people, so it may only be archived.
+  await ensurePeopleFootprintSchema();
+  let sql = `SELECT f.*, ${formHasPeopleSql("f")} AS has_people FROM platform_forms f WHERE 1=1`;
   const args = [];
 
   if (collectionId) {
-    sql += " AND collection_id = ?";
+    sql += " AND f.collection_id = ?";
     args.push(parseInt(collectionId));
   }
   if (status && status !== "all") {
-    sql += " AND status = ?";
+    sql += " AND f.status = ?";
     args.push(status);
   }
-  sql += " ORDER BY updated_at DESC";
+  sql += " ORDER BY f.updated_at DESC";
 
   return db.execute({ sql, args });
 }

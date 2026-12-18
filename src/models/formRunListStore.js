@@ -12,6 +12,7 @@
  */
 
 import db from "@/lib/db";
+import { runHasPeopleSql } from "@/models/formRuns/peopleFootprint";
 
 // The count and the page used to be two statements walking the same filtered
 // set, awaited one after the other — two round trips (~260ms on the current
@@ -80,7 +81,7 @@ export function selectFormRunsPage({ groupId, programId, formId, status, perPage
   });
 
   return db.execute({
-    sql: `SELECT r.*, f.name as form_name, ga.target_id as group_target_id, COUNT(*) OVER () AS total_count ${RUN_LIST_FROM}${whereClause} ORDER BY r.updated_at DESC LIMIT ? OFFSET ?`,
+    sql: `SELECT r.*, f.name as form_name, ga.target_id as group_target_id, ${runHasPeopleSql("r")} AS has_people, COUNT(*) OVER () AS total_count ${RUN_LIST_FROM}${whereClause} ORDER BY r.updated_at DESC LIMIT ? OFFSET ?`,
     args: [...args, perPage, offset],
   });
 }

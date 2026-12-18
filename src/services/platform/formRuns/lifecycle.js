@@ -15,6 +15,8 @@
  */
 
 import { onAssignmentAdded, onRunLaunched } from "@/models/platform/automation";
+import { getRunFootprint } from "@/models/formRuns/peopleFootprint";
+import { writeAuditLog } from "@/models/auditLog";
 import {
   deleteAssignmentById,
   getAssignmentsAfterAssignByRunId,
@@ -39,9 +41,21 @@ export function isValidRunStatus(status) {
 }
 
 /** Move a run to a new lifecycle status. Returns the updated run row. */
-export async function changeRunStatus(id, status) {
+export async function changeRunStatus(id, status, actor = null) {
+  const before = await getRunFootprint(id);
   const result = await updateRunStatusById(id, status);
-  return result.rows[0];
+  const run = result.rows[0];
+
+  // Archive and restore are audited (archive before delete).
+  const wasArchived = before?.status === "archived";
+  const action = status === "archived" && !wasArchived ? "archive" : wasArchived && status !== "archived" ? "restore" : null;
+  if (run && action) {
+    await writeAuditLog({
+      entityType: "form_run", entityId: run.id, action,
+      userId: actor?.cid, userName: actor?.name, details: run.name,
+    });
+  }
+  return run;
 }
 
 /**

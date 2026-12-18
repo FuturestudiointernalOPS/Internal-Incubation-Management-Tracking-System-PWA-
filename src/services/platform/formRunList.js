@@ -1,4 +1,5 @@
 import { countFormRuns, selectFormRunsPage } from "@/models/formRunListStore";
+import { ensurePeopleFootprintSchema } from "@/models/formRuns/peopleFootprint";
 
 /**
  * One page of runs AND the total of the same filtered set, in ONE round trip.
@@ -16,6 +17,8 @@ import { countFormRuns, selectFormRunsPage } from "@/models/formRunListStore";
  * statements live in `@/models/formRunListStore`.
  */
 export async function listFormRunsPage({ groupId, programId, formId, status, perPage, offset }) {
+  // Each row says whether the call has people (it may then only be archived).
+  await ensurePeopleFootprintSchema();
   const result = await selectFormRunsPage({ groupId, programId, formId, status, perPage, offset });
 
   const rows = (result.rows || []).map(({ total_count: _totalCount, ...row }) => row);

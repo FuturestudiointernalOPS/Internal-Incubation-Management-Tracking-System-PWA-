@@ -33,6 +33,9 @@ import {
   updatePublicSlugRetryAfterAlterById,
 } from "@/models/formRuns";
 import { deleteRunReportFileByRunId } from "@/models/platform/reportFiles";
+import { getRunFootprint, runFootprintHasPeople } from "@/models/formRuns/peopleFootprint";
+import { writeAuditLog } from "@/models/auditLog";
+import { assertCanDelete } from "@/services/archive/deleteGuard";
 import { removeRunReportFileObject } from "@/lib/platform/runReportFiles";
 import { MAX_OUTPUT_INSTRUCTION } from "@/services/platform/report";
 import { buildResultDocument, logTimeline } from "./resultEmails";
@@ -131,7 +134,7 @@ export async function createRun({ form_id, name, description, opens_at, closes_a
   return { ok: true, run: result.rows[0] };
 }
 
-// ── Run metadata update and permanent archive (PUT / DELETE) ─────────────────
+// ── Run metadata update and permanent delete (PUT / DELETE) ─────────────────
 
 /**
  * Update a run's metadata.
@@ -161,15 +164,26 @@ export async function updateRunMetadata({ id, name, description, status, opens_a
 }
 
 /**
- * Permanently delete a run and everything attached to it.
+ * Permanently delete a run and everything attached to it — only an ARCHIVED
+ * run that has NO people (no submission, no payment, no course). Anything else
+ * is refused with 409 and a translated key: archive first, and a call with
+ * applicants stays archived so their history is kept. Contacts are never
+ * touched. Every delete is written to `audit_log`.
  *
- * Assignments and submissions cascade via FK, but the email/review/evaluation
- * logs reference submission_id without a FK cascade, so those are cleared first.
+ * Assignments cascade via FK, but the email/review/evaluation logs reference
+ * submission_id without a FK cascade, so those are cleared first.
  * The report document's ROW cascades with the run; the stored OBJECT does not,
  * so it is taken down here or it would outlive its run forever.
+ *
+ * Returns { ok:true } or { ok:false, status, error }.
  */
-export async function archiveRun({ id }) {
+export async function deleteRun({ id, actor }) {
   const runId = parseInt(id);
+  const run = await getRunFootprint(runId);
+  if (!run) return { ok: false, status: 404, error: "platformMisc.runs.notFound" };
+
+  const verdict = assertCanDelete("run", { archived: run.status === "archived", hasPeople: runFootprintHasPeople(run) });
+  if (!verdict.ok) return verdict;
 
   await deleteEmailLogsByRunId(runId);
   await deleteReviewsByRunId(runId);
@@ -178,5 +192,9 @@ export async function archiveRun({ id }) {
   if (reportFilePath) await removeRunReportFileObject(reportFilePath);
   await deleteFormRunById(runId);
 
+  await writeAuditLog({
+    entityType: "form_run", entityId: runId, action: "delete",
+    userId: actor?.cid, userName: actor?.name, details: run.name,
+  });
   return { ok: true };
 }

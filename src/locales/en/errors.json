@@ -154,6 +154,20 @@
     "assignmentOutsideProject": "Only a member of this project can assign its tasks to someone else.",
     "projectRequired": "Choose a project.",
     "projectClosed": "This project is closed or archived.",
-    "declineReasonRequired": "Give a reason to decline this task."
+    "declineReasonRequired": "Give a reason to decline this task.",
+    "archive": {
+      "notArchived": "Archive it first. Only an archived record can be deleted.",
+      "notFound": "This record no longer exists.",
+      "unknownAction": "Unknown action.",
+      "keep": {
+        "run": "This call has applicants. It stays archived so their history is kept.",
+        "form": "This form has calls with applicants. It stays archived so their history is kept.",
+        "lead": "This lead has activities or a score history. It stays archived so that history is kept.",
+        "opportunity": "This opportunity has activities or a stage history. It stays archived so that history is kept.",
+        "organization": "This organisation has people, activities, leads or opportunities. It stays archived so that history is kept.",
+        "segment": "This segment must stay archived.",
+        "automation": "This automation has already run. It stays archived so its run log is kept."
+      }
+    }
   }
 }

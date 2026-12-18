@@ -14,18 +14,15 @@
  * It reads and writes through `@/models/**` and `@/lib/**`.
  */
 
+import { getFormFootprint } from "@/models/formRuns/peopleFootprint";
+import { writeAuditLog } from "@/models/auditLog";
 import {
-  archivePlatformForm,
   createPlatformForm,
   createPlatformFormField,
   createPlatformFormSection,
   createPlatformFormVersion,
-  deletePlatformEmailLogsForForm,
-  deletePlatformForm,
   deletePlatformFormField,
   deletePlatformFormSection,
-  deletePlatformSubmissionEvaluationsForForm,
-  deletePlatformSubmissionReviewsForForm,
   getLatestPlatformFormVersion,
   getPlatformFormById,
   getPlatformFormByTextId,
@@ -450,12 +447,18 @@ export async function restoreFormFromLatestVersion({ id }) {
   return saveFormBuilder({ id: formId, fields, sections });
 }
 
-/** @returns {Promise<{status: number, body: Object}>} */
-export async function updateFormMetadata({ id, name, description, collection_id, visibility, tags, status, settings }) {
+/**
+ * Update a form's metadata. Bringing an archived form back (a status other
+ * than "archived") is audited as a restore.
+ *
+ * @returns {Promise<{status: number, body: Object}>}
+ */
+export async function updateFormMetadata({ id, name, description, collection_id, visibility, tags, status, settings }, actor = null) {
   if (!id) {
     return { status: 400, body: { success: false, error: "id is required" } };
   }
 
+  const before = status ? await getFormFootprint(id) : null;
   const result = await updatePlatformFormMetadata({
     id,
     name,
@@ -467,31 +470,12 @@ export async function updateFormMetadata({ id, name, description, collection_id,
     settings,
   });
 
-  return { status: 200, body: { success: true, form: result.rows[0] } };
+  const form = result.rows[0];
+  if (form && before?.status === "archived" && status !== "archived") {
+    await writeAuditLog({ entityType: "form", entityId: form.id, action: "restore", userId: actor?.cid, userName: actor?.name, details: form.name });
+  }
+  return { status: 200, body: { success: true, form } };
 }
 
-/**
- * Archive, or hard-delete when `permanent`. A permanent delete removes the
- * form's run submissions' email/review/evaluation logs first (sections, fields,
- * versions and runs cascade via FK).
- *
- * @returns {Promise<{status: number, body: Object}>}
- */
-export async function deleteForm({ id, permanent }) {
-  if (!id) {
-    return { status: 400, body: { success: false, error: "id is required" } };
-  }
-
-  const formId = parseInt(id);
-
-  if (permanent) {
-    await deletePlatformEmailLogsForForm(formId);
-    await deletePlatformSubmissionReviewsForForm(formId);
-    await deletePlatformSubmissionEvaluationsForForm(formId);
-    await deletePlatformForm(formId);
-    return { status: 200, body: { success: true } };
-  }
-
-  await archivePlatformForm(formId);
-  return { status: 200, body: { success: true } };
-}
+// Archive / permanent delete of a form lives in its own slice.
+export { deleteForm } from "./formArchive";

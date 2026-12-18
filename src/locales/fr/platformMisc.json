@@ -441,7 +441,8 @@
       "workflowSubmitLabelHint": "Texte du bouton d'envoi public. Laissez vide pour le libellé par défaut « Envoyer ».",
       "workflowSubmitLabelTitle": "Libellé du bouton d'envoi",
       "workflowSuccessHint": "Affiché au répondant après une soumission réussie. Prend en charge le HTML et les espaces réservés comme {{name}}, {{form_name}}, {{submitter_name}}, {{group_name}}.",
-      "workflowSuccessMessage": "Message de succès"
+      "workflowSuccessMessage": "Message de succès",
+      "notFound": "Ce formulaire n'existe plus."
     },
     "runs": {
       "statusDraft": "Brouillon",
@@ -1020,7 +1021,8 @@
       "exportDesc": "Téléchargez les réponses sous forme de fichier Excel ou PDF structuré et partagez-le directement.",
       "exportExcel": "Exporter Excel",
       "exportPdf": "Exporter PDF",
-      "excelExportFailed": "Échec de l'export Excel"
+      "excelExportFailed": "Échec de l'export Excel",
+      "notFound": "Cet appel n'existe plus."
     },
     "runSubmit": {
       "platform": "Plateforme",

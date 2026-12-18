@@ -136,7 +136,7 @@ export async function PUT(req) {
     }
 
     // SIMPLE UPDATE (metadata only)
-    const { status, body: responseBody } = await updateFormMetadata(body);
+    const { status, body: responseBody } = await updateFormMetadata(body, session);
     return NextResponse.json(responseBody, { status });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });
@@ -153,7 +153,9 @@ export async function DELETE(req) {
     const id = searchParams.get("id");
     const permanent = searchParams.get("permanent") === "true";
 
-    const { status, body } = await deleteForm({ id, permanent });
+    const { getSession } = await import("@/server/auth/session");
+    const session = await getSession();
+    const { status, body } = await deleteForm({ id, permanent }, session);
     return NextResponse.json(body, { status });
   } catch (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 500 });

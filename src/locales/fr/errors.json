@@ -154,6 +154,20 @@
     "assignmentOutsideProject": "Seul un membre de ce projet peut en assigner les tâches à quelqu'un d'autre.",
     "projectRequired": "Choisissez un projet.",
     "projectClosed": "Ce projet est clôturé ou archivé.",
-    "declineReasonRequired": "Indiquez un motif pour refuser cette tâche."
+    "declineReasonRequired": "Indiquez un motif pour refuser cette tâche.",
+    "archive": {
+      "notArchived": "Archivez-le d'abord. Seul un élément archivé peut être supprimé.",
+      "notFound": "Cet élément n'existe plus.",
+      "unknownAction": "Action inconnue.",
+      "keep": {
+        "run": "Cet appel a des candidats. Il reste archivé pour conserver leur historique.",
+        "form": "Ce formulaire a des appels avec des candidats. Il reste archivé pour conserver leur historique.",
+        "lead": "Ce lead a des activités ou un historique de score. Il reste archivé pour conserver cet historique.",
+        "opportunity": "Cette opportunité a des activités ou un historique d'étapes. Elle reste archivée pour conserver cet historique.",
+        "organization": "Cette organisation a des personnes, des activités, des leads ou des opportunités. Elle reste archivée pour conserver cet historique.",
+        "segment": "Ce segment doit rester archivé.",
+        "automation": "Cette automatisation s'est déjà exécutée. Elle reste archivée pour conserver son journal."
+      }
+    }
   }
 }
