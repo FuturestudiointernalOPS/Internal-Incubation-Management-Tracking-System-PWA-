@@ -13,6 +13,7 @@
 
 import { averageKpiProgress } from "@/lib/constants";
 import { toDayString } from "@/lib/programProgress";
+import { reportedCompletion } from "@/services/programs/journeyProgress";
 import {
   recalculateKpiProgress,
   refreshKpiProgressIfStale,
@@ -116,6 +117,17 @@ export async function buildProgramFullState({ id, includeMetrics = false }) {
 
   const program = programResult.rows[0];
   if (program) {
+    // The same figure as the bar on the program list, from the same function.
+    program.completion_index = reportedCompletion({
+      status: program.status,
+      isArchived: program.is_archived === true || program.is_archived === 1,
+      weeks: (sessionsResult.rows || []).map((session) => ({
+        week_number: session.week_number,
+        count: 1,
+        completed: String(session.status || "").toLowerCase() === "completed" ? 1 : 0,
+      })),
+      durationWeeks: program.duration_weeks,
+    });
     try {
       program.materials = normalizeMaterials(program.materials);
       program.note_files = normalizeNoteFiles(program.note_files);
@@ -126,13 +138,6 @@ export async function buildProgramFullState({ id, includeMetrics = false }) {
       program.knowledge_assets = Array.isArray(program.knowledge_assets)
         ? program.knowledge_assets
         : [];
-
-      // A second, inconsistent programme-progress figure was computed here
-      // (sessions held × 5, deliverables checked × 2, report weeks filed × 10,
-      // over a duration that fell back to 13 weeks). It ignored submissions
-      // entirely and disagreed with the other two definitions, and no screen read
-      // it — the screens that show a completion figure take it from the programme
-      // LIST endpoint. The programme's figure is now computed in one place only.
     } catch {
       program.materials = [];
       program.knowledge_assets = [];

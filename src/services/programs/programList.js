@@ -22,7 +22,7 @@ import {
   getProgramFacilitators,
   listProgramsByManagementFilters,
 } from "@/models/programs";
-import { computeJourneyProgress } from "./journeyProgress";
+import { reportedCompletion } from "./journeyProgress";
 import { parseJsonObject } from "./programShared";
 
 /** Shape a facilitator row: parse its permission JSON, fall back to the id. */
@@ -46,37 +46,11 @@ function shapeFacilitator(facilitator) {
 }
 
 /**
- * A program that is OVER. Its progress is 100: a checkbox nobody got round to
- * ticking is not unfinished work once the program has ended, and a bar that
- * reads 35% under a "Completed" badge says the opposite of the badge.
- */
-const FINISHED_STATUSES = new Set(["completed", "archived", "closed"]);
-
-/** A program that has NOT STARTED. Nothing has happened, so nothing is done. */
-const NOT_STARTED_STATUSES = new Set(["planned", "pending", "template", "draft"]);
-
-/**
- * The progress a program REPORTS: its state first, then its position on the
- * journey while it is running:
- *
- *   completed · archived · closed (or the archive flag) → 100
- *   planned · pending · template · draft                → 0
- *   anything else (active, in_progress, no status)      → weeks held / weeks
- *                                                         (see ./journeyProgress)
- */
-function reportedCompletion({ status, isArchived, journeyProgress }) {
-  const state = String(status || "").trim().toLowerCase();
-  if (FINISHED_STATUSES.has(state) || isArchived) return 100;
-  if (NOT_STARTED_STATUSES.has(state)) return 0;
-  return journeyProgress;
-}
-
-/**
  * The program list a caller may see, with its aggregate metrics folded onto each
  * row. Returns `{ status, body }` where `body.programs` is the enriched list.
  *
  * `completion_index` is what every progress bar shows — see
- * `reportedCompletion`. `activity_index` is the separate weighted measure of
+ * `reportedCompletion` in ./journeyProgress. `activity_index` is the separate weighted measure of
  * what was filed (sessions, deliverables, report weeks, submissions).
  */
 export async function listProgramRecords({
@@ -182,10 +156,8 @@ export async function listProgramRecords({
       const completion_index = reportedCompletion({
         status: program.status,
         isArchived: program.is_archived === true || program.is_archived === 1,
-        journeyProgress: computeJourneyProgress({
-          weeks: sessionMetrics.weeks,
-          durationWeeks: program.duration_weeks,
-        }),
+        weeks: sessionMetrics.weeks,
+        durationWeeks: program.duration_weeks,
       });
 
       // Program facilitators (external personnel, role='facilitator').

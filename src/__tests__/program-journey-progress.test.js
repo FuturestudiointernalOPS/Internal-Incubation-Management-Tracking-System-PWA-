@@ -2,7 +2,7 @@
  * A program's position on its journey: the weeks whose sessions were held, over
  * the weeks it lasts.
  */
-import { computeJourneyProgress } from "@/services/programs/journeyProgress";
+import { computeJourneyProgress, reportedCompletion } from "@/services/programs/journeyProgress";
 
 const week = (week_number, completed, count = 1) => ({ week_number, count, completed });
 
@@ -34,5 +34,18 @@ describe("computeJourneyProgress", () => {
         durationWeeks: "2",
       }),
     ).toBe(50);
+  });
+});
+
+describe("reportedCompletion", () => {
+  const journey = { weeks: [week(1, 1)], durationWeeks: 4 };
+
+  test.each([
+    ["completed", false, 100],
+    ["active", true, 100],
+    ["planned", false, 0],
+    ["active", false, 25],
+  ])("status %s, archived %s → %i", (status, isArchived, expected) => {
+    expect(reportedCompletion({ status, isArchived, ...journey })).toBe(expected);
   });
 });

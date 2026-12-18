@@ -53,7 +53,8 @@ export default function ProgramDetailView({ ctx }) {
   const totalWeeks = program.duration_weeks || 13;
   const weeks = Array.from({ length: totalWeeks }, (_, index) => index + 1);
 
-  // ── Completion rate: based on program duration (elapsed weeks ÷ total weeks) ──
+  // ── Time elapsed: the calendar only, never the work done (that is
+  // program.completion_index, the same figure as the bar on the list) ──
   // Robust start date: explicit start_date → created_at → first session → first submission.
   const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
   const startMs = program.start_date
@@ -68,17 +69,17 @@ export default function ProgramDetailView({ ctx }) {
   const endMs = program.end_date
     ? new Date(`${program.end_date}T00:00:00`).getTime()
     : null;
-  let durationCompletion = 0;
+  let elapsedPercent = 0;
   let elapsedWeeks = 0;
   if (startMs && Number.isFinite(startMs)) {
     elapsedWeeks = Math.max(0, (nowMs - startMs) / WEEK_MS);
     if (endMs && Number.isFinite(endMs) && endMs > startMs) {
-      durationCompletion = Math.min(
+      elapsedPercent = Math.min(
         100,
         Math.max(0, ((nowMs - startMs) / (endMs - startMs)) * 100),
       );
     } else if (totalWeeks > 0) {
-      durationCompletion = Math.min(100, (elapsedWeeks / totalWeeks) * 100);
+      elapsedPercent = Math.min(100, (elapsedWeeks / totalWeeks) * 100);
     }
   }
   // Weeks elapsed since the program started (an in-progress week counts as one).
@@ -160,7 +161,7 @@ export default function ProgramDetailView({ ctx }) {
                     {t("adminMisc.programDetail.completionRate")}
                     <AlertCircle className="w-3 h-3 text-[var(--text-secondary)] cursor-help" title={t("adminMisc.programDetail.completionRateTooltip")} />
                  </p>
-                 <h4 className="text-3xl font-black text-[var(--text-primary)]">{durationCompletion.toFixed(1)}%</h4>
+                 <h4 className="text-3xl font-black text-[var(--text-primary)]">{Math.round(program.completion_index || 0)}%</h4>
                  <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mt-3 leading-relaxed">
                     {t("adminMisc.programDetail.overallProgress")}
                  </p>
@@ -169,6 +170,9 @@ export default function ProgramDetailView({ ctx }) {
            <div className="ios-card bg-secondary border-[var(--border-primary)] !p-8">
               <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mb-4">{t("adminMisc.programDetail.weeksElapsed")}</p>
               <h4 className="text-3xl font-black text-[var(--text-primary)]">{elapsedWeeksShown}/{totalWeeks}</h4>
+              <p className="text-[10px] font-bold text-[var(--text-secondary)] uppercase tracking-widest mt-3 leading-relaxed">
+                 {t("adminMisc.programDetail.timeElapsed", { percent: Math.round(elapsedPercent) })}
+              </p>
            </div>
            <div className="ios-card bg-white/[0.02] border-white/5 !p-8">
               <p className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-4">{t("adminMisc.programDetail.weeklyReports")}</p>
