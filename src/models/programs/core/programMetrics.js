@@ -1,11 +1,13 @@
 import db from "@/lib/db";
 
-/** Sessions per program (count + completed). Used by GET /api/pm/programs metrics. */
-export async function countSessionsByProgram() {
+/** Non-archived sessions per program AND week (count + completed). Used by GET /api/pm/programs metrics. */
+export async function countSessionsByProgramWeek() {
   return db.execute(
-    `SELECT program_id, COUNT(*) as count,
+    `SELECT program_id, week_number, COUNT(*) as count,
             SUM(CASE WHEN LOWER(COALESCE(status, '')) = 'completed' THEN 1 ELSE 0 END) as completed
-     FROM v2_sessions GROUP BY program_id`,
+     FROM v2_sessions
+     WHERE status IS NULL OR status != 'archived'
+     GROUP BY program_id, week_number`,
   );
 }
 

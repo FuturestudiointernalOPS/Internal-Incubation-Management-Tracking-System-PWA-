@@ -2,13 +2,12 @@
  * PROGRAM PROGRESS — what the programme owed as of today.
  *
  * WHAT IT ANSWERS: "is this programme on schedule right now?", not "how far
- * through its plan is it?". The percentage beside a programme on the list
- * measures work produced against the WHOLE plan: it can only reach 100% at the
- * end, it falls when the plan is made more complete, and it moves when the
- * roster changes. This module measures the same four things — sessions held,
- * deliverables checked, report weeks filed, submissions approved — against what
- * was DUE by today, so 100% means "nothing is late" and stays reachable at any
- * point of the programme.
+ * along its journey is it?". The bar beside a programme on the list answers the
+ * second question (weeks held over weeks planned, see
+ * src/services/programs/journeyProgress.js). This module measures four things —
+ * sessions held, deliverables checked, report weeks filed, submissions approved —
+ * against what was DUE by today, so 100% means "nothing is late" and stays
+ * reachable at any point of the programme.
  *
  * THE TWO RULES THAT MAKE IT HONEST:
  *   1. A deadline falling today is not late yet. Only completed days count.
@@ -22,7 +21,7 @@
 
 const DAY_MS = 86400000;
 
-/** Weights, kept identical to the list-level score so the two are comparable. */
+/** Weights, kept identical to the `activity_index` of the programme list. */
 export const PROGRESS_POINTS = {
   session: 5,
   deliverable: 2,

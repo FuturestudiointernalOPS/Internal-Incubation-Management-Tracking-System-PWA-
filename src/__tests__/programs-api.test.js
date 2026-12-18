@@ -21,7 +21,7 @@ const mockModels = {
   countDocumentRequirementsByProgram: jest.fn(),
   countProtectedProgramData: jest.fn(),
   countReportWeeksByProgram: jest.fn(),
-  countSessionsByProgram: jest.fn(),
+  countSessionsByProgramWeek: jest.fn(),
   countSubmissionsByProgram: jest.fn(),
   createProgram: jest.fn(),
   createProgramKpi: jest.fn(),
@@ -89,7 +89,7 @@ beforeEach(() => {
   mockLogAuditEvent.mockResolvedValue(undefined);
   mockModels.autoActivatePlannedPrograms.mockResolvedValue(undefined);
   mockModels.listProgramsByManagementFilters.mockResolvedValue({ rows: [] });
-  mockModels.countSessionsByProgram.mockResolvedValue({ rows: [] });
+  mockModels.countSessionsByProgramWeek.mockResolvedValue({ rows: [] });
   mockModels.countActiveParticipantsByProgram.mockResolvedValue({ rows: [] });
   mockModels.countDocumentRequirementsByProgram.mockResolvedValue({ rows: [] });
   mockModels.countReportWeeksByProgram.mockResolvedValue({ rows: [] });
@@ -116,8 +116,12 @@ describe("GET /api/pm/programs", () => {
     mockModels.listProgramsByManagementFilters.mockResolvedValue({
       rows: [{ id: "P1", name: "Alpha", duration_weeks: 4 }],
     });
-    mockModels.countSessionsByProgram.mockResolvedValue({
-      rows: [{ program_id: "P1", count: 10, completed: 5 }],
+    mockModels.countSessionsByProgramWeek.mockResolvedValue({
+      rows: [
+        { program_id: "P1", week_number: 1, count: "4", completed: "4" },
+        { program_id: "P1", week_number: 2, count: "2", completed: "1" },
+        { program_id: "P1", week_number: 3, count: "4", completed: "0" },
+      ],
     });
     mockModels.countDocumentRequirementsByProgram.mockResolvedValue({
       rows: [{ program_id: "P1", count: 4, completed: 2 }],
@@ -136,12 +140,12 @@ describe("GET /api/pm/programs", () => {
     const data = await readJson(res);
     expect(res.status).toBe(200);
     const program = data.programs[0];
-    // (25 + 4 + 20 + 9) / (50 + 8 + 40 + 36) * 100 = 43.28 → 43
-    expect(program.completion_index).toBe(43);
+    // Week 1 held, week 2 half held, out of 4 weeks: 1.5 / 4 → 38
+    expect(program.completion_index).toBe(38);
     expect(program.sessions_count).toBe(10);
     expect(program.submissions_approved).toBe(3);
     expect(program.facilitator_scope).toBe("assigned_groups");
-    // With no status, the bar IS the weighted index.
+    // (25 + 4 + 20 + 9) / (50 + 8 + 40 + 36) * 100 = 43.28 → 43
     expect(program.activity_index).toBe(43);
   });
 
@@ -156,8 +160,12 @@ describe("GET /api/pm/programs", () => {
       mockModels.listProgramsByManagementFilters.mockResolvedValue({
         rows: [{ id: "P1", name: "Alpha", duration_weeks: 4, status: "__replace__" }],
       });
-      mockModels.countSessionsByProgram.mockResolvedValue({
-        rows: [{ program_id: "P1", count: 10, completed: 5 }],
+      mockModels.countSessionsByProgramWeek.mockResolvedValue({
+        rows: [
+        { program_id: "P1", week_number: 1, count: "4", completed: "4" },
+        { program_id: "P1", week_number: 2, count: "2", completed: "1" },
+        { program_id: "P1", week_number: 3, count: "4", completed: "0" },
+      ],
       });
       mockModels.countDocumentRequirementsByProgram.mockResolvedValue({
         rows: [{ program_id: "P1", count: 4, completed: 2 }],
@@ -207,10 +215,10 @@ describe("GET /api/pm/programs", () => {
     );
 
     test.each(["active", "in_progress", null])(
-      "a running program still reports what was filed (%s)",
+      "a running program reports its position on the journey (%s)",
       async (status) => {
         const program = await readFirst({ status });
-        expect(program.completion_index).toBe(43);
+        expect(program.completion_index).toBe(38);
       },
     );
   });
