@@ -40,7 +40,7 @@ beforeEach(() => {
 test("a query shorter than the minimum returns nothing and reads nothing", async () => {
   const result = await searchCrm(session, " m ");
 
-  expect(result.groups).toEqual({ people: [], organizations: [], leads: [], opportunities: [] });
+  expect(result.groups).toEqual({ people: [], organizations: [], lists: [], leads: [], opportunities: [] });
   expect(searchCrmPeople).not.toHaveBeenCalled();
   expect(searchCrmOrganizations).not.toHaveBeenCalled();
   expect(searchCrmLeads).not.toHaveBeenCalled();
@@ -70,6 +70,7 @@ test("people are included with the right, and every group is assembled", async (
   expect(result.groups).toEqual({
     people: [{ cid: "c-1", name: "John Doe" }],
     organizations: [{ id: "org-1", name: "MTN Benin" }],
+    lists: [],
     leads: [{ id: "l-1", title: "MTN Partnership" }],
     opportunities: [{ id: "o-1", name: "MTN 2027" }],
   });

@@ -9,7 +9,7 @@
  * `onOpen(cid)`, so the page decides between the full record and a pop-up.
  */
 import { useMemo, useState } from "react";
-import { Users, UserPlus } from "lucide-react";
+import { Users, UserPlus, Download } from "lucide-react";
 import AppTable from "@/components/ui/AppTable";
 import AppPagination from "@/components/ui/AppPagination";
 import AppButton from "@/components/ui/AppButton";
@@ -35,6 +35,7 @@ export default function PeopleDirectory({ onOpen, toolbar = null }) {
   const [viewId, setViewId] = useState("");
   const [page, setPage] = useState(1);
   const [adding, setAdding] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const query = useMemo(() => peopleQueryString(filters, page, PER_PAGE), [filters, page]);
   const { data, loading, refresh } = useApi(`/api/crm/people?${query}`, { defaultValue: NO_PEOPLE, deps: [query] });
@@ -71,6 +72,34 @@ export default function PeopleDirectory({ onOpen, toolbar = null }) {
   const totalPages = Math.max(1, Math.ceil((data.total || 0) / PER_PAGE));
   const columns = peopleColumns({ t, onOpen: (row) => onOpen(row.cid) });
 
+  // Export the current view (its filters) with the visible columns, to Excel.
+  async function exportView() {
+    setExporting(true);
+    try {
+      const response = await fetch(`/api/crm/people/export?${peopleQueryString(filters)}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ columns: columns.map((column) => ({ key: column.key, label: column.label })) }),
+      });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        await alert({ message: t(body.error || "errors.somethingWrong") });
+        return;
+      }
+      const match = /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") || "");
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = match ? match[1] : "people.xlsx";
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      await alert({ message: t("errors.somethingWrong") });
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <SectionHead
@@ -80,6 +109,9 @@ export default function PeopleDirectory({ onOpen, toolbar = null }) {
         action={
           <div className="flex flex-wrap gap-2">
             {toolbar}
+            <AppButton variant="secondary" icon={Download} onClick={exportView} loading={exporting} disabled={!data.total}>
+              {t("crm.people.export.button")}
+            </AppButton>
             {holds("contacts", "create") && (
               <AppButton icon={UserPlus} onClick={() => setAdding(true)}>{t("crm.people.addPerson.button")}</AppButton>
             )}

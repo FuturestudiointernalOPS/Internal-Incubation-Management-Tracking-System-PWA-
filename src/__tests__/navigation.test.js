@@ -27,17 +27,19 @@ const FIXTURE = {
         { id: "crm_dashboard", href: "/staff/crm", subItems: null },
         { id: "all_contacts", href: "/staff/crm/contacts", subItems: null },
         { id: "crm_organizations", href: "/staff/crm/organizations", subItems: null },
-        { id: "crm_leads", href: "/staff/crm/leads", subItems: null },
-        { id: "crm_opportunities", href: "/staff/crm/opportunities", subItems: null },
-        { id: "crm_pipelines", href: "/staff/crm/pipelines", subItems: null },
-        { id: "crm_activities", href: "/staff/crm/activities", subItems: null },
-        { id: "crm_segments", href: "/staff/crm/segments", subItems: null },
-        { id: "crm_automations", href: "/staff/crm/automations", subItems: null },
-        { id: "crm_timeline", href: "/staff/crm/timeline", subItems: null },
-        { id: "crm_membership", href: "/staff/crm/membership", subItems: null },
-        { id: "crm_duplicates", href: "/staff/crm/duplicates", subItems: null },
-        { id: "pending_users", href: "/admin/security/pending-users", subItems: null },
-        { id: "bulk_upload", href: "/admin/crm/bulk-upload", subItems: null },
+        { id: "crm_lists", href: "/staff/crm/lists", subItems: null },
+        { id: "crm_follow_ups", href: "/staff/crm/follow-ups", subItems: null },
+        {
+          id: "crm_settings",
+          href: null,
+          subItems: [
+            { id: "crm_duplicates", href: "/staff/crm/duplicates", subItems: null },
+            { id: "crm_membership", href: "/staff/crm/membership", subItems: null },
+            { id: "bulk_upload", href: "/admin/crm/bulk-upload", subItems: null },
+            { id: "pending_users", href: "/admin/security/pending-users", subItems: null },
+            { id: "crm_segments", href: "/staff/crm/segments", subItems: null },
+          ],
+        },
       ],
     },
     {
@@ -213,15 +215,17 @@ const FIXTURE = {
         { id: "crm_dashboard", href: "/staff/crm", subItems: null },
         { id: "all_contacts", href: "/staff/crm/contacts", subItems: null },
         { id: "crm_organizations", href: "/staff/crm/organizations", subItems: null },
-        { id: "crm_leads", href: "/staff/crm/leads", subItems: null },
-        { id: "crm_opportunities", href: "/staff/crm/opportunities", subItems: null },
-        { id: "crm_pipelines", href: "/staff/crm/pipelines", subItems: null },
-        { id: "crm_activities", href: "/staff/crm/activities", subItems: null },
-        { id: "crm_segments", href: "/staff/crm/segments", subItems: null },
-        { id: "crm_automations", href: "/staff/crm/automations", subItems: null },
-        { id: "crm_timeline", href: "/staff/crm/timeline", subItems: null },
-        { id: "crm_membership", href: "/staff/crm/membership", subItems: null },
-        { id: "crm_duplicates", href: "/staff/crm/duplicates", subItems: null },
+        { id: "crm_lists", href: "/staff/crm/lists", subItems: null },
+        { id: "crm_follow_ups", href: "/staff/crm/follow-ups", subItems: null },
+        {
+          id: "crm_settings",
+          href: null,
+          subItems: [
+            { id: "crm_duplicates", href: "/staff/crm/duplicates", subItems: null },
+            { id: "crm_membership", href: "/staff/crm/membership", subItems: null },
+            { id: "crm_segments", href: "/staff/crm/segments", subItems: null },
+          ],
+        },
       ],
     },
     // Forms and runs have no non-admin address: they live under the admin
@@ -379,51 +383,65 @@ describe("capability projection — buildAccessNav contract", () => {
     const crm = nav.find((item) => item.id === "crm");
     expect(crm).toBeDefined();
     // Only the CRM children that have a non-admin route AND pass their own
-    // capability requirement survive (membership needs org_membership.view).
+    // capability requirement survive (membership needs org_membership.view);
+    // a Settings group left without a door is dropped.
     expect(crm.subItems.map((subItem) => subItem.id)).toEqual([
       "crm_dashboard",
       "all_contacts",
-      "crm_timeline",
     ]);
     expect(crm.subItems.map((subItem) => subItem.href)).toEqual([
       "/staff/crm",
       "/staff/crm/contacts",
-      "/staff/crm/timeline",
     ]);
   });
 
-  test("a records-only profile gets the commercial objects, not people", () => {
+  test("a records-only profile gets organisations, lists, follow-ups and segments, not people", () => {
     const nav = buildAccessNav("staff", { crm: { view: 1 } });
     const crm = nav.find((item) => item.id === "crm");
     expect(crm).toBeDefined();
     expect(crm.subItems.map((subItem) => subItem.id)).toEqual([
       "crm_dashboard",
       "crm_organizations",
-      "crm_leads",
-      "crm_opportunities",
-      "crm_pipelines",
-      "crm_activities",
-      "crm_segments",
-      "crm_automations",
+      "crm_lists",
+      "crm_follow_ups",
+      "crm_settings",
     ]);
-    expect(crm.subItems.map((subItem) => subItem.href)).toEqual([
+    expect(crm.subItems.map((subItem) => subItem.href || null)).toEqual([
       "/staff/crm",
       "/staff/crm/organizations",
-      "/staff/crm/leads",
-      "/staff/crm/opportunities",
-      "/staff/crm/pipelines",
-      "/staff/crm/activities",
-      "/staff/crm/segments",
-      "/staff/crm/automations",
+      "/staff/crm/lists",
+      "/staff/crm/follow-ups",
+      null,
     ]);
+    expect(crm.subItems[4].subItems.map((subItem) => [subItem.id, subItem.href])).toEqual([
+      ["crm_segments", "/staff/crm/segments"],
+    ]);
+  });
+
+  test("the CRM sidebar has its six entries with CRM access, and none without", () => {
+    const full = buildAccessNav("staff", {
+      crm: { view: 1 }, contacts: { view: 1 }, org_membership: { view: 1 }, duplicates: { view: 1 },
+    });
+    const crm = full.find((item) => item.id === "crm");
+    expect(crm.subItems.map((subItem) => subItem.id)).toEqual([
+      "crm_dashboard", "all_contacts", "crm_organizations", "crm_lists", "crm_follow_ups", "crm_settings",
+    ]);
+    expect(crm.subItems[5].subItems.map((subItem) => subItem.id)).toEqual([
+      "crm_duplicates", "crm_membership", "crm_segments",
+    ]);
+    const hidden = ["crm_leads", "crm_opportunities", "crm_pipelines", "crm_activities", "crm_automations", "crm_timeline"];
+    for (const id of hidden) expect(ids(full)).not.toContain(id);
+
+    const without = buildAccessNav("staff", { tasks: { view: 1 } });
+    expect(ids(without).filter((id) => id === "crm" || id.startsWith("crm_") || id === "all_contacts")).toEqual([]);
   });
 
   test("membership alone opens the CRM section with only the roster", () => {
     const nav = buildAccessNav("staff", { org_membership: { view: 1 } });
     const crm = nav.find((item) => item.id === "crm");
     expect(crm).toBeDefined();
-    expect(crm.subItems.map((subItem) => subItem.id)).toEqual(["crm_membership"]);
-    expect(crm.subItems[0].href).toBe("/staff/crm/membership");
+    expect(ids(crm.subItems)).toEqual(["crm_settings", "crm_membership"]);
+    expect(crm.subItems[0].subItems[0].href).toBe("/staff/crm/membership");
   });
 
   test("membership appears only when org_membership.view is held", () => {
@@ -434,8 +452,7 @@ describe("capability projection — buildAccessNav contract", () => {
       contacts: { view: 1 },
       org_membership: { view: 1 },
     });
-    const crm = withMembership.find((item) => item.id === "crm");
-    const membership = crm.subItems.find((subItem) => subItem.id === "crm_membership");
+    const membership = collect(withMembership).find((item) => item.id === "crm_membership");
     expect(membership).toBeDefined();
     expect(membership.href).toBe("/staff/crm/membership");
   });

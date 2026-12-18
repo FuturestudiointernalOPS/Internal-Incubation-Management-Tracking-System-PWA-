@@ -17,29 +17,37 @@ function Group({ title, children }) {
   );
 }
 
-function Item({ href, title, subtitle }) {
+/** One result: a link, or a button when the result opens in place (a person's pop-up). */
+function Item({ href, onClick, title, subtitle }) {
+  const className = "block w-full text-left rounded-lg px-2 py-1.5 hover:bg-[var(--surface-3)] transition-colors";
+  const body = (
+    <>
+      <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{title}</p>
+      {subtitle ? (
+        <p className="text-xs text-[var(--text-secondary)] truncate">{subtitle}</p>
+      ) : null}
+    </>
+  );
   return (
     <li>
-      <a
-        href={href}
-        className="block rounded-lg px-2 py-1.5 hover:bg-[var(--surface-3)] transition-colors"
-      >
-        <p className="text-sm font-semibold text-[var(--text-primary)] truncate">{title}</p>
-        {subtitle ? (
-          <p className="text-xs text-[var(--text-secondary)] truncate">{subtitle}</p>
-        ) : null}
-      </a>
+      {onClick ? (
+        <button type="button" onClick={onClick} className={className}>{body}</button>
+      ) : (
+        <a href={href} className={className}>{body}</a>
+      )}
     </li>
   );
 }
 
 /**
- * CRM — global search over the four objects.
+ * CRM — global search: people, organisations, contact lists, leads and
+ * opportunities, grouped by kind. `onOpenPerson(cid)`, when given, opens a
+ * person in place (the pop-up); otherwise a person links to the full record.
  *
  * Visibility only: the endpoint re-authorizes, and the people group is decided
  * server-side from the caller's rights. Debounced so a typed word is one request.
  */
-export default function CrmGlobalSearch() {
+export default function CrmGlobalSearch({ onOpenPerson = null }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState(null);
@@ -121,6 +129,7 @@ export default function CrmGlobalSearch() {
                     <Item
                       key={person.cid}
                       href={`/staff/crm/people/${person.cid}`}
+                      onClick={onOpenPerson ? () => onOpenPerson(person.cid) : null}
                       title={person.name || person.email || person.cid}
                       subtitle={person.email}
                     />
@@ -133,10 +142,18 @@ export default function CrmGlobalSearch() {
                   {groups.organizations.map((organization) => (
                     <Item
                       key={organization.id}
-                      href="/staff/crm/organizations"
+                      href={organization.href || "/staff/crm/organizations"}
                       title={organization.name}
-                      subtitle={organization.industry || organization.type}
+                      subtitle={organization.subtitle || organization.industry || organization.type}
                     />
+                  ))}
+                </Group>
+              )}
+
+              {groups.lists?.length > 0 && (
+                <Group title={t("crm.search.lists")}>
+                  {groups.lists.map((list) => (
+                    <Item key={list.id} href={list.href || "/staff/crm/lists"} title={list.name} subtitle={list.subtitle} />
                   ))}
                 </Group>
               )}

@@ -28,7 +28,7 @@ export const PEOPLE_CONTEXTS = Object.keys(CONTEXT_EXISTS);
 
 const placeholders = (count) => new Array(count).fill("?").join(",");
 
-function buildPeopleFilter({ q, runId, notSelected, programId, context, cids } = {}) {
+function buildPeopleFilter({ q, runId, notSelected, programId, context, cids, createdSince } = {}) {
   const conditions = [LIVE_CONTACT];
   const args = [];
 
@@ -48,6 +48,10 @@ function buildPeopleFilter({ q, runId, notSelected, programId, context, cids } =
     args.push(String(programId));
   }
   if (context && CONTEXT_EXISTS[context]) conditions.push(CONTEXT_EXISTS[context]);
+  if (createdSince) {
+    conditions.push("c.created_at >= ?");
+    args.push(createdSince);
+  }
   if (Array.isArray(cids)) {
     if (cids.length === 0) conditions.push("false");
     else { conditions.push(`c.cid IN (${placeholders(cids.length)})`); args.push(...cids); }

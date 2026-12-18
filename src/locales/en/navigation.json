@@ -123,6 +123,10 @@
     "manageTeams": "Manage Teams",
     "lms": "LMS",
     "lmsCourses": "Courses",
-    "learning": "My Learning"
+    "learning": "My Learning",
+    "crmOverview": "Overview",
+    "crmLists": "Lists",
+    "crmFollowUps": "Follow-ups",
+    "crmSettings": "Settings"
   }
 }

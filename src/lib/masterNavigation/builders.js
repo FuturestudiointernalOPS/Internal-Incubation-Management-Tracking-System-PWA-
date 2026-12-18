@@ -123,12 +123,17 @@ function projectMasterSection(node, access) {
           NAV_NODE_INDEX[id],
       )
       .filter(Boolean)
-      .map((child) => ({
-        id: child.id,
-        name: child.name,
-        icon: child.icon,
-        href: (access.hrefs && access.hrefs[child.id]) || child.href,
-      })),
+      .map((child) =>
+        // A group inside the section (the CRM's Settings) is projected the same way.
+        Array.isArray(child.children) && child.children.length > 0
+          ? projectMasterSection(child, access)
+          : {
+              id: child.id,
+              name: child.name,
+              icon: child.icon,
+              href: (access.hrefs && access.hrefs[child.id]) || child.href,
+            },
+      ),
   };
 }
 
