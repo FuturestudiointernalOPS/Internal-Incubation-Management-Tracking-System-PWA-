@@ -20,6 +20,7 @@ import UpdatesTab from "@/spaces/admin/components/projects/detail/UpdatesTab";
 import ApprovalsTab from "@/spaces/admin/components/projects/detail/ApprovalsTab";
 import DiscussionsTab from "@/spaces/admin/components/projects/detail/DiscussionsTab";
 import TimelineTab from "@/spaces/admin/components/projects/detail/TimelineTab";
+import ProjectContactsUrlGate from "@/components/shared/crm/project-lists/ProjectContactsUrlGate";
 
 /**
  * PROJECT DETAIL PAGE
@@ -484,6 +485,7 @@ export default function ProjectDetail() {
 
         {/* ─── TAB: TIMELINE ─── */}
         {activeTab === "timeline" && <TimelineTab timeline={timeline} />}
+        <ProjectContactsUrlGate projectId={project.id} activeTab={activeTab} onTabChange={setActiveTab} />
       </div>
     </>
   );

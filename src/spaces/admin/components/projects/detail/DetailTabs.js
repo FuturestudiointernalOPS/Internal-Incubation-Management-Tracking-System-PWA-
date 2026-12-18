@@ -1,4 +1,4 @@
-import { Activity, Clock, FileText, ListTodo, MessageSquare, Shield, UserPlus, Users } from "lucide-react";
+import { Activity, Clock, Contact, FileText, ListTodo, MessageSquare, Shield, UserPlus, Users } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 export default function DetailTabs({ activeTab,
   onSelectTab,
@@ -69,6 +69,11 @@ export default function DetailTabs({ activeTab,
               label: t("adminMisc.projectDetail.tabTimeline"),
               icon: Clock,
             },
+            {
+              id: "contacts",
+              label: t("adminMisc.projectDetail.tabContacts"),
+              icon: Contact,
+            },
           ].map((tab) => {
             const isActive = activeTab === tab.id;
             const TabIcon = tab.icon;
@@ -79,7 +84,7 @@ export default function DetailTabs({ activeTab,
                 className={`flex items-center gap-1.5 px-3 py-3 text-[10px] font-bold uppercase tracking-widest transition-all border-b-2 -mb-[1px] shrink-0 whitespace-nowrap ${
                   isActive
                     ? "border-[var(--brand-orange)] text-[var(--brand-orange)]"
-                    : "border-transparent text-slate-500 hover:text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <TabIcon className="w-3 h-3 shrink-0" />
