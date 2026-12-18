@@ -201,3 +201,82 @@ export async function getContactContexts(cid, { email = null } = {}) {
 
   return { contexts, unavailable };
 }
+
+/**
+ * DATED CONTEXT HISTORY of a batch of people — what each person did, where,
+ * and when (read-only, one query per source, never one per person).
+ *
+ * Rows: { cid, kind, context_type, context_id, label, since, until, status }
+ *   kind: participant | facilitator | learner | founder
+ * Ended contexts are kept: this is a history, not the current scope. Merging
+ * duplicates and ordering by start date is `buildContextHistory` in
+ * `@/services/crm/peopleDirectory`.
+ */
+export async function getContextHistoryRowsForContacts(cids) {
+  const list = [...new Set((cids || []).filter(Boolean).map(String))];
+  if (!list.length) return [];
+  const inList = placeholders(list.length);
+
+  const queries = [
+    db.execute({
+      sql: `SELECT pp.participant_id AS cid, 'participant' AS kind, 'program' AS context_type,
+                   pp.program_id AS context_id, p.name AS label,
+                   COALESCE(pp.accepted_at, pp.enrolled_at, pp.assigned_at, pp.applied_at) AS since,
+                   pp.completed_at AS until, pp.status
+            FROM participant_programs pp
+            LEFT JOIN v2_programs p ON CAST(p.id AS TEXT) = pp.program_id
+            WHERE pp.participant_id IN (${inList})`,
+      args: list,
+    }),
+    db.execute({
+      sql: `SELECT ps.staff_id AS cid, 'facilitator' AS kind, 'program' AS context_type,
+                   CAST(ps.program_id AS TEXT) AS context_id, p.name AS label,
+                   ps.created_at AS since, NULL AS until, 'active' AS status
+            FROM v2_program_staff ps
+            LEFT JOIN v2_programs p ON p.id = ps.program_id
+            WHERE ps.staff_id IN (${inList}) AND LOWER(COALESCE(ps.role, '')) LIKE '%facilitat%'`,
+      args: list,
+    }),
+    db.execute({
+      sql: `SELECT e.user_cid AS cid, 'learner' AS kind, 'course' AS context_type,
+                   CAST(e.course_id AS TEXT) AS context_id, co.title AS label,
+                   e.enrolled_at AS since, e.completed_at AS until, e.status
+            FROM lms_enrollments e
+            LEFT JOIN lms_courses co ON co.id = e.course_id
+            WHERE e.user_cid IN (${inList})`,
+      args: list,
+    }),
+    db.execute({
+      sql: `SELECT COALESCE(vm.user_cid, vm.contact_id) AS cid, vm.contact_id AS alt_cid, 'founder' AS kind,
+                   'venture' AS context_type, CAST(vm.venture_id AS TEXT) AS context_id,
+                   COALESCE(NULLIF(v.company_name, ''), v.name) AS label,
+                   COALESCE(vm.joined_at, vm.created_at) AS since, vm.removed_at AS until,
+                   CASE WHEN vm.removed_at IS NULL THEN 'active' ELSE 'ended' END AS status
+            FROM venture_members vm
+            LEFT JOIN ventures v ON CAST(v.venture_id AS TEXT) = CAST(vm.venture_id AS TEXT)
+            WHERE vm.user_cid IN (${inList}) OR vm.contact_id IN (${inList})`,
+      args: [...list, ...list],
+    }),
+    db.execute({
+      sql: `SELECT cr.contact_cid AS cid, cr.role AS kind, cr.context_type, cr.context_id,
+                   COALESCE(p.name, NULLIF(v.company_name, ''), v.name) AS label,
+                   COALESCE(cr.started_at, cr.created_at) AS since, cr.ended_at AS until,
+                   CASE WHEN cr.is_current THEN 'active' ELSE 'ended' END AS status
+            FROM contact_roles cr
+            LEFT JOIN v2_programs p ON cr.context_type = 'program' AND CAST(p.id AS TEXT) = cr.context_id
+            LEFT JOIN ventures v ON cr.context_type = 'venture' AND CAST(v.venture_id AS TEXT) = cr.context_id
+            WHERE cr.contact_cid IN (${inList}) AND cr.role IN ('facilitator', 'founder')`,
+      args: list,
+    }),
+  ];
+
+  const results = await Promise.all(queries);
+  const wanted = new Set(list);
+  return results.flatMap((result) => result.rows || []).map((row) => {
+    // A venture membership may carry the person on either column.
+    if (!wanted.has(String(row.cid)) && row.alt_cid && wanted.has(String(row.alt_cid))) {
+      return { ...row, cid: row.alt_cid };
+    }
+    return row;
+  });
+}

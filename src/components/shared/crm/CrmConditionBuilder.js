@@ -24,6 +24,15 @@ export const CONDITION_FIELDS = {
     { name: "score", number: true },
     { name: "source" },
   ],
+  // A saved view of the People list (services/crm/peopleDirectory): the same
+  // filters as its filter bar. Calls and programmes are given by id.
+  person: [
+    { name: "runId", number: true },
+    { name: "notSelected", values: ["true"], valueKey: "crm.people.filters.yes" },
+    { name: "programId" },
+    { name: "context", values: ["participant", "facilitator", "learner", "founder"], valueKey: "crm.people.contexts" },
+    { name: "nextDue", values: ["week"], valueKey: "crm.people.filters.nextDueValues" },
+  ],
   opportunity: [
     { name: "status", values: OPPORTUNITY_STATUSES, valueKey: "crm.opportunities.statuses" },
     { name: "value", number: true },

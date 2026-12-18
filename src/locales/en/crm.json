@@ -472,7 +472,77 @@
       "activeEngagements": "Current",
       "pastEngagements": "Past",
       "activeStatus": "Active",
-      "completedStatus": "View Only"
+      "completedStatus": "View Only",
+      "directorySubtitle": "{count} people — everyone ImpactOS knows, whatever they came through.",
+      "manage": "Manage contacts",
+      "backToList": "Back to People",
+      "savedView": "People (saved view)",
+      "moreLists": "+{count} more lists",
+      "columns": {
+        "contact": "Email · phone",
+        "cameFrom": "Came from",
+        "contexts": "Contexts",
+        "lists": "Lists · next contact",
+        "joined": "Joined"
+      },
+      "origins": {
+        "submission": "Applied",
+        "invitation": "Invited to a call",
+        "group_invite": "Invited",
+        "assignment": "Assigned a call",
+        "payment": "Paid"
+      },
+      "contexts": {
+        "participant": "Participant",
+        "facilitator": "Facilitator",
+        "learner": "Learner",
+        "founder": "Founder"
+      },
+      "filters": {
+        "any": "Any",
+        "cameFrom": "Came from (call)",
+        "selection": "Selection",
+        "notSelected": "Not selected",
+        "program": "Programme",
+        "context": "Context",
+        "nextDue": "Next contact",
+        "nextDueValues": {
+          "week": "Due this week"
+        },
+        "yes": {
+          "true": "Yes"
+        }
+      },
+      "views": {
+        "label": "Saved view",
+        "none": "No saved view",
+        "notSelected": "Not selected in a call",
+        "nextDueWeek": "Next contact due this week",
+        "save": "Save view",
+        "saveName": "Name this view"
+      },
+      "addPerson": {
+        "button": "Add contact",
+        "title": "Add a contact",
+        "name": "Full name",
+        "email": "Email",
+        "phone": "Phone",
+        "whatsapp": "WhatsApp",
+        "organisation": "Organisation",
+        "jobTitle": "Job title",
+        "description": "What they do",
+        "howWeMet": "How we met",
+        "submit": "Add",
+        "hint": "We check the email and phone first, so nobody is added twice.",
+        "nameRequired": "A full name is required.",
+        "emailRequired": "A valid email is required.",
+        "emailTaken": "This email already belongs to another person.",
+        "exists": "This person is already in ImpactOS. Opening their record.",
+        "phoneMatch": "{name} already has this phone number. Link this email to them as an alternative email?",
+        "linked": "The email was added to the existing person as an alternative email.",
+        "conflict": "This email and this phone belong to two different people. Nothing was merged: the pair is waiting in Duplicates.",
+        "created": "The contact was added as a member."
+      }
     },
     "responses": {
       "matched": "Matched",
@@ -874,7 +944,12 @@
           "source": "Source",
           "value": "Value",
           "probability": "Probability",
-          "currency": "Currency"
+          "currency": "Currency",
+          "runId": "Came from (call id)",
+          "notSelected": "Not selected",
+          "programId": "Programme id",
+          "context": "Context",
+          "nextDue": "Next contact"
         },
         "operators": {
           "equals": "is",

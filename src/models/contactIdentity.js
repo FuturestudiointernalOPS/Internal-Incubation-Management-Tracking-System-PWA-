@@ -427,6 +427,31 @@ export async function syncVentureRoleHistory({ contactCid, ventureId, role, acti
     .catch(() => null);
 }
 
+/**
+ * Fill the phone numbers of a contact that has none yet (a person just added
+ * from the CRM). An existing number is never overwritten.
+ */
+export async function fillContactPhones({ contactCid, phone, alternativePhone }) {
+  if (!contactCid) return false;
+  const phoneValue = String(phone || "").trim();
+  const alternativeValue = String(alternativePhone || "").trim();
+  if (phoneValue) {
+    await safe(
+      `UPDATE contacts SET phone = ?, phone_norm = ?
+       WHERE cid = ? AND (phone IS NULL OR phone = '')`,
+      [phoneValue, normalizePhone(phoneValue), contactCid],
+    );
+  }
+  if (alternativeValue && normalizePhone(alternativeValue) !== normalizePhone(phoneValue)) {
+    await safe(
+      `UPDATE contacts SET alternative_phone = ?
+       WHERE cid = ? AND (alternative_phone IS NULL OR alternative_phone = '')`,
+      [alternativeValue, contactCid],
+    );
+  }
+  return true;
+}
+
 export default {
   ensureContactIdentitySchema,
   normalizeEmail,
@@ -435,6 +460,7 @@ export default {
   flagIdentityConflict,
   resolveOrCreateContactIdentity,
   addContactEmail,
+  fillContactPhones,
   listContactEmails,
   removeContactEmail,
   syncVentureRoleHistory,

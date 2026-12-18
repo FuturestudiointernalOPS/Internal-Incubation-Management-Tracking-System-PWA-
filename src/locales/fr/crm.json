@@ -472,7 +472,77 @@
       "activeEngagements": "Actuels",
       "pastEngagements": "Passés",
       "activeStatus": "Actif",
-      "completedStatus": "Lecture seule"
+      "completedStatus": "Lecture seule",
+      "directorySubtitle": "{count} personnes — tous ceux qu'ImpactOS connaît, quel que soit leur point d'entrée.",
+      "manage": "Gérer les contacts",
+      "backToList": "Retour aux personnes",
+      "savedView": "Personnes (vue enregistrée)",
+      "moreLists": "+{count} autres listes",
+      "columns": {
+        "contact": "E-mail · téléphone",
+        "cameFrom": "Vient de",
+        "contexts": "Contextes",
+        "lists": "Listes · prochain contact",
+        "joined": "Arrivé le"
+      },
+      "origins": {
+        "submission": "A candidaté",
+        "invitation": "Invité à un appel",
+        "group_invite": "Invité",
+        "assignment": "Appel assigné",
+        "payment": "A payé"
+      },
+      "contexts": {
+        "participant": "Participant",
+        "facilitator": "Facilitateur",
+        "learner": "Apprenant",
+        "founder": "Fondateur"
+      },
+      "filters": {
+        "any": "Tous",
+        "cameFrom": "Vient de (appel)",
+        "selection": "Sélection",
+        "notSelected": "Non sélectionné",
+        "program": "Programme",
+        "context": "Contexte",
+        "nextDue": "Prochain contact",
+        "nextDueValues": {
+          "week": "Prévu cette semaine"
+        },
+        "yes": {
+          "true": "Oui"
+        }
+      },
+      "views": {
+        "label": "Vue enregistrée",
+        "none": "Aucune vue",
+        "notSelected": "Non sélectionnés à un appel",
+        "nextDueWeek": "Prochain contact cette semaine",
+        "save": "Enregistrer la vue",
+        "saveName": "Nommez cette vue"
+      },
+      "addPerson": {
+        "button": "Ajouter un contact",
+        "title": "Ajouter un contact",
+        "name": "Nom complet",
+        "email": "E-mail",
+        "phone": "Téléphone",
+        "whatsapp": "WhatsApp",
+        "organisation": "Organisation",
+        "jobTitle": "Fonction",
+        "description": "Ce qu'il ou elle fait",
+        "howWeMet": "Comment nous nous sommes rencontrés",
+        "submit": "Ajouter",
+        "hint": "Nous vérifions d'abord l'e-mail et le téléphone pour n'ajouter personne deux fois.",
+        "nameRequired": "Le nom complet est obligatoire.",
+        "emailRequired": "Un e-mail valide est obligatoire.",
+        "emailTaken": "Cet e-mail appartient déjà à une autre personne.",
+        "exists": "Cette personne est déjà dans ImpactOS. Ouverture de sa fiche.",
+        "phoneMatch": "{name} a déjà ce numéro de téléphone. Ajouter cet e-mail comme e-mail secondaire ?",
+        "linked": "L'e-mail a été ajouté à la personne existante comme e-mail secondaire.",
+        "conflict": "Cet e-mail et ce téléphone appartiennent à deux personnes différentes. Rien n'a été fusionné : la paire attend dans Doublons.",
+        "created": "Le contact a été ajouté comme membre."
+      }
     },
     "responses": {
       "matched": "Correspondance établie",
@@ -874,7 +944,12 @@
           "source": "Source",
           "value": "Valeur",
           "probability": "Probabilité",
-          "currency": "Devise"
+          "currency": "Devise",
+          "runId": "Vient de (id de l'appel)",
+          "notSelected": "Non sélectionné",
+          "programId": "Id du programme",
+          "context": "Contexte",
+          "nextDue": "Prochain contact"
         },
         "operators": {
           "equals": "est",

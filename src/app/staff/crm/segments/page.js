@@ -23,6 +23,7 @@ export const dynamic = "force-dynamic";
 const ENTITY_LABEL_KEYS = {
   lead: "crm.intelligence.common.lead",
   opportunity: "crm.intelligence.common.opportunity",
+  person: "crm.people.savedView",
 };
 
 export default function CrmSegmentsPage() {
@@ -194,7 +195,8 @@ export default function CrmSegmentsPage() {
               onChange={e => setForm(f => ({ ...f, entity_type: e.target.value, conditions: [] }))}
               options={[
                 { value: "lead", label: t("crm.intelligence.common.lead") },
-                { value: "opportunity", label: t("crm.intelligence.common.opportunity") }
+                { value: "opportunity", label: t("crm.intelligence.common.opportunity") },
+                { value: "person", label: t("crm.people.savedView") }
               ]}
             />
           )}

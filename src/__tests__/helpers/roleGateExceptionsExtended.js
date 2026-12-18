@@ -33,7 +33,6 @@ module.exports = {
     "src/app/api/ventures/[id]/documents/[docId]/versions/route.js#M5",
     "src/app/api/ventures/[id]/documents/route.js#M5",
     "src/app/api/ventures/[id]/progress/route.js#M5",
-    "src/app/staff/crm/contacts/page.js#M5",
     "src/app/member/page.js#M5",
     "src/components/shared/crm/TimelineScreen.js#M5",
     "src/components/shared/crm/people-detail/constants.js#M5",
