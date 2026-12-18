@@ -5,6 +5,10 @@
  * is a tab of ONE address — `/admin/ventures/[id]?tab=…` — and the active tab
  * follows the address. No view adds a path segment: the retired per-view
  * addresses are generated as redirects from the address catalogue.
+ *
+ * The bar is flat (the 17 November one): the main views as tabs, plus the
+ * Project button. The other views are opened from the dashboard and from
+ * notifications, on the same `?tab=` addresses.
  */
 import { render, screen } from "@testing-library/react";
 import fs from "node:fs";
@@ -35,10 +39,12 @@ beforeEach(() => {
 const view = () => render(<I18nProvider><VentureHubNav id="VNT-1" /></I18nProvider>);
 const current = () => screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page").map((link) => link.getAttribute("href"));
 
-test("the bar carries the Venture's name and every destination as a tab of the hub", async () => {
+const allHrefs = () => screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+
+test("the bar carries the Venture's name and every bar destination as a tab of the hub", async () => {
   view();
   expect(await screen.findByText("AgroTech")).toBeTruthy();
-  const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+  const hrefs = allHrefs();
   expect(hrefs).toEqual(expect.arrayContaining([
     "/admin/ventures/VNT-1",
     "/admin/ventures/VNT-1?tab=journey",
@@ -51,28 +57,11 @@ test("the bar carries the Venture's name and every destination as a tab of the h
     "/admin/ventures/VNT-1?tab=team",
     "/admin/ventures/VNT-1?tab=projects",
   ]));
-  // The views that used to be path segments are still reachable — as tabs.
-  expect(hrefs).toEqual(expect.arrayContaining([
-    "/admin/ventures/VNT-1?tab=verification",
-    "/admin/ventures/VNT-1?tab=document-types",
-    "/admin/ventures/VNT-1?tab=tasks",
-    "/admin/ventures/VNT-1?tab=sessions",
-    "/admin/ventures/VNT-1?tab=investors",
-    "/admin/ventures/VNT-1?tab=fundraising",
-    "/admin/ventures/VNT-1?tab=analytics",
-    "/admin/ventures/VNT-1?tab=coaches",
-    "/admin/ventures/VNT-1?tab=feedback",
-    "/admin/ventures/VNT-1?tab=knowledge",
-    "/admin/ventures/VNT-1?tab=history",
-    "/admin/ventures/VNT-1?tab=notes",
-    "/admin/ventures/VNT-1?tab=permissions",
-    "/admin/ventures/VNT-1?tab=edit",
-  ]));
 });
 
 test("no destination is still written as a path segment", async () => {
   view();
-  const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href"));
+  const hrefs = allHrefs();
   const segments = hrefs.filter((href) => href && href.startsWith("/admin/ventures/VNT-1/"));
   expect(segments).toEqual([]);
 });

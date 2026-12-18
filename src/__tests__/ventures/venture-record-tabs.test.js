@@ -74,7 +74,7 @@ describe("the hub dispatches every tab", () => {
 
   test("every tab the bar advertises is dispatched", () => {
     const advertised = [...NAV.matchAll(/key: "([^"]+)"/g)].map((match) => match[1]);
-    expect(advertised).toEqual(expect.arrayContaining(["journey", "reports", "verification", "dataRoom"]));
+    expect(advertised).toEqual(expect.arrayContaining(["journey", "reports", "dataRoom"]));
     for (const key of advertised) {
       expect(HUB).toContain(`tab === "${key}"`);
     }
