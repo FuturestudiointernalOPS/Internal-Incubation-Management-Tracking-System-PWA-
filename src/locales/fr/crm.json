@@ -1,5 +1,30 @@
 {
   "crm": {
+    "prospecting": {
+      "listsSection": {
+        "title": "Listes de contacts",
+        "empty": "Sur aucune liste de contacts pour l'instant",
+        "emptyHint": "Les listes de contacts de projet où figure cette personne apparaîtront ici, avec leurs étapes et réponses."
+      },
+      "overview": {
+        "title": "Prospection",
+        "subtitle": "Relances à faire et listes en cours",
+        "empty": "Aucune relance pour l'instant",
+        "emptyHint": "Les relances des listes de contacts de projet apparaîtront ici."
+      },
+      "allLists": {
+        "title": "Toutes les listes",
+        "subtitle": "Toutes les listes de contacts, dans tous les projets.",
+        "empty": "Aucune liste de contacts pour l'instant",
+        "emptyHint": "Les listes se créent depuis l'onglet Contacts d'un projet."
+      },
+      "followUps": {
+        "title": "Relances",
+        "subtitle": "Toutes les étapes à faire, dans toutes les listes de contacts.",
+        "empty": "Aucune relance pour l'instant",
+        "emptyHint": "Les étapes avec une échéance apparaîtront ici."
+      }
+    },
     "hub": {
       "title": "Tableau de bord CRM",
       "subtitle": "Votre CRM en un coup d'œil.",

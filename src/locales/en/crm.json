@@ -1,5 +1,30 @@
 {
   "crm": {
+    "prospecting": {
+      "listsSection": {
+        "title": "Contact lists",
+        "empty": "Not on any contact list yet",
+        "emptyHint": "The project contact lists this person is on will appear here, with their steps and responses."
+      },
+      "overview": {
+        "title": "Prospecting",
+        "subtitle": "Follow-ups due and lists in progress",
+        "empty": "No follow-ups yet",
+        "emptyHint": "Follow-ups from project contact lists will appear here."
+      },
+      "allLists": {
+        "title": "All lists",
+        "subtitle": "Every contact list, in every project.",
+        "empty": "No contact lists yet",
+        "emptyHint": "Lists are created from a project's Contacts tab."
+      },
+      "followUps": {
+        "title": "Follow-ups",
+        "subtitle": "Every step due, across all contact lists.",
+        "empty": "No follow-ups yet",
+        "emptyHint": "Steps with a due date will appear here."
+      }
+    },
     "hub": {
       "title": "CRM Dashboard",
       "subtitle": "Your CRM at a glance.",
