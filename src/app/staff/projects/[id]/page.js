@@ -16,6 +16,7 @@ import TeamTab from "@/spaces/staff/core/components/project-detail/TeamTab";
 import UpdatesTab from "@/spaces/staff/core/components/project-detail/UpdatesTab";
 import DiscussionsTab from "@/spaces/staff/core/components/project-detail/DiscussionsTab";
 import TimelineTab from "@/spaces/staff/core/components/project-detail/TimelineTab";
+import ProjectContactsUrlGate from "@/components/shared/crm/project-lists/ProjectContactsUrlGate";
 
 // ─── Module-scope readers ────────────────────────────────────────────────────
 // The reading hook keys its internal work on these, so they are made once here
@@ -267,6 +268,13 @@ export default function StaffProjectDetail() {
 
         {/* TIMELINE */}
         {activeTab === "timeline" && <TimelineTab timeline={timeline} />}
+
+        {/* CONTACTS */}
+        <ProjectContactsUrlGate
+          projectId={project.id}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        />
       </div>
     </>
   );

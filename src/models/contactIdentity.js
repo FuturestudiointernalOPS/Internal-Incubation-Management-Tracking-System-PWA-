@@ -313,11 +313,11 @@ export async function flagIdentityConflict({ cidA, cidB, reason }) {
 }
 
 /** Resolve an email to an existing contact or create a minimal new one. */
-export async function resolveOrCreateContactIdentity({ email, name, role = "member", status = "pending" }) {
+export async function resolveOrCreateContactIdentity({ email, name, role = "member", status = "pending", phone = null }) {
   const emailNorm = normalizeEmail(email);
   if (!emailNorm || !emailNorm.includes("@")) return null;
 
-  const identity = await resolvePersonIdentity({ email: emailNorm, phone: null });
+  const identity = await resolvePersonIdentity({ email: emailNorm, phone });
   if (identity.status === "matched") return identity.contact_cid;
   if (identity.status === "conflict") return null; // never auto-create on conflict
 
@@ -325,13 +325,24 @@ export async function resolveOrCreateContactIdentity({ email, name, role = "memb
   if ((existing.rows || []).length > 0) return existing.rows[0].cid;
 
   const cid = "USR_" + Math.random().toString(36).substring(2, 10).toUpperCase();
-  await safe(
-    `INSERT INTO contacts (cid, name, email, role, status)
-     VALUES (?, ?, ?, ?, ?)
-     ON CONFLICT (email) DO UPDATE SET
-       name = COALESCE(NULLIF(EXCLUDED.name, ''), contacts.name)`,
-    [cid, name || "Venture Member", emailNorm, role, status],
-  );
+  if (phone) {
+    const phoneNorm = normalizePhone(phone);
+    await safe(
+      `INSERT INTO contacts (cid, name, email, role, status, phone, phone_norm)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (email) DO UPDATE SET
+         name = COALESCE(NULLIF(EXCLUDED.name, ''), contacts.name)`,
+      [cid, name || "Venture Member", emailNorm, role, status, phone, phoneNorm || null],
+    );
+  } else {
+    await safe(
+      `INSERT INTO contacts (cid, name, email, role, status)
+       VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT (email) DO UPDATE SET
+         name = COALESCE(NULLIF(EXCLUDED.name, ''), contacts.name)`,
+      [cid, name || "Venture Member", emailNorm, role, status],
+    );
+  }
   return cid;
 }
 

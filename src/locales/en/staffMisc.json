@@ -144,6 +144,7 @@
       "tabUpdates": "UPDATE",
       "tabDiscussions": "DISCUSSIONS ({count})",
       "tabTimeline": "TIMELINE",
+      "tabContacts": "CONTACT LISTS",
       "overallProgress": "Overall Progress",
       "taskStatusActive": "Active",
       "taskStatusBlocked": "Blocked",
