@@ -208,12 +208,14 @@ export default function ListDetail({
           </div>
         </div>
         <MemberTable
+          listId={listId}
           members={members}
           fields={list.fields || []}
           canEdit={canEdit}
           onRemove={(member) => changeMember(member, "remove")}
           onRestore={(member) => changeMember(member, "restore")}
           loading={membersLoading}
+          onChanged={async () => { await refreshMembers(); onChanged?.(); }}
         />
       </div>
 
