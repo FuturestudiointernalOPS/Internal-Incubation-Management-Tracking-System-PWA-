@@ -236,9 +236,12 @@ export function backfillNeutralParticipantRoles() {
  *   { status: "new" }
  *
  * Never auto-merges; conflicts are flagged into contact_duplicate_flags
- * (manual CRM reconciliation is the authority).
+ * (manual CRM reconciliation is the authority) unless flagConflicts is false.
  */
-export async function resolvePersonIdentity({ email, phone } = {}) {
+export async function resolvePersonIdentity(
+  { email, phone } = {},
+  { flagConflicts = true } = {},
+) {
   const sourcesByCid = new Map();
   const addSource = (cid, source) => {
     if (!cid) return;
@@ -285,11 +288,13 @@ export async function resolvePersonIdentity({ email, phone } = {}) {
   }
 
   // Conflict: different contacts matched by different identifiers.
-  const flagged = await flagIdentityConflict({
-    cidA: cids[0],
-    cidB: cids[1],
-    reason: `Identity conflict during intake: email/phone resolved to multiple contacts (${cids.join(", ")}).`,
-  });
+  const flagged = flagConflicts
+    ? await flagIdentityConflict({
+        cidA: cids[0],
+        cidB: cids[1],
+        reason: `Identity conflict during intake: email/phone resolved to multiple contacts (${cids.join(", ")}).`,
+      })
+    : false;
   return {
     status: "conflict",
     matches: cids.map((cid) => ({ contact_cid: cid, sources: sourcesByCid.get(cid) })),
