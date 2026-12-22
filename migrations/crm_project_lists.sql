@@ -70,3 +70,38 @@ CREATE TABLE IF NOT EXISTS crm_list_imports (
 );
 
 CREATE INDEX IF NOT EXISTS idx_crm_list_imports_list_id ON crm_list_imports(list_id);
+
+-- Phase 3: per-member step progress (copied from template on add)
+CREATE TABLE IF NOT EXISTS crm_list_member_steps (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id UUID NOT NULL REFERENCES crm_list_members(id) ON DELETE CASCADE,
+  position INT NOT NULL,
+  title TEXT NOT NULL,
+  description TEXT,
+  kind TEXT NOT NULL CHECK (kind IN ('contact', 'meeting', 'follow_up', 'other')),
+  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'done', 'no_answer', 'declined')),
+  response TEXT,
+  due_at DATE,
+  done_at TIMESTAMPTZ,
+  done_by TEXT,
+  meeting_at TIMESTAMPTZ,
+  attendees JSONB NOT NULL DEFAULT '[]'::jsonb,
+  meeting_note TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (member_id, position) DEFERRABLE INITIALLY DEFERRED
+);
+
+CREATE INDEX IF NOT EXISTS idx_crm_list_member_steps_member_id ON crm_list_member_steps(member_id);
+
+-- Phase 3: notes per list member (links stored as JSONB array)
+CREATE TABLE IF NOT EXISTS crm_list_member_notes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  member_id UUID NOT NULL REFERENCES crm_list_members(id) ON DELETE CASCADE,
+  body TEXT NOT NULL,
+  links JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_crm_list_member_notes_member_id ON crm_list_member_notes(member_id);
