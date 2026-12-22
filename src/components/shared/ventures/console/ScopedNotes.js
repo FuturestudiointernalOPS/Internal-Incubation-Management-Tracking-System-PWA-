@@ -27,7 +27,7 @@ import AppModal from "@/components/ui/AppModal";
 const pickScopedNotes = (payload) =>
   payload?.success ? { notes: payload.notes || [], canPost: Boolean(payload.can_post) } : null;
 
-export default function ScopedNotes({ ventureId, scopeType, scopeId }) {
+export default function ScopedNotes({ ventureId, scopeType, scopeId, apiBase }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [posting, setPosting] = useState(false);
@@ -40,11 +40,13 @@ export default function ScopedNotes({ ventureId, scopeType, scopeId }) {
   // The notes are asked for only once the panel is opened, so the address is
   // absent while it is closed. That is also what tells the hook there is
   // nothing to read yet, rather than a failed read of an empty list.
+  const base = apiBase || (ventureId ? `/api/ventures/${ventureId}/notes` : null);
+  const sep = base && base.includes("?") ? "&" : "?";
   const { data, loading, refresh: refreshNotes } = useApi(
-    open && ventureId
-      ? `/api/ventures/${ventureId}/notes?scope_type=${encodeURIComponent(scopeType)}&scope_id=${encodeURIComponent(scopeId)}`
+    open && base
+      ? `${base}${sep}scope_type=${encodeURIComponent(scopeType || "")}&scope_id=${encodeURIComponent(scopeId || "")}`
       : null,
-    { defaultValue: null, transform: pickScopedNotes, deps: [open, ventureId, scopeType, scopeId] },
+    { defaultValue: null, transform: pickScopedNotes, deps: [open, base, scopeType, scopeId] },
   );
 
   const notes = data?.notes || [];
@@ -58,6 +60,7 @@ export default function ScopedNotes({ ventureId, scopeType, scopeId }) {
   const submit = async (event) => {
     event.preventDefault();
     if (!form.title.trim() || !form.body.trim()) return;
+    if (!apiBase && !ventureId) return;
     setPosting(true);
     setActionError(null);
     try {
@@ -65,7 +68,8 @@ export default function ScopedNotes({ ventureId, scopeType, scopeId }) {
         form.url.trim() || form.urlName.trim()
           ? [{ name: form.urlName.trim() || form.url.trim(), url: form.url.trim() }]
           : [];
-      const res = await fetch(`/api/ventures/${ventureId}/notes`, {
+      const postUrl = apiBase || `/api/ventures/${ventureId}/notes`;
+      const res = await fetch(postUrl, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -93,7 +97,8 @@ export default function ScopedNotes({ ventureId, scopeType, scopeId }) {
   const remove = async (note) => {
     setActionError(null);
     try {
-      const res = await fetch(`/api/ventures/${ventureId}/notes`, {
+      const deleteUrl = apiBase || `/api/ventures/${ventureId}/notes`;
+      const res = await fetch(deleteUrl, {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ note_id: note.id }),
