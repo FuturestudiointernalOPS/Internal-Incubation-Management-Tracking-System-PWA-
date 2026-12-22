@@ -20,6 +20,16 @@ import {
   getContactEmailByCid,
 } from "@/models/crm/projectListMembers";
 
+import { copyTemplateStepsForMember } from "./listMemberSteps";
+
+export async function createMemberWithSteps(payload) {
+  const member = await insertProjectListMember(payload);
+  if (member?.id) {
+    await copyTemplateStepsForMember({ listId: payload.listId, memberId: member.id });
+  }
+  return member;
+}
+
 function cleanText(value) {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -274,7 +284,7 @@ export async function addListMember({ listId, person = {}, actor }) {
   const refusal = await existingMemberRefusal(listId, resolved.contactCid);
   if (refusal) return { ok: false, status: refusal.status, error: refusal.error };
 
-  const member = await insertProjectListMember({
+  const member = await createMemberWithSteps({
     listId,
     contactCid: resolved.contactCid,
     organisation: resolved.normalized.organisation || null,
