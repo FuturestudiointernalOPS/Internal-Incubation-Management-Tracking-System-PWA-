@@ -312,7 +312,7 @@ describe("project list members service", () => {
     });
 
     expect(out.ok).toBe(true);
-    expect(identity.resolvePersonIdentity).toHaveBeenCalledWith({ email: "fresh@b.com", phone: "+1 555 1234" });
+    expect(identity.resolvePersonIdentity).toHaveBeenCalledWith({ email: "fresh@b.com", phone: "+1 555 1234" }, { flagConflicts: true });
     expect(identity.resolveOrCreateContactIdentity).toHaveBeenCalledWith(
       expect.objectContaining({ phone: "+1 555 1234", name: "Fresh" }),
     );
@@ -332,7 +332,7 @@ describe("project list members service", () => {
     });
 
     expect(out.ok).toBe(true);
-    expect(identity.resolvePersonIdentity).toHaveBeenCalledWith({ email: "fresh@b.com", phone: "111" });
+    expect(identity.resolvePersonIdentity).toHaveBeenCalledWith({ email: "fresh@b.com", phone: "111" }, { flagConflicts: true });
   });
 
   test("conflict is refused and nothing is inserted", async () => {

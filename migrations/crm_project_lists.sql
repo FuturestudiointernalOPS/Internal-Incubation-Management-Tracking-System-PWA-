@@ -53,3 +53,20 @@ CREATE TABLE IF NOT EXISTS crm_list_members (
 );
 
 CREATE INDEX IF NOT EXISTS idx_crm_list_members_contact_cid ON crm_list_members(contact_cid);
+
+CREATE TABLE IF NOT EXISTS crm_list_imports (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  list_id UUID NOT NULL REFERENCES crm_project_lists(id) ON DELETE CASCADE,
+  source_kind TEXT NOT NULL CHECK (source_kind IN ('google_sheet', 'xlsx', 'csv')),
+  source_name TEXT,
+  rows_read INT NOT NULL DEFAULT 0,
+  matched INT NOT NULL DEFAULT 0,
+  created INT NOT NULL DEFAULT 0,
+  to_review INT NOT NULL DEFAULT 0,
+  skipped INT NOT NULL DEFAULT 0,
+  details JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_by TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_crm_list_imports_list_id ON crm_list_imports(list_id);

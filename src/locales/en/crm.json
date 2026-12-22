@@ -1310,6 +1310,89 @@
         "submit": "Add to list",
         "yes": "Yes",
         "no": "No"
+      },
+      "import": {
+        "button": "Import",
+        "title": "Import contacts",
+        "steps": {
+          "source": "Source",
+          "map": "Map columns",
+          "preview": "Preview",
+          "result": "Result"
+        },
+        "source": {
+          "google": "Google Sheet link",
+          "file": "Excel / CSV file",
+          "googleLabel": "Google Sheet link",
+          "googleHint": "The sheet must be shared as \"Anyone with the link can view\".",
+          "fileLabel": "Excel or CSV file"
+        },
+        "mapping": {
+          "hint": "Match each column to a field. Unmapped columns can become new custom fields.",
+          "target": "Map to",
+          "ignore": "Ignore",
+          "newField": "Create new custom field",
+          "choiceDetected": "Will become a choice field: {options}"
+        },
+        "actions": {
+          "next": "Next",
+          "preview": "Preview import",
+          "confirm": "Import now"
+        },
+        "counts": {
+          "matched": "Matched",
+          "created": "Created",
+          "toReview": "To review",
+          "skipped": "Skipped"
+        },
+        "preview": {
+          "issues": "Skipped and to-review rows",
+          "row": "Row",
+          "reason": "Reason"
+        },
+        "result": {
+          "done": "Import complete."
+        },
+        "history": {
+          "title": "Import history",
+          "empty": "No imports yet.",
+          "date": "Date",
+          "source": "Source",
+          "rows": "Rows",
+          "matched": "Matched",
+          "created": "Created",
+          "toReview": "To review",
+          "skipped": "Skipped",
+          "by": "By"
+        },
+        "sourceKind": {
+          "google_sheet": "Google Sheet",
+          "xlsx": "Excel",
+          "csv": "CSV"
+        },
+        "reasons": {
+          "noIdentity": "No name, email or phone",
+          "emailRequired": "No match and no email",
+          "identityConflict": "Email and phone match different contacts",
+          "duplicateInFile": "Duplicate in file",
+          "alreadyOnList": "Already on the list",
+          "nameRequired": "Name required for a new contact",
+          "invalid": "Invalid row",
+          "toReview": "Needs review",
+          "skipped": "Skipped",
+          "createMemberFailed": "Could not add to list"
+        },
+        "errors": {
+          "parseFailed": "Could not read the file.",
+          "fileType": "Use an .xlsx or .csv file.",
+          "sourceInvalid": "Choose a valid import source.",
+          "sheetLinkInvalid": "The Google Sheet link is not valid.",
+          "sheetNotPublic": "The sheet is not public. Share it as \"Anyone with the link can view\".",
+          "sheetTooLarge": "The file is too large (max 10 MB).",
+          "tooManyRows": "Too many rows (max 2,000).",
+          "previewFailed": "Could not preview the import.",
+          "importFailed": "The import could not be completed."
+        }
       }
     }
   }
