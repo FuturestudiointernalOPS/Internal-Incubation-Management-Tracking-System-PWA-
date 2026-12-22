@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Archive, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Archive, Plus, RotateCcw, Trash2, Upload } from "lucide-react";
 import AppButton from "@/components/ui/AppButton";
 import AppEmptyState from "@/components/ui/AppEmptyState";
 import AppStatusBadge from "@/components/ui/AppStatusBadge";
@@ -10,6 +10,8 @@ import { useApi } from "@/lib/hooks/useApi";
 import { useI18n } from "@/lib/i18n";
 import AddMemberModal from "./AddMemberModal";
 import MemberTable from "./MemberTable";
+import ImportWizard from "./import/ImportWizard";
+import ImportHistory from "./import/ImportHistory";
 import { pickList, pickMembers } from "./projectListOptions";
 import { requestJson } from "./projectListApi";
 
@@ -25,6 +27,8 @@ export default function ListDetail({
   const { confirm, alert } = useDialogs();
   const [memberStatus, setMemberStatus] = useState("active");
   const [addOpen, setAddOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importRefresh, setImportRefresh] = useState(0);
 
   const {
     data: list,
@@ -115,6 +119,11 @@ export default function ListDetail({
           {canCreate && (
             <AppButton size="sm" icon={Plus} onClick={() => setAddOpen(true)}>
               {t("crm.projectLists.ui.addMember")}
+            </AppButton>
+          )}
+          {canCreate && !archived && (
+            <AppButton size="sm" variant="secondary" icon={Upload} onClick={() => setImportOpen(true)}>
+              {t("crm.projectLists.import.button")}
             </AppButton>
           )}
           {canEdit && (
@@ -208,6 +217,8 @@ export default function ListDetail({
         />
       </div>
 
+      <ImportHistory listId={listId} refreshKey={importRefresh} />
+
       {addOpen && (
         <AddMemberModal
           listId={listId}
@@ -215,6 +226,19 @@ export default function ListDetail({
           onClose={() => setAddOpen(false)}
           onAdded={async () => {
             await refreshMembers();
+            onChanged?.();
+          }}
+        />
+      )}
+      {importOpen && (
+        <ImportWizard
+          listId={listId}
+          fields={list.fields || []}
+          onClose={() => setImportOpen(false)}
+          onDone={async () => {
+            setImportRefresh((n) => n + 1);
+            await refreshMembers();
+            await refreshList();
             onChanged?.();
           }}
         />
