@@ -1310,6 +1310,89 @@
         "submit": "Ajouter à la liste",
         "yes": "Oui",
         "no": "Non"
+      },
+      "import": {
+        "button": "Importer",
+        "title": "Importer des contacts",
+        "steps": {
+          "source": "Source",
+          "map": "Colonnes",
+          "preview": "Aperçu",
+          "result": "Résultat"
+        },
+        "source": {
+          "google": "Lien Google Sheet",
+          "file": "Fichier Excel / CSV",
+          "googleLabel": "Lien Google Sheet",
+          "googleHint": "La feuille doit être partagée en « Toute personne disposant du lien peut consulter ».",
+          "fileLabel": "Fichier Excel ou CSV"
+        },
+        "mapping": {
+          "hint": "Associez chaque colonne à un champ. Les colonnes non associées peuvent devenir de nouveaux champs personnalisés.",
+          "target": "Associer à",
+          "ignore": "Ignorer",
+          "newField": "Créer un nouveau champ personnalisé",
+          "choiceDetected": "Deviendra un champ de choix : {options}"
+        },
+        "actions": {
+          "next": "Suivant",
+          "preview": "Aperçu de l'import",
+          "confirm": "Importer maintenant"
+        },
+        "counts": {
+          "matched": "Correspondances",
+          "created": "Créés",
+          "toReview": "À vérifier",
+          "skipped": "Ignorés"
+        },
+        "preview": {
+          "issues": "Lignes ignorées ou à vérifier",
+          "row": "Ligne",
+          "reason": "Raison"
+        },
+        "result": {
+          "done": "Import terminé."
+        },
+        "history": {
+          "title": "Historique des imports",
+          "empty": "Aucun import pour le moment.",
+          "date": "Date",
+          "source": "Source",
+          "rows": "Lignes",
+          "matched": "Correspondances",
+          "created": "Créés",
+          "toReview": "À vérifier",
+          "skipped": "Ignorés",
+          "by": "Par"
+        },
+        "sourceKind": {
+          "google_sheet": "Google Sheet",
+          "xlsx": "Excel",
+          "csv": "CSV"
+        },
+        "reasons": {
+          "noIdentity": "Ni nom, ni e-mail, ni téléphone",
+          "emailRequired": "Aucune correspondance et pas d'e-mail",
+          "identityConflict": "L'e-mail et le téléphone correspondent à des contacts différents",
+          "duplicateInFile": "Doublon dans le fichier",
+          "alreadyOnList": "Déjà dans la liste",
+          "nameRequired": "Nom requis pour un nouveau contact",
+          "invalid": "Ligne invalide",
+          "toReview": "À vérifier",
+          "skipped": "Ignoré",
+          "createMemberFailed": "Impossible d'ajouter à la liste"
+        },
+        "errors": {
+          "parseFailed": "Impossible de lire le fichier.",
+          "fileType": "Utilisez un fichier .xlsx ou .csv.",
+          "sourceInvalid": "Choisissez une source d'import valide.",
+          "sheetLinkInvalid": "Le lien Google Sheet n'est pas valide.",
+          "sheetNotPublic": "La feuille n'est pas publique. Partagez-la en « Toute personne disposant du lien peut consulter ».",
+          "sheetTooLarge": "Le fichier est trop volumineux (max 10 Mo).",
+          "tooManyRows": "Trop de lignes (max 2 000).",
+          "previewFailed": "Impossible de générer l'aperçu de l'import.",
+          "importFailed": "L'import n'a pas pu être terminé."
+        }
       }
     }
   }
