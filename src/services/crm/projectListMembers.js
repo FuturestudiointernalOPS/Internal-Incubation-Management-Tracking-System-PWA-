@@ -8,6 +8,7 @@ import {
   addContactEmail,
   listContactEmails,
   normalizeEmail,
+  normalizePhone,
 } from "@/models/contactIdentity";
 import { getProjectListById, getProjectListWithDetails } from "@/models/crm/projectLists";
 import {
@@ -26,7 +27,7 @@ function cleanText(value) {
 async function existingMemberRefusal(listId, contactCid) {
   const existing = await findProjectListMember(listId, contactCid);
   return existing
-    ? { ok: false, status: 409, error: "crm.projectLists.errors.alreadyOnList" }
+    ? { ok: false, status: 409, error: "crm.projectLists.errors.alreadyOnList", existing }
     : null;
 }
 
@@ -43,6 +44,196 @@ function validateFieldValues(fields, fieldValues) {
   return { ok: true, values };
 }
 
+function normalizePerson(person = {}) {
+  const email = cleanText(person.email).toLowerCase();
+  // ImpactOS has no WhatsApp column: WhatsApp is derived from the phone.
+  // Use a supplied WhatsApp number only when no phone was provided.
+  const phone = cleanText(person.phone) || cleanText(person.whatsapp) || "";
+  return {
+    name: cleanText(person.name) || "",
+    email,
+    phone,
+    organisation: cleanText(person.organisation) || "",
+    jobTitle: cleanText(person.jobTitle) || "",
+    description: cleanText(person.description) || "",
+  };
+}
+
+function hasAnyIdentity(person) {
+  return Boolean(person.name || person.email || person.phone);
+}
+
+/**
+ * Add the person's email as an alternative email of the matched contact when it
+ * is new to them. Returns a to_review outcome when the email belongs to someone else.
+ */
+async function addAlternativeEmailIfNew({ contactCid, normalized, actor, identity, fieldValues }) {
+  if (!normalized.email) return null;
+  const contact = await getContactEmailByCid(contactCid);
+  const knownEmails = [{ email: contact?.email }, ...((await listContactEmails(contactCid)) || [])]
+    .map((row) => normalizeEmail(row?.email))
+    .filter(Boolean);
+  if (knownEmails.includes(normalized.email)) return null;
+  const addResult = await addContactEmail({
+    contactCid,
+    email: normalized.email,
+    actorCid: actor?.cid ?? null,
+    source: "crm_list",
+  });
+  if (addResult?.ok) return null;
+  return { ok: true, outcome: "to_review", reason: "identityConflict", identity, normalized, fieldValues };
+}
+
+export async function resolveListPerson({
+  listId,
+  list,
+  person = {},
+  actor,
+  flagConflicts = true,
+  dryRun = false,
+  linkEmailWhenOnList = false,
+}) {
+  const normalized = normalizePerson(person);
+  const fieldCheck = validateFieldValues(list?.fields || [], person.fieldValues);
+  if (!fieldCheck.ok) {
+    return { ok: false, status: 400, error: fieldCheck.error, normalized, fieldValues: {} };
+  }
+
+  if (!hasAnyIdentity(normalized)) {
+    return { ok: true, outcome: "skipped", reason: "noIdentity", normalized, fieldValues: fieldCheck.values };
+  }
+
+  const identity = await resolvePersonIdentity(
+    { email: normalized.email, phone: normalized.phone || null },
+    { flagConflicts },
+  );
+
+  if (identity.status === "conflict") {
+    return {
+      ok: true,
+      outcome: "to_review",
+      reason: "identityConflict",
+      identity,
+      normalized,
+      fieldValues: fieldCheck.values,
+    };
+  }
+
+  if (identity.status === "matched") {
+    const contactCid = identity.contact_cid;
+    const existing = await findProjectListMember(listId, contactCid);
+    if (existing) {
+      // Import (re-)links a new email even when the person is already on the list;
+      // manual add refuses with no side effect.
+      if (!dryRun && linkEmailWhenOnList) {
+        const refusal = await addAlternativeEmailIfNew({ contactCid, normalized, actor, identity, fieldValues: fieldCheck.values });
+        if (refusal) return refusal;
+      }
+      return {
+        ok: true,
+        outcome: "matched_existing",
+        reason: "alreadyOnList",
+        contactCid,
+        existingMember: existing,
+        identity,
+        normalized,
+        fieldValues: fieldCheck.values,
+      };
+    }
+
+    if (!dryRun) {
+      const refusal = await addAlternativeEmailIfNew({ contactCid, normalized, actor, identity, fieldValues: fieldCheck.values });
+      if (refusal) return refusal;
+    }
+
+    return {
+      ok: true,
+      outcome: "matched",
+      contactCid,
+      identity,
+      normalized,
+      fieldValues: fieldCheck.values,
+    };
+  }
+
+  // new
+  if (!normalized.email) {
+    return {
+      ok: true,
+      outcome: "skipped",
+      reason: "emailRequired",
+      identity,
+      normalized,
+      fieldValues: fieldCheck.values,
+    };
+  }
+  if (!normalized.name) {
+    if (dryRun) {
+      return {
+        ok: true,
+        outcome: "to_review",
+        reason: "nameRequired",
+        identity,
+        normalized,
+        fieldValues: fieldCheck.values,
+      };
+    }
+    return { ok: false, status: 400, error: "crm.projectLists.errors.nameRequired" };
+  }
+
+  if (dryRun) {
+    return {
+      ok: true,
+      outcome: "created",
+      contactCid: null,
+      identity,
+      normalized,
+      fieldValues: fieldCheck.values,
+    };
+  }
+
+  const contactCid = await resolveOrCreateContactIdentity({
+    email: normalized.email,
+    name: normalized.name,
+    phone: normalized.phone || null,
+    role: "member",
+  });
+  if (!contactCid) {
+    const recheck = await resolvePersonIdentity(
+      { email: normalized.email, phone: normalized.phone || null },
+      { flagConflicts },
+    );
+    if (recheck.status === "conflict") {
+      return {
+        ok: true,
+        outcome: "to_review",
+        reason: "identityConflict",
+        identity: recheck,
+        normalized,
+        fieldValues: fieldCheck.values,
+      };
+    }
+    return { ok: false, status: 500, error: "crm.projectLists.errors.createContactFailed", normalized, fieldValues: fieldCheck.values };
+  }
+
+  return {
+    ok: true,
+    outcome: "created",
+    contactCid,
+    identity,
+    normalized,
+    fieldValues: fieldCheck.values,
+  };
+}
+
+export function personDedupKey(person = {}) {
+  const email = normalizeEmail(person.email);
+  if (email) return `email:${email}`;
+  const phone = normalizePhone(person.phone || person.whatsapp);
+  if (phone) return `phone:${phone}`;
+  return "";
+}
+
 export async function addListMember({ listId, person = {}, actor }) {
   const list = await getProjectListWithDetails(listId);
   if (!list) return { ok: false, status: 404, error: "crm.projectLists.errors.notFound" };
@@ -50,87 +241,52 @@ export async function addListMember({ listId, person = {}, actor }) {
     return { ok: false, status: 409, error: "crm.projectLists.errors.listArchived" };
   }
 
-  const email = cleanText(person.email).toLowerCase();
-  // ImpactOS has no WhatsApp column: WhatsApp is derived from the phone.
-  // Use a supplied WhatsApp number only when no phone was provided.
-  const phone = cleanText(person.phone) || cleanText(person.whatsapp) || null;
-  const name = cleanText(person.name) || null;
+  const resolved = await resolveListPerson({
+    listId,
+    list,
+    person,
+    actor,
+    flagConflicts: true,
+    dryRun: false,
+  });
+  if (!resolved.ok) return { ok: false, status: resolved.status, error: resolved.error };
 
-  const fieldCheck = validateFieldValues(list.fields, person.fieldValues);
-  if (!fieldCheck.ok) {
-    return { ok: false, status: 400, error: fieldCheck.error };
-  }
-
-  const identity = await resolvePersonIdentity({ email, phone });
-  let contactCid = null;
-
-  if (identity.status === "conflict") {
+  if (resolved.outcome === "to_review" && resolved.reason === "identityConflict") {
     return { ok: false, status: 409, error: "crm.projectLists.errors.identityConflict" };
   }
-
-  if (identity.status === "matched") {
-    contactCid = identity.contact_cid;
-    const refusal = await existingMemberRefusal(listId, contactCid);
-    if (refusal) return refusal;
-    if (email) {
-      const contact = await getContactEmailByCid(contactCid);
-      const knownEmails = [
-        { email: contact?.email },
-        ...((await listContactEmails(contactCid)) || []),
-      ]
-        .map((row) => normalizeEmail(row?.email))
-        .filter(Boolean);
-      if (!knownEmails.includes(email)) {
-        const addResult = await addContactEmail({
-          contactCid,
-          email,
-          actorCid: actor?.cid ?? null,
-          source: "crm_list",
-        });
-        if (!addResult?.ok) {
-          return { ok: false, status: 409, error: "crm.projectLists.errors.identityConflict" };
-        }
-      }
-    }
-  } else {
-    if (!email) {
-      return { ok: false, status: 400, error: "crm.projectLists.errors.emailRequired" };
-    }
-    if (!name) {
-      return { ok: false, status: 400, error: "crm.projectLists.errors.nameRequired" };
-    }
-    contactCid = await resolveOrCreateContactIdentity({
-      email,
-      name,
-      phone,
-      role: "member",
-    });
-    if (!contactCid) {
-      // Re-check: conflict could be flagged by a race; treat as conflict.
-      const recheck = await resolvePersonIdentity({ email, phone });
-      if (recheck.status === "conflict") {
-        return { ok: false, status: 409, error: "crm.projectLists.errors.identityConflict" };
-      }
-      return { ok: false, status: 500, error: "crm.projectLists.errors.createContactFailed" };
-    }
+  if (resolved.outcome === "skipped" && resolved.reason === "noIdentity") {
+    return { ok: false, status: 400, error: "crm.projectLists.errors.nameRequired" };
+  }
+  if (resolved.outcome === "skipped" && resolved.reason === "emailRequired") {
+    return { ok: false, status: 400, error: "crm.projectLists.errors.emailRequired" };
+  }
+  if (resolved.outcome === "to_review" && resolved.reason === "nameRequired") {
+    return { ok: false, status: 400, error: "crm.projectLists.errors.nameRequired" };
+  }
+  if (resolved.outcome === "matched_existing") {
+    return { ok: false, status: 409, error: "crm.projectLists.errors.alreadyOnList" };
+  }
+  if (!resolved.contactCid) {
+    return { ok: false, status: 500, error: "crm.projectLists.errors.createContactFailed" };
   }
 
-  const refusal = await existingMemberRefusal(listId, contactCid);
-  if (refusal) return refusal;
+  // Guard against race after creation/resolution.
+  const refusal = await existingMemberRefusal(listId, resolved.contactCid);
+  if (refusal) return { ok: false, status: refusal.status, error: refusal.error };
 
   const member = await insertProjectListMember({
     listId,
-    contactCid,
-    organisation: cleanText(person.organisation) || null,
-    jobTitle: cleanText(person.jobTitle) || null,
-    description: cleanText(person.description) || null,
-    fieldValues: fieldCheck.values,
+    contactCid: resolved.contactCid,
+    organisation: resolved.normalized.organisation || null,
+    jobTitle: resolved.normalized.jobTitle || null,
+    description: resolved.normalized.description || null,
+    fieldValues: resolved.fieldValues,
     addedVia: person.addedVia === "import" ? "import" : "manual",
     importId: person.importId ?? null,
     createdBy: actor?.cid ?? null,
   });
 
-  return { ok: true, status: 201, member };
+  return { ok: true, status: 201, member, outcome: resolved.outcome };
 }
 
 export async function removeListMember({ listId, memberId }) {
