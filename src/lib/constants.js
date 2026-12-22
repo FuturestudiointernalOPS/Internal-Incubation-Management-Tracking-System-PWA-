@@ -79,6 +79,34 @@ export const STATUS_CONFIG = {
     border: "border-slate-500/20",
     dot: "bg-slate-500",
   },
+  todo: {
+    label: "To do",
+    color: "text-slate-400",
+    bg: "bg-slate-500/10",
+    border: "border-slate-500/20",
+    dot: "bg-slate-400",
+  },
+  done: {
+    label: "Done",
+    color: "text-emerald-400",
+    bg: "bg-emerald-500/10",
+    border: "border-emerald-500/20",
+    dot: "bg-emerald-400",
+  },
+  no_answer: {
+    label: "No answer",
+    color: "text-amber-400",
+    bg: "bg-amber-500/10",
+    border: "border-amber-500/20",
+    dot: "bg-amber-400",
+  },
+  declined: {
+    label: "Declined",
+    color: "text-rose-400",
+    bg: "bg-rose-500/10",
+    border: "border-rose-500/20",
+    dot: "bg-rose-400",
+  },
 };
 
 // ─── SEVERITY COLORS ───────────────────────────────────────────────────

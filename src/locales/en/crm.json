@@ -1256,7 +1256,8 @@
         "confirmDelete": "Delete this list permanently?",
         "confirmRemove": "Remove this contact from the list?",
         "confirmRestoreMember": "Restore this contact to the list?",
-        "actionError": "The action could not be completed."
+        "actionError": "The action could not be completed.",
+        "unknownProject": "Project"
       },
       "form": {
         "newListTitle": "Create a contact list",
@@ -1392,6 +1393,65 @@
           "tooManyRows": "Too many rows (max 2,000).",
           "previewFailed": "Could not preview the import.",
           "importFailed": "The import could not be completed."
+        }
+      },
+      "steps": {
+        "title": "Steps for {name}",
+        "empty": "No steps yet.",
+        "addStep": "Add step",
+        "stepTitle": "Step title",
+        "description": "Description",
+        "statusLabel": "Status",
+        "due": "Due",
+        "dueAt": "Due date",
+        "doneAt": "Done",
+        "doneBy": "Done by",
+        "response": "Response",
+        "meetingAt": "Meeting date/time",
+        "attendees": "Attendees",
+        "attendeesPlaceholder": "Names, separated by commas",
+        "meetingNote": "Meeting note",
+        "meetingNotePlaceholder": "What was discussed, decisions, next steps...",
+        "meetingNoteHint": "A meeting note is required before marking this step as done.",
+        "notesTitle": "Notes",
+        "currentStep": "Current step",
+        "lastResponse": "Last response",
+        "nextAction": "Next action",
+        "noCurrentStep": "No current step",
+        "openList": "Open list",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "overdue": "Overdue",
+        "status": {
+          "todo": "To do",
+          "done": "Done",
+          "no_answer": "No answer",
+          "declined": "Declined"
+        },
+        "filters": {
+          "search": "Search members...",
+          "allStatuses": "All statuses",
+          "allSteps": "All steps",
+          "anyDue": "Any due date",
+          "overdue": "Overdue",
+          "thisWeek": "Due this week",
+          "allPeople": "Anyone",
+          "noStep": "No current step"
+        },
+        "errors": {
+          "loadFailed": "Could not load steps.",
+          "saveFailed": "Could not save step.",
+          "titleRequired": "Step title is required.",
+          "notFound": "Step not found.",
+          "statusInvalid": "Invalid step status.",
+          "meetingNoteRequired": "Add a meeting note before marking this meeting as done.",
+          "reorderInvalid": "Could not reorder steps."
+        }
+      },
+      "notes": {
+        "errors": {
+          "bodyRequired": "Note is required.",
+          "notFound": "Note not found."
         }
       }
     }

@@ -17,6 +17,9 @@ jest.mock("@/models/taskAuditLogStore", () => ({
 
 const { insertAuditLogRow } = require("@/models/taskAuditLogStore");
 const { writeAuditLog, AUDIT_ACTIONS } = require("@/models/auditLog");
+jest.mock("@/lib/db", () => ({ __esModule: true, default: { execute: jest.fn(async () => ({ rows: [] })) } }));
+jest.mock("@/models/crm/projectListsSchema", () => ({ ensureCrmProjectListsSchema: jest.fn(async () => {}) }));
+
 const { getListSummariesForContacts, LIST_STEP_STATUSES } = require("@/models/crm/projectListSummary");
 const { searchProspecting, PROSPECTING_RESULT_KINDS } = require("@/models/crm/prospectingSearch");
 

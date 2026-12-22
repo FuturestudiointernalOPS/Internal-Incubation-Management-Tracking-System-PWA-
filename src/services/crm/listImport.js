@@ -5,8 +5,8 @@
 import { parseGoogleSheetRows } from "@/lib/googleSheetExport";
 import { getProjectListWithDetails, insertProjectListFields } from "@/models/crm/projectLists";
 import { insertProjectListImport, updateProjectListImport } from "@/models/crm/projectListImports";
-import { insertProjectListMember, updateProjectListMember } from "@/models/crm/projectListMembers";
-import { resolveListPerson, personDedupKey } from "./projectListMembers";
+import { updateProjectListMember } from "@/models/crm/projectListMembers";
+import { resolveListPerson, personDedupKey, createMemberWithSteps } from "./projectListMembers";
 
 const MAX_ROWS = 2000;
 const MAX_CHOICE_DISTINCT = 10;
@@ -334,7 +334,7 @@ export async function executeImport({
 
     if (resolved.outcome === "matched" || resolved.outcome === "created") {
       // Known contact not yet on the list, or a contact just created: add them.
-      const createdMember = await insertProjectListMember({
+      const createdMember = await createMemberWithSteps({
         listId,
         contactCid: resolved.contactCid,
         organisation: resolved.normalized.organisation || null,

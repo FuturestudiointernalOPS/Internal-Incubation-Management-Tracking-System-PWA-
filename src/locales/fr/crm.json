@@ -1256,7 +1256,8 @@
         "confirmDelete": "Supprimer définitivement cette liste ?",
         "confirmRemove": "Retirer ce contact de la liste ?",
         "confirmRestoreMember": "Restaurer ce contact dans la liste ?",
-        "actionError": "L'action n'a pas pu être effectuée."
+        "actionError": "L'action n'a pas pu être effectuée.",
+        "unknownProject": "Projet"
       },
       "form": {
         "newListTitle": "Créer une liste de contacts",
@@ -1392,6 +1393,65 @@
           "tooManyRows": "Trop de lignes (max 2 000).",
           "previewFailed": "Impossible de générer l'aperçu de l'import.",
           "importFailed": "L'import n'a pas pu être terminé."
+        }
+      },
+      "steps": {
+        "title": "Étapes pour {name}",
+        "empty": "Aucune étape pour l’instant.",
+        "addStep": "Ajouter une étape",
+        "stepTitle": "Titre de l’étape",
+        "description": "Description",
+        "statusLabel": "Statut",
+        "due": "Échéance",
+        "dueAt": "Date d’échéance",
+        "doneAt": "Terminée le",
+        "doneBy": "Faite par",
+        "response": "Réponse",
+        "meetingAt": "Date/heure de réunion",
+        "attendees": "Participants",
+        "attendeesPlaceholder": "Noms, séparés par des virgules",
+        "meetingNote": "Note de réunion",
+        "meetingNotePlaceholder": "Ce qui a été discuté, décisions, prochaines étapes...",
+        "meetingNoteHint": "Une note de réunion est requise avant de marquer cette étape comme terminée.",
+        "notesTitle": "Notes",
+        "currentStep": "Étape en cours",
+        "lastResponse": "Dernière réponse",
+        "nextAction": "Prochaine action",
+        "noCurrentStep": "Aucune étape en cours",
+        "openList": "Ouvrir la liste",
+        "moveUp": "Monter",
+        "moveDown": "Descendre",
+        "overdue": "En retard",
+        "status": {
+          "todo": "À faire",
+          "done": "Terminée",
+          "no_answer": "Sans réponse",
+          "declined": "Refusé"
+        },
+        "filters": {
+          "search": "Rechercher des membres...",
+          "allStatuses": "Tous les statuts",
+          "allSteps": "Toutes les étapes",
+          "anyDue": "Toute échéance",
+          "overdue": "En retard",
+          "thisWeek": "Cette semaine",
+          "allPeople": "Tout le monde",
+          "noStep": "Aucune étape en cours"
+        },
+        "errors": {
+          "loadFailed": "Impossible de charger les étapes.",
+          "saveFailed": "Impossible d’enregistrer l’étape.",
+          "titleRequired": "Le titre de l’étape est requis.",
+          "notFound": "Étape introuvable.",
+          "statusInvalid": "Statut d’étape invalide.",
+          "meetingNoteRequired": "Ajoutez une note de réunion avant de marquer cette réunion comme terminée.",
+          "reorderInvalid": "Impossible de réordonner les étapes."
+        }
+      },
+      "notes": {
+        "errors": {
+          "bodyRequired": "La note est requise.",
+          "notFound": "Note introuvable."
         }
       }
     }
