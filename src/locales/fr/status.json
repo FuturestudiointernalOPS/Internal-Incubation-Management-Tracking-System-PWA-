@@ -17,7 +17,7 @@
     "blocked": "Bloqué",
     "carriedOver": "Reporté",
     "resolved": "Résolu",
-    "done": "Terminé",
+    "done": "Terminée",
     "carryover": "Reporté",
     "high": "Élevé",
     "live": "EN DIRECT",
@@ -30,6 +30,9 @@
     "notStarted": "Non commencé",
     "awaitingReview": "En attente de validation",
     "changesRequested": "Modifications demandées",
-    "approved": "Approuvé"
+    "approved": "Approuvé",
+    "todo": "À faire",
+    "no_answer": "Sans réponse",
+    "declined": "Refusé"
   }
 }

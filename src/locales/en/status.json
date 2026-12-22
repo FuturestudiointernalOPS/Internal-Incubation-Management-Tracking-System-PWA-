@@ -30,6 +30,9 @@
     "notStarted": "Not Started",
     "awaitingReview": "Awaiting Review",
     "changesRequested": "Changes Requested",
-    "approved": "Approved"
+    "approved": "Approved",
+    "todo": "To do",
+    "no_answer": "No answer",
+    "declined": "Declined"
   }
 }
